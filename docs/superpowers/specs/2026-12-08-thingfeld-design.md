@@ -177,3 +177,13 @@ Spätere Etappen (Reihenfolge noch offen): mehr dynamische Felder und Karten, Lo
 - **KI**: Gleichstände werden seitenneutral entschieden; Zug beendende Aktionen werden vor der Übergabe bewertet. Rot-Vorteil im KI-Spiegel von 60–68 % auf ~53 % gesenkt.
 - **Fraktionsbalance** **[nach Sim, 600 Spiele]**: Nach KI-Fix lagen die Jötunn vorn (58 %). Asen gebufft: Bogenschütze 20/30 (vorher 20/20), Berserker 30/60 (vorher 30/40) → Asen ~48 %. Anti-Bunker-Werkzeug der Jötunn bleibt der Steinwerfer (Belagerung aus 2 Feldern); kein zusätzlicher Buff nötig.
 - **Beobachtung**: Fast alle KI-Spiele enden erst durch Ragnarök (Ø 25 Züge) – die Seiten bunkern. Kandidat für Etappe 6 (Karten mit Durchbruch/Combos).
+
+## 11. Nachtrag Etappe 6 (Kombos & neue Karten) **[Alex freigegeben]**
+
+- **Bausteine**: Sippe (Krieger, Bestie, Riese, Gott, Untoter), Kampfschrei (auch mit Ziel: erst Feld, dann Ziel antippen), Vermächtnis, Rache, Wächter (wer neben einem feindlichen Wächter steht, darf nur Wächter angreifen), Ansturm (sofort ziehen/angreifen).
+- **25 neue Karten**: Asen 8 (Hirdmann, Ulfhednar, Schlachtruf, Jarl, Gungnir, Heimdall, Tyr, Freya), Jötunn 9 + Token (Draugr, Angrboda + Wolfswelpe, Frostnacht, Garm, Hrungnir, Sköll & Hati, Skadi, Hel, Surtr), Neutral 7 (Plünderer, Ratatoskr, Völva, Zwergenschmied, Nornen, Sleipnir, Loki).
+- **Abweichungen vom Vorschlag [Entscheidung]**: Hirdmann stärkt *einen* benachbarten Krieger (Ziel wählen). Loki tauscht *seinen eigenen* Platz mit einer beliebigen Einheit (statt zwei fremde zu tauschen – sonst drei Klicks). Nornen: die teuerste der obersten 3 Karten kommt automatisch auf die Hand (keine Auswahl-Maske nötig).
+- **Meisterschaft**: Neue Einheiten haben vorerst keine Stufe-3-Meisterschaft (Stufe bringt weiter +10/+10). Offen für später.
+- **Startdecks**: Asen: 1 Schildmaid → Hirdmann. Jötunn: 1 Frostling → Draugr, 2 Trollwächter → Angrboda + Nebelwolf, 1 Eisatem → Garm.
+- **Balance [Sim, 1200 Spiele]**: Asen : Jötunn ≈ 51 : 49. Vor Ragnarök entschieden: vorher ~0 %, jetzt 15–44 %. Jötunn-Spiegel bleibt zäh (fast immer Ragnarök).
+- **Seed per URL**: `?seed=123` startet ein bestimmtes Spiel (zum Nachstellen von Fehlern).

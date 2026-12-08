@@ -247,7 +247,7 @@ describe('Kartentexte', () => {
   test('jede Einheit hat Fähigkeits- und Meisterschaftstext', () => {
     for (const c of Object.values(CARDS).filter((x) => x.type === 'unit')) {
       expect(c.abilityText, c.id).toBeTruthy();
-      expect(c.masteryText, c.id).toBeTruthy();
+      if (c.mastery) expect(c.masteryText, c.id).toBeTruthy();
     }
   });
 });

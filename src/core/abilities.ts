@@ -1,7 +1,7 @@
 import { CARDS } from './cards';
 import { distance, neighbors } from './map';
 import { SCALE } from './scale';
-import type { AbilityId, BoardState, CardDef, Level, Side, Unit } from './types';
+import type { AbilityId, BoardState, CardDef, Level, Side, Tribe, Unit } from './types';
 
 
 const cardOf = (u: Unit): CardDef | undefined => CARDS[u.cardId];
@@ -9,6 +9,8 @@ const cardOf = (u: Unit): CardDef | undefined => CARDS[u.cardId];
 export const isMaster = (u: Unit) => u.level >= 3 && !!cardOf(u)?.mastery;
 export const hasAbility = (u: Unit, id: AbilityId) => cardOf(u)?.ability === id;
 export const hasMastery = (u: Unit, id: AbilityId) => isMaster(u) && cardOf(u)?.mastery === id;
+export const tribeOf = (u: Unit): Tribe | undefined => cardOf(u)?.tribe;
+const otherAllies = (board: BoardState, u: Unit) => board.units.filter((x) => x.side === u.side && x.uid !== u.uid);
 
 export function levelOf(board: BoardState, placeId: string): Level {
   const p = board.map.places.find((q) => q.id === placeId);
@@ -27,7 +29,8 @@ const adjacentEnemies = (board: BoardState, u: Unit) => adjacentUnits(board, u.p
 export const hasBanner = (board: BoardState, side: Side, id: string) => board.banners?.[side]?.includes(id) ?? false;
 
 export function effectiveAtk(board: BoardState, u: Unit): number {
-  let atk = u.atk;
+  let atk = u.atk + (u.tempAtk ?? 0);
+  if (tribeOf(u) === 'krieger') atk += otherAllies(board, u).filter((a) => hasAbility(a, 'kriegsherr')).length * SCALE;
   if (u.keywords.includes('wut') && u.hp < u.maxHp) atk += (hasMastery(u, 'raserei') ? 2 : 1) * SCALE;
   const allies = adjacentAllies(board, u);
   atk += allies.filter((a) => hasAbility(a, 'heldenlied')).length * SCALE;
@@ -37,7 +40,8 @@ export function effectiveAtk(board: BoardState, u: Unit): number {
 }
 
 export function effectiveMove(board: BoardState, u: Unit): number {
-  return u.move + (adjacentAllies(board, u).some((a) => hasMastery(a, 'marschlied')) ? 1 : 0);
+  const pack = tribeOf(u) === 'bestie' && otherAllies(board, u).some((a) => hasAbility(a, 'rudelfuehrer')) ? 1 : 0;
+  return u.move + pack + (adjacentAllies(board, u).some((a) => hasMastery(a, 'marschlied')) ? 1 : 0);
 }
 
 export function effectiveRange(board: BoardState, u: Unit, targetPlace: string): number {

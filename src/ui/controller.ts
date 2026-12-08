@@ -25,6 +25,8 @@ const AI_DELAY = 900;
 const AI_DELAY_FAST = 450;
 const FX_TIME = 1100;
 const sideName = (s: Side) => (s === 'A' ? 'Blau' : 'Rot');
+const TRIBE_NAME: Record<string, string> = { krieger: 'Krieger', bestie: 'Bestie', riese: 'Riese', gott: 'Gott', untoter: 'Untoter' };
+const tribeTag = (id: string) => (CARDS[id].tribe ? ` <span class="tribe">${TRIBE_NAME[CARDS[id].tribe!]}</span>` : '');
 
 const HELP = `
   <h2>So funktioniert ein Zug</h2>
@@ -58,6 +60,8 @@ export function startMatch(root: HTMLElement, opts: MatchOptions): void {
   let draftUpgrade = false;
   let aiTimer = 0;
   let disposed = false;
+  /** Kampfschrei mit Ziel: Feld gewählt, Ziel steht noch aus. */
+  let cryPlace: string | null = null;
 
   root.innerHTML = `
     <div class="game">
@@ -104,10 +108,20 @@ export function startMatch(root: HTMLElement, opts: MatchOptions): void {
     }
     const places: string[] = [];
     const targets: string[] = [];
+    if (cryPlace) {
+      places.push(cryPlace);
+      for (const a of actionsForSelection()) {
+        if (a.type !== 'play' || a.place !== cryPlace || !a.targetUid) continue;
+        const t = unitById(a.targetUid);
+        if (t) targets.push(t.place);
+      }
+      return { places, targets, pending: undefined };
+    }
     for (const a of actionsForSelection()) {
       const p = placeOfAction(a);
       if (!p) continue;
-      if (a.type === 'move' || (a.type === 'play' && a.place && !a.targetUid)) places.push(p);
+      const isHq = state.map.places.find((q) => q.id === p)?.kind === 'hq';
+      if (a.type === 'move' || (a.type === 'play' && a.place && !isHq)) places.push(p);
       else targets.push(p);
     }
     return {
@@ -148,6 +162,7 @@ export function startMatch(root: HTMLElement, opts: MatchOptions): void {
 
   function act(a: Action) {
     const before = state.active;
+    cryPlace = null;
     apply(a);
     selection = state.bonus && isHumanTurn() ? { kind: 'unit', uid: state.bonus.uid } : null;
     pending = null;
@@ -180,8 +195,18 @@ export function startMatch(root: HTMLElement, opts: MatchOptions): void {
       }
       return render();
     }
+    if (cryPlace) {
+      const hit = actionsForSelection().find((a) => a.type === 'play' && a.place === cryPlace && a.targetUid && unitById(a.targetUid)?.place === placeId);
+      if (hit) return act(hit);
+      cryPlace = null;
+      return render();
+    }
     const match = actionsForSelection().find((a) => placeOfAction(a) === placeId);
     if (match) {
+      if (match.type === 'play' && match.place === placeId && match.targetUid) {
+        cryPlace = placeId;
+        return render();
+      }
       if (match.type !== 'attack') return act(match);
       if (pending && JSON.stringify(pending) === JSON.stringify(match)) return act(match);
       pending = match;
@@ -241,8 +266,9 @@ export function startMatch(root: HTMLElement, opts: MatchOptions): void {
     if (c.type !== 'unit') return c.text ? `<div>${c.text}</div>` : '';
     const kws = (c.keywords ?? []).filter((k) => !(c.abilityText ?? '').toLowerCase().startsWith(k)).map((k) => `<li>${KEYWORD_TEXT[k]}</li>`).join('');
     const master = level >= 3;
+    const mastery = c.masteryText ? `<div class="${master ? 'mastery on' : 'mastery'}">★ Stufe 3: ${c.masteryText}${master ? '' : ' (noch gesperrt)'}</div>` : '';
     return `<div>✦ ${c.abilityText ?? ''}</div>
-      <div class="${master ? 'mastery on' : 'mastery'}">★ Stufe 3: ${c.masteryText ?? ''}${master ? '' : ' (noch gesperrt)'}</div>
+      ${mastery}
       ${kws ? `<ul>${kws}</ul>` : ''}`;
   }
 
@@ -250,7 +276,7 @@ export function startMatch(root: HTMLElement, opts: MatchOptions): void {
     const c = CARDS[u.cardId];
     const fresh = u.summonedOnTurn >= state.turn ? ' · <i>gerade eingesetzt</i>' : '';
     const frozen = state.turn < u.frozenUntilTurn ? ' · ❄ eingefroren' : '';
-    return `<div class="title"><b>${c.name}</b> <span class="tag ${u.side}">${sideName(u.side)}</span> Stufe ${u.level}${fresh}${frozen}</div>
+    return `<div class="title"><b>${c.name}</b>${tribeTag(u.cardId)} <span class="tag ${u.side}">${sideName(u.side)}</span> Stufe ${u.level}${fresh}${frozen}</div>
       <div>⚔ ${effectiveAtk(state, u)} · ♥ ${u.hp}/${u.maxHp} · Bewegung ${effectiveMove(state, u)} · Reichweite ${u.range}</div>
       ${abilityLines(u.cardId, u.level)}`;
   }
@@ -258,7 +284,7 @@ export function startMatch(root: HTMLElement, opts: MatchOptions): void {
   function cardInfo(id: string): string {
     const c = CARDS[id];
     const stats = c.type === 'unit' ? `⚔ ${c.atk} · ♥ ${c.hp} · Bewegung ${c.move ?? 1} · Reichweite ${c.range ?? 1}` : c.type === 'banner' ? 'Banner – bleibt neben deinem Langhaus liegen (max. 2)' : 'Zauber';
-    return `<div class="title"><b>${c.name}</b> · ${c.cost} Mana</div><div>${stats}</div>${abilityLines(id, 1)}`;
+    return `<div class="title"><b>${c.name}</b>${tribeTag(id)} · ${c.cost} Mana</div><div>${stats}</div>${abilityLines(id, 1)}`;
   }
 
   function pendingInfo(a: Extract<Action, { type: 'attack' }>): string {
@@ -274,6 +300,10 @@ export function startMatch(root: HTMLElement, opts: MatchOptions): void {
   function info(): string {
     if (pending?.type === 'attack') return pendingInfo(pending);
     if (draftUpgrade && state.phase === 'draft') return '<div class="title"><b>Draft:</b> Tippe die Einheit an, die +10/+10 bekommen soll.</div><button data-cancel-upgrade>← Zurück zur Kartenauswahl</button>';
+    if (cryPlace && selection?.kind === 'card') {
+      const c = CARDS[state.players[state.active].hand[selection.handIndex]];
+      return `<div class="title"><b>${c.name}</b> – Kampfschrei: Tippe das Ziel an.</div><div>${c.abilityText ?? ''}</div><div class="hint">Woanders tippen bricht ab.</div>`;
+    }
     if (state.bonus && isHumanTurn()) {
       const b = unitById(state.bonus.uid);
       if (b) return `<div class="title"><b>${CARDS[b.cardId].name}</b>: ${state.bonus.kind === 'attack' ? 'Blutrausch! Noch ein Angriff möglich.' : 'Hetzjagd! Noch 1 Feld ziehen.'}</div><div class="hint">Oder überspringen.</div>`;
@@ -350,6 +380,7 @@ export function startMatch(root: HTMLElement, opts: MatchOptions): void {
           inspect = { kind: 'card', id: state.players[humanSide()].hand[i] };
           if (!playable.has(i)) return render();
           selection = selection?.kind === 'card' && selection.handIndex === i ? null : { kind: 'card', handIndex: i };
+          cryPlace = null;
           render();
         },
         onSkipFeld: () => act({ type: 'skipFeld' }),

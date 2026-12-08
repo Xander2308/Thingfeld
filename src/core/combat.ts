@@ -27,6 +27,9 @@ function hqOf(board: BoardState, side: Side) {
 export function attackTargets(board: BoardState, uid: string): AttackTarget[] {
   const u = findUnit(board, uid);
   const out: AttackTarget[] = [];
+  // Wächter: Wer neben einem feindlichen Wächter steht, darf nur Wächter angreifen.
+  const guards = adjacentUnits(board, u.place).filter((x) => x.side !== u.side && x.keywords.includes('waechter'));
+  if (guards.length) return guards.map((g) => ({ kind: 'unit', uid: g.uid }));
   for (const enemy of board.units) {
     if (enemy.side === u.side) continue;
     if (distance(board.map, u.place, enemy.place) <= effectiveRange(board, u, enemy.place)) {
@@ -44,7 +47,7 @@ export function attackTargets(board: BoardState, uid: string): AttackTarget[] {
 /** Rohschaden ohne Schild/Reduktion; Langhaus-Angriffe ohne Höhenmodifikator. */
 function rawDamage(board: BoardState, attacker: Unit, targetPlace: string, vsHq = false): number {
   const atk = effectiveAtk(board, attacker);
-  if (vsHq) return Math.max(0, atk + (hasMastery(attacker, 'belagerung') ? 2 * SCALE : 0));
+  if (vsHq) return Math.max(0, (atk + (hasMastery(attacker, 'belagerung') ? 2 * SCALE : 0)) * (hasAbility(attacker, 'flammenschwert') ? 2 : 1));
   const mod = heightMod(levelOf(board, attacker.place), levelOf(board, targetPlace));
   return Math.max(0, Math.round(atk * (1 + HEIGHT_FACTOR * mod)));
 }

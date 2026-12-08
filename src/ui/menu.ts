@@ -33,7 +33,7 @@ export function showMenu(root: HTMLElement): void {
   root.querySelector<HTMLButtonElement>('#go')!.onclick = () => {
     const mode = root.querySelector<HTMLSelectElement>('#mode')!.value;
     startMatch(root, {
-      seed: Date.now() % 1_000_000,
+      seed: Number(new URLSearchParams(location.search).get('seed')) || Date.now() % 1_000_000,
       factions: {
         A: root.querySelector<HTMLSelectElement>('#fa')!.value as Faction,
         B: root.querySelector<HTMLSelectElement>('#fb')!.value as Faction,

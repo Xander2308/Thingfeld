@@ -1,8 +1,8 @@
-import { adjacentUnits as adjUnits, cardCost, hasAbility, hasBanner, hasMastery } from './abilities';
+import { adjacentUnits as adjUnits, cardCost, hasAbility, hasBanner, hasMastery, tribeOf } from './abilities';
 import { CARDS } from './cards';
 import { SCALE } from './scale';
 import { attackTargets, hitUnit, resolveAttack, type AttackTarget } from './combat';
-import { neighbors } from './map';
+import { mirrorId, neighbors } from './map';
 import { drawCard } from './match';
 import { createOffer, DRAFT_EVERY, insertIntoDeck, runeCount } from './draft';
 import { HQ_HP } from './match';
@@ -29,6 +29,24 @@ const other = (s: Side): Side => (s === 'A' ? 'B' : 'A');
 
 function place(state: MatchState, id: string) {
   return state.map.places.find((p) => p.id === id)!;
+}
+
+/** Einsatzbereit: nicht in diesem Zug gerufen – außer mit Ansturm. */
+const ready = (state: MatchState, u: Unit) => u.summonedOnTurn < state.turn || u.keywords.includes('ansturm');
+
+/** Kartenorte in einer für beide Seiten gleichen Reihenfolge (für Rot gespiegelt sortiert). */
+function sideOrder<T extends { id: string }>(side: Side, items: T[]): T[] {
+  if (side === 'A') return items;
+  return [...items].sort((a, b) => (mirrorId(a.id) < mirrorId(b.id) ? -1 : mirrorId(a.id) > mirrorId(b.id) ? 1 : 0));
+}
+
+/** Mögliche Ziele eines Kampfschreis mit Ziel, wenn die Einheit auf `at` erscheint. */
+export function battlecryTargets(state: MatchState, side: Side, at: string, effect: Effect): Unit[] | null {
+  if (effect.kind === 'buffTarget') {
+    return adjUnits(state, at).filter((u) => u.side === side && (!effect.tribe || tribeOf(u) === effect.tribe));
+  }
+  if (effect.kind === 'swapWithTarget') return state.units.filter((u) => place(state, u.place).kind !== 'hq');
+  return null;
 }
 
 export function holdsRune(state: MatchState, side: Side): boolean {
@@ -59,6 +77,10 @@ function spellTargets(state: MatchState, side: Side, effect: Effect): Partial<Ac
       return state.units.filter((u) => u.side !== side).map((u) => ({ targetUid: u.uid }));
     case 'heal':
       return state.units.filter((u) => u.side === side).map((u) => ({ targetUid: u.uid }));
+    case 'damageOrHq': {
+      const hq = state.map.places.find((p) => p.kind === 'hq' && p.side === other(side))!;
+      return [...state.units.filter((u) => u.side !== side).map((u) => ({ targetUid: u.uid })), { place: hq.id }];
+    }
     case 'collapseBridge':
       return state.map.places
         .filter((p) => p.terrain === 'bruecke' && !state.collapsed.includes(p.id))
@@ -87,7 +109,7 @@ export function legalActions(state: MatchState): Action[] {
     out.push({ type: 'skipFeld' });
   } else if (state.phase === 'feld') {
     for (const u of state.units) {
-      if (u.side !== side || u.summonedOnTurn >= state.turn) continue;
+      if (u.side !== side || !ready(state, u)) continue;
       for (const to of reachablePlaces(state, u.uid)) out.push({ type: 'move', uid: u.uid, to });
       for (const target of attackTargets(state, u.uid)) out.push({ type: 'attack', uid: u.uid, target });
     }
@@ -99,7 +121,7 @@ export function legalActions(state: MatchState): Action[] {
     const apMode = state.rules.mode === 'ap';
     const canSpend = !apMode || state.ap > 0;
     for (const u of state.units) {
-      if (u.side !== side || u.summonedOnTurn >= state.turn || state.acted.includes(u.uid) || !canSpend) continue;
+      if (u.side !== side || !ready(state, u) || state.acted.includes(u.uid) || !canSpend) continue;
       if (!state.moved.includes(u.uid) || state.rules.multiMove) for (const to of reachablePlaces(state, u.uid)) out.push({ type: 'move', uid: u.uid, to });
       for (const target of attackTargets(state, u.uid)) out.push({ type: 'attack', uid: u.uid, target });
     }
@@ -129,7 +151,11 @@ function cardPlays(state: MatchState): Action[] {
       else for (let slot = 0; slot < BANNER_SLOTS; slot++) out.push({ type: 'play', handIndex, slot });
     } else if (card.type === 'unit') {
       if (state.units.filter((u) => u.side === side).length >= UNIT_LIMIT) return;
-      for (const pl of deployPlaces(state, side, card)) out.push({ type: 'play', handIndex, place: pl });
+      for (const pl of deployPlaces(state, side, card)) {
+        const targets = card.onPlay ? battlecryTargets(state, side, pl, card.onPlay) : null;
+        if (!targets || targets.length === 0) out.push({ type: 'play', handIndex, place: pl });
+        else for (const t of targets) out.push({ type: 'play', handIndex, place: pl, targetUid: t.uid });
+      }
     } else if (card.onPlay) {
       const targets = spellTargets(state, side, card.onPlay);
       if (targets === null) out.push({ type: 'play', handIndex });
@@ -197,6 +223,7 @@ function roundEndFatigue(state: MatchState): MatchState {
 function endTurn(state: MatchState): MatchState {
   const quiet = state.log.length === 0 || state.log[state.log.length - 1].startsWith('— Zug');
   let s = quiet ? { ...state, log: [...state.log, `${state.active} passt`] } : state;
+  if (s.units.some((u) => u.tempAtk)) s = { ...s, units: s.units.map((u) => (u.tempAtk ? { ...u, tempAtk: 0 } : u)) };
   if (s.rules.endDraw) s = drawCard(s, s.active);
   s = runePressureOwn(s, s.active);
   if (s.active === 'B') s = ragnarok(roundEndFatigue(s));
@@ -244,25 +271,68 @@ function startOfTurn(state: MatchState, side: Side): MatchState {
   return s;
 }
 
-/** Walhall: gefallene Einherjar kehren einmal zurück. */
-function processDeaths(before: MatchState, after: MatchState): MatchState {
+/** Erzeugt eine frische Einheit aus einer Karte. */
+function makeUnit(state: MatchState, cardId: string, side: Side, at: string): Unit {
+  const card = CARDS[cardId];
+  return {
+    uid: `u${state.nextUid}`, cardId, side, place: at,
+    atk: card.atk!, hp: card.hp!, maxHp: card.hp!, move: card.move ?? 1, range: card.range ?? 1,
+    keywords: card.keywords ?? [], level: 1, shieldUsed: false, summonedOnTurn: state.turn, frozenUntilTurn: 0, returned: false,
+  };
+}
+
+function summon(state: MatchState, unit: Unit, line?: string): MatchState {
+  return { ...state, units: [...state.units, unit], nextUid: state.nextUid + 1, log: line ? [...state.log, line] : state.log };
+}
+
+const ownCount = (s: MatchState, side: Side) => s.units.filter((u) => u.side === side).length;
+const isFree = (s: MatchState, id: string) => !s.units.some((u) => u.place === id) && !s.collapsed.includes(id);
+
+/** Tode verarbeiten: Walhall, Gefallenen-Liste, Rache, Totenreich (Hel), Vermächtnis – auch Kettenreaktionen. */
+function processDeaths(before: MatchState, after: MatchState, depth = 0): MatchState {
+  const dead = before.units.filter((d) => !after.units.some((u) => u.uid === d.uid));
+  if (dead.length === 0 || depth > 6) return after;
   let s = after;
-  for (const dead of before.units) {
-    if (s.units.some((u) => u.uid === dead.uid)) continue;
-    if (!hasAbility(dead, 'walhall') || dead.returned) continue;
-    if (s.units.filter((u) => u.side === dead.side).length >= UNIT_LIMIT) continue;
-    const occupied = new Set(s.units.map((u) => u.place));
-    const spot = s.map.places.find((p) => p.kind === 'entry' && p.side === dead.side && !occupied.has(p.id));
-    if (!spot) continue;
-    const atk = (dead.level >= 3 ? 3 : 1) * SCALE;
-    const hp = atk * 2;
-    const back: Unit = {
-      ...dead, uid: `u${s.nextUid}`, place: spot.id, atk, hp, maxHp: hp,
-      level: 1, shieldUsed: false, summonedOnTurn: s.turn, frozenUntilTurn: 0, returned: true,
+  const snapshot = after;
+  for (const d of dead) {
+    const card = CARDS[d.cardId];
+    if (card && !card.token) {
+      const fallen = s.fallen ?? { A: [], B: [] };
+      s = { ...s, fallen: { ...fallen, [d.side]: [...fallen[d.side], d.cardId] } };
+    }
+    // Walhall
+    if (hasAbility(d, 'walhall') && !d.returned && ownCount(s, d.side) < UNIT_LIMIT) {
+      const spot = sideOrder(d.side, s.map.places).find((p) => p.kind === 'entry' && p.side === d.side && isFree(s, p.id));
+      if (spot) {
+        const atk = (d.level >= 3 ? 3 : 1) * SCALE;
+        const back: Unit = {
+          ...d, uid: `u${s.nextUid}`, place: spot.id, atk, hp: atk * 2, maxHp: atk * 2,
+          level: 1, shieldUsed: false, summonedOnTurn: s.turn, frozenUntilTurn: 0, returned: true, tempAtk: 0,
+        };
+        s = summon(s, back, `${d.side}: ${unitName(d)} kehrt aus Walhall zurück`);
+      }
+    }
+    // Rache
+    s = {
+      ...s,
+      units: s.units.map((a) => {
+        if (a.side !== d.side) return a;
+        if (hasAbility(a, 'rache')) return { ...a, atk: a.atk + SCALE, hp: a.hp + SCALE, maxHp: a.maxHp + SCALE };
+        if (hasAbility(a, 'blutrache')) return { ...a, atk: a.atk + 2 * SCALE };
+        return a;
+      }),
     };
-    s = { ...s, units: [...s.units, back], nextUid: s.nextUid + 1, log: [...s.log, `${dead.side}: ${unitName(dead)} kehrt aus Walhall zurück`] };
+    // Totenreich (Hel): an der Stelle des Feindes steht ein Draugr auf
+    const hel = s.units.find((h) => h.side !== d.side && hasAbility(h, 'totenreich'));
+    if (hel && isFree(s, d.place) && ownCount(s, hel.side) < UNIT_LIMIT) {
+      s = summon(s, makeUnit(s, 'draugr', hel.side, d.place), `${hel.side}: Ein Draugr erhebt sich aus ${unitName(d)}`);
+    }
+    // Vermächtnis
+    if (card?.onDeath) {
+      s = { ...applyEffect(s, card.onDeath, { side: d.side, place: d.place }), log: [...s.log, `Vermächtnis: ${card.name}`] };
+    }
   }
-  return s;
+  return processDeaths(snapshot, s, depth + 1);
 }
 
 function damageUnit(state: MatchState, uid: string, amount: number): MatchState {
@@ -280,7 +350,7 @@ function adjacentUnits(state: MatchState, placeId: string): Unit[] {
 function applyEffect(
   state: MatchState,
   effect: Effect,
-  ctx: { side: Side; place?: string; targetUid?: string },
+  ctx: { side: Side; place?: string; targetUid?: string; selfUid?: string },
 ): MatchState {
   switch (effect.kind) {
     case 'damage':
@@ -324,6 +394,59 @@ function applyEffect(
       for (let i = 0; i < effect.count; i++) s = drawCard(s, ctx.side);
       return checkWinner(s);
     }
+    case 'buffTarget':
+      if (!ctx.targetUid) return state;
+      return {
+        ...state,
+        units: state.units.map((u) => (u.uid === ctx.targetUid ? { ...u, atk: u.atk + effect.atk, hp: u.hp + effect.hp, maxHp: u.maxHp + effect.hp } : u)),
+      };
+    case 'swapWithTarget': {
+      const self = state.units.find((u) => u.uid === ctx.selfUid);
+      const t = state.units.find((u) => u.uid === ctx.targetUid);
+      if (!self || !t) return state;
+      return { ...state, units: state.units.map((u) => (u.uid === self.uid ? { ...u, place: t.place } : u.uid === t.uid ? { ...u, place: self.place } : u)) };
+    }
+    case 'tempBuffTribe':
+      return { ...state, units: state.units.map((u) => (u.side === ctx.side && tribeOf(u) === effect.tribe ? { ...u, tempAtk: (u.tempAtk ?? 0) + effect.atk } : u)) };
+    case 'damageOrHq': {
+      if (ctx.targetUid) return damageUnit(state, ctx.targetUid, effect.amount);
+      const foe = other(ctx.side);
+      return checkWinner({ ...state, players: { ...state.players, [foe]: { ...state.players[foe], hqHp: state.players[foe].hqHp - effect.hq } } });
+    }
+    case 'summonAdjacent': {
+      if (ownCount(state, ctx.side) >= UNIT_LIMIT) return state;
+      const spot = sideOrder(ctx.side, neighbors(state.map, ctx.place!)).find(
+        (n) => place(state, n.id).kind !== 'hq' && isFree(state, n.id) && !isFlooded(state, n.id),
+      );
+      if (!spot) return state;
+      return summon(state, makeUnit(state, effect.cardId, ctx.side, spot.id), `${CARDS[effect.cardId].name} erscheint`);
+    }
+    case 'freezeNearTribe': {
+      const ids = new Set<string>();
+      for (const own of state.units.filter((u) => u.side === ctx.side && tribeOf(u) === effect.tribe)) {
+        for (const e of adjacentUnits(state, own.place)) if (e.side !== ctx.side) ids.add(e.uid);
+      }
+      return { ...state, units: state.units.map((u) => (ids.has(u.uid) ? { ...u, frozenUntilTurn: state.turn + 2 } : u)) };
+    }
+    case 'resurrectLast': {
+      const fallen = state.fallen?.[ctx.side] ?? [];
+      if (fallen.length === 0 || ownCount(state, ctx.side) >= UNIT_LIMIT) return state;
+      const spot = state.map.places.find((p) => p.kind === 'entry' && p.side === ctx.side && isFree(state, p.id));
+      if (!spot) return state;
+      const id = fallen[fallen.length - 1];
+      const s = { ...state, fallen: { ...state.fallen!, [ctx.side]: fallen.slice(0, -1) } };
+      return summon(s, makeUnit(s, id, ctx.side, spot.id), `${CARDS[id].name} kehrt zurück`);
+    }
+    case 'drawBestOfTop': {
+      const p = state.players[ctx.side];
+      const top = p.deck.slice(0, effect.count);
+      if (top.length === 0) return state;
+      let best = 0;
+      top.forEach((id, i) => { if (CARDS[id].cost > CARDS[top[best]].cost) best = i; });
+      const deck = p.deck.filter((_, i) => i !== best);
+      const hand = p.hand.length < 7 ? [...p.hand, top[best]] : p.hand;
+      return { ...state, players: { ...state.players, [ctx.side]: { ...p, deck, hand } } };
+    }
   }
 }
 
@@ -351,27 +474,13 @@ function playCard(state: MatchState, action: Extract<Action, { type: 'play' }>):
     else own.push(card.id);
     s = { ...s, banners: { ...s.banners, [side]: own } };
   }
+  let selfUid: string | undefined;
   if (card.type === 'unit') {
-    const u: Unit = {
-      uid: `u${s.nextUid}`,
-      cardId: card.id,
-      side,
-      place: action.place!,
-      atk: card.atk!,
-      hp: card.hp!,
-      maxHp: card.hp!,
-      move: card.move ?? 1,
-      range: card.range ?? 1,
-      keywords: card.keywords ?? [],
-      level: 1,
-      shieldUsed: false,
-      summonedOnTurn: s.turn,
-      frozenUntilTurn: 0,
-      returned: false,
-    };
-    s = { ...s, units: [...s.units, u], nextUid: s.nextUid + 1 };
+    const u = makeUnit(s, card.id, side, action.place!);
+    selfUid = u.uid;
+    s = summon(s, u);
   }
-  if (card.onPlay) s = processDeaths(s, applyEffect(s, card.onPlay, { side, place: action.place, targetUid: action.targetUid }));
+  if (card.onPlay) s = processDeaths(s, applyEffect(s, card.onPlay, { side, place: action.place, targetUid: action.targetUid, selfUid }));
   return s;
 }
 

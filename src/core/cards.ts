@@ -1,4 +1,4 @@
-import type { CardDef, Faction, Keyword } from './types';
+import type { CardDef, Faction, Keyword, Tribe } from './types';
 
 const list: CardDef[] = [
   { id: 'schildmaid', name: 'Schildmaid', faction: 'asen', rarity: 'gewoehnlich', cost: 1, type: 'unit', atk: 10, hp: 60, keywords: ['schild'], mastery: 'schildwall', abilityText: 'Schild: Der erste Schaden wird abgewehrt.', masteryText: 'Schildwall: Benachbarte Verbündete erleiden 10 Schaden weniger.' },
@@ -32,7 +32,44 @@ const list: CardDef[] = [
   { id: 'belagerungsturm', name: 'Belagerungsturm', faction: 'neutral', rarity: 'episch', cost: 4, type: 'banner', text: 'Banner: Eigene Einheiten greifen das Langhaus aus 2 Feldern an.' },
   { id: 'runenmeister', name: 'Runenmeister', faction: 'neutral', rarity: 'legendaer', cost: 5, type: 'banner', text: 'Banner: Jede gehaltene Rune zählt doppelt (Draft und Runen-Druck).' },
   { id: 'seher', name: 'Seherin', faction: 'neutral', rarity: 'episch', cost: 3, type: 'spell', onPlay: { kind: 'draw', count: 2 }, text: 'Ziehe 2 Karten' },
+  // — Etappe 6: Asen —
+  { id: 'hirdmann', name: 'Hirdmann', faction: 'asen', rarity: 'gewoehnlich', cost: 2, type: 'unit', atk: 20, hp: 30, tribe: 'krieger', onPlay: { kind: 'buffTarget', atk: 10, hp: 10, tribe: 'krieger' }, abilityText: 'Kampfschrei: Ein benachbarter Krieger bekommt dauerhaft +10/+10.' },
+  { id: 'ulfhednar', name: 'Ulfhednar', faction: 'asen', rarity: 'gewoehnlich', cost: 3, type: 'unit', atk: 30, hp: 30, tribe: 'krieger', keywords: ['ansturm'], abilityText: 'Ansturm: Darf sofort ziehen und angreifen.' },
+  { id: 'schlachtruf', name: 'Schlachtruf', faction: 'asen', rarity: 'gewoehnlich', cost: 2, type: 'spell', onPlay: { kind: 'tempBuffTribe', tribe: 'krieger', atk: 10 }, text: 'Deine Krieger haben diesen Zug +10 Angriff' },
+  { id: 'jarl', name: 'Jarl', faction: 'asen', rarity: 'selten', cost: 4, type: 'unit', atk: 30, hp: 60, tribe: 'krieger', ability: 'kriegsherr', abilityText: 'Kriegsherr: Deine anderen Krieger haben +10 Angriff.' },
+  { id: 'gungnir', name: 'Gungnir', faction: 'asen', rarity: 'selten', cost: 3, type: 'spell', onPlay: { kind: 'damageOrHq', amount: 40, hq: 20 }, text: '40 Schaden an einer feindlichen Einheit oder 20 am feindlichen Langhaus' },
+  { id: 'heimdall', name: 'Heimdall', faction: 'asen', rarity: 'episch', cost: 4, type: 'unit', atk: 20, hp: 80, tribe: 'gott', keywords: ['waechter'], onPlay: { kind: 'draw', count: 1 }, abilityText: 'Wächter. Kampfschrei: Ziehe 1 Karte.' },
+  { id: 'tyr', name: 'Tyr', faction: 'asen', rarity: 'episch', cost: 5, type: 'unit', atk: 40, hp: 70, tribe: 'gott', ability: 'rache', abilityText: 'Rache: Stirbt eine eigene Einheit, bekommt er +10/+10.' },
+  { id: 'freya', name: 'Freya', faction: 'asen', rarity: 'legendaer', cost: 6, type: 'unit', atk: 40, hp: 90, tribe: 'gott', onPlay: { kind: 'resurrectLast' }, abilityText: 'Kampfschrei: Deine zuletzt gefallene Einheit kehrt auf einen freien Einstieg zurück.' },
+  // — Etappe 6: Jötunn —
+  { id: 'draugr', name: 'Draugr', faction: 'joetunn', rarity: 'gewoehnlich', cost: 1, type: 'unit', atk: 10, hp: 20, tribe: 'untoter', onDeath: { kind: 'aoeAdjacentEnemies', amount: 10 }, abilityText: 'Vermächtnis: Stirbt er, nehmen benachbarte Feinde 10 Schaden.' },
+  { id: 'angrboda', name: 'Angrboda', faction: 'joetunn', rarity: 'selten', cost: 3, type: 'unit', atk: 20, hp: 40, tribe: 'riese', onPlay: { kind: 'summonAdjacent', cardId: 'wolfswelpe' }, abilityText: 'Kampfschrei: Ein Wolfswelpe (10/20, Bestie) erscheint auf einem freien Nachbarfeld.' },
+  { id: 'wolfswelpe', name: 'Wolfswelpe', faction: 'joetunn', rarity: 'gewoehnlich', cost: 1, type: 'unit', atk: 10, hp: 20, tribe: 'bestie', token: true, abilityText: 'Von Angrboda gerufen.' },
+  { id: 'frostnacht', name: 'Frostnacht', faction: 'joetunn', rarity: 'selten', cost: 3, type: 'spell', onPlay: { kind: 'freezeNearTribe', tribe: 'riese' }, text: 'Alle Feinde neben deinen Riesen sind eingefroren' },
+  { id: 'garm', name: 'Garm', faction: 'joetunn', rarity: 'selten', cost: 3, type: 'unit', atk: 30, hp: 50, tribe: 'bestie', keywords: ['waechter'], ability: 'blutrache', abilityText: 'Wächter. Rache: Stirbt eine eigene Einheit, +20 Angriff.' },
+  { id: 'hrungnir', name: 'Hrungnir', faction: 'joetunn', rarity: 'selten', cost: 5, type: 'unit', atk: 30, hp: 120, tribe: 'riese', keywords: ['waechter'], abilityText: 'Wächter: Feinde neben ihm müssen zuerst ihn angreifen.' },
+  { id: 'skoell_hati', name: 'Sköll & Hati', faction: 'joetunn', rarity: 'episch', cost: 4, type: 'unit', atk: 30, hp: 40, move: 2, tribe: 'bestie', keywords: ['ansturm'], ability: 'rudelfuehrer', abilityText: 'Ansturm. Rudelführer: Deine anderen Bestien haben +1 Bewegung.' },
+  { id: 'skadi', name: 'Skadi', faction: 'joetunn', rarity: 'episch', cost: 4, type: 'unit', atk: 30, hp: 50, range: 2, tribe: 'riese', keywords: ['fernkampf'], ability: 'frostbiss', abilityText: 'Fernkampf. Ihre Angriffe frieren das Ziel ein.' },
+  { id: 'hel', name: 'Hel', faction: 'joetunn', rarity: 'legendaer', cost: 6, type: 'unit', atk: 50, hp: 100, tribe: 'gott', ability: 'totenreich', abilityText: 'Totenreich: Stirbt ein Feind, steht an seiner Stelle ein Draugr für dich auf.' },
+  { id: 'surtr', name: 'Surtr', faction: 'joetunn', rarity: 'legendaer', cost: 6, type: 'unit', atk: 60, hp: 100, tribe: 'riese', keywords: ['ansturm'], ability: 'flammenschwert', abilityText: 'Ansturm. Flammenschwert: Doppelter Schaden am Langhaus.' },
+  // — Etappe 6: Neutral —
+  { id: 'pluenderer', name: 'Plünderer', faction: 'neutral', rarity: 'gewoehnlich', cost: 2, type: 'unit', atk: 20, hp: 20, tribe: 'krieger', keywords: ['ansturm'], abilityText: 'Ansturm: Darf sofort ziehen und angreifen.' },
+  { id: 'ratatoskr', name: 'Ratatoskr', faction: 'neutral', rarity: 'gewoehnlich', cost: 1, type: 'unit', atk: 10, hp: 10, move: 2, tribe: 'bestie', keywords: ['sprung'], onDeath: { kind: 'draw', count: 1 }, abilityText: 'Sprung. Vermächtnis: Ziehe 1 Karte.' },
+  { id: 'voelva', name: 'Völva', faction: 'neutral', rarity: 'gewoehnlich', cost: 2, type: 'unit', atk: 10, hp: 30, onPlay: { kind: 'draw', count: 1 }, abilityText: 'Kampfschrei: Ziehe 1 Karte.' },
+  { id: 'zwergenschmied', name: 'Zwergenschmied', faction: 'neutral', rarity: 'selten', cost: 2, type: 'unit', atk: 10, hp: 40, onPlay: { kind: 'buffTarget', atk: 20, hp: 0 }, abilityText: 'Kampfschrei: Eine benachbarte eigene Einheit bekommt dauerhaft +20 Angriff.' },
+  { id: 'nornen', name: 'Nornen', faction: 'neutral', rarity: 'episch', cost: 3, type: 'spell', onPlay: { kind: 'drawBestOfTop', count: 3 }, text: 'Von den obersten 3 Karten deines Decks kommt die teuerste auf die Hand' },
+  { id: 'sleipnir', name: 'Sleipnir', faction: 'neutral', rarity: 'episch', cost: 4, type: 'unit', atk: 30, hp: 50, move: 3, tribe: 'bestie', keywords: ['ansturm'], abilityText: 'Ansturm. Achtbeinig: Bewegung 3.' },
+  { id: 'loki', name: 'Loki', faction: 'neutral', rarity: 'legendaer', cost: 5, type: 'unit', atk: 30, hp: 50, tribe: 'gott', onPlay: { kind: 'swapWithTarget' }, abilityText: 'Kampfschrei: Tauscht den Platz mit einer beliebigen Einheit.' },
 ];
+
+/** Sippen der Karten aus Etappe 1–5. */
+const TRIBES: Record<string, Tribe> = {
+  schildmaid: 'krieger', bogenschuetze: 'krieger', berserker: 'krieger', einherjar: 'krieger', skalde: 'krieger',
+  walkuere: 'gott', thor: 'gott', odinsrabe: 'bestie',
+  frostling: 'riese', trollwaechter: 'riese', steinwerfer: 'riese', reifriese: 'riese', moorhexe: 'riese',
+  nebelwolf: 'bestie', fenrir: 'bestie', joermungandr: 'bestie',
+};
+for (const c of list) if (!c.tribe && TRIBES[c.id]) c.tribe = TRIBES[c.id];
 
 export const CARDS: Record<string, CardDef> = Object.fromEntries(list.map((c) => [c.id, c]));
 
@@ -40,18 +77,18 @@ const rep = (id: string, n: number) => Array<string>(n).fill(id);
 
 export const STARTDECK: Record<Faction, string[]> = {
   asen: [
-    ...rep('schildmaid', 3), ...rep('bogenschuetze', 3), ...rep('berserker', 2), ...rep('einherjar', 2),
+    ...rep('schildmaid', 2), 'hirdmann', ...rep('bogenschuetze', 3), ...rep('berserker', 2), ...rep('einherjar', 2),
     'speerwurf', 'kriegsbanner', 'skalde', 'iduns_apfel', 'walkuere',
   ],
   joetunn: [
-    ...rep('frostling', 2), 'schildstandarte', ...rep('trollwaechter', 3), ...rep('nebelwolf', 2), ...rep('steinwerfer', 2),
-    ...rep('reifriese', 2), ...rep('eisatem', 2), 'moorhexe',
+    'frostling', 'draugr', 'schildstandarte', 'trollwaechter', 'angrboda', ...rep('nebelwolf', 3), 'garm', ...rep('steinwerfer', 2),
+    ...rep('reifriese', 2), 'eisatem', 'moorhexe',
   ],
 };
 
 export function draftPool(faction: Faction): string[] {
-  const own = list.filter((c) => c.faction === faction).map((c) => c.id);
-  const neutral = list.filter((c) => c.faction === 'neutral').map((c) => c.id);
+  const own = list.filter((c) => c.faction === faction && !c.token).map((c) => c.id);
+  const neutral = list.filter((c) => c.faction === 'neutral' && !c.token).map((c) => c.id);
   return [...own, ...own, ...neutral];
 }
 
@@ -61,4 +98,6 @@ export const KEYWORD_TEXT: Record<Keyword, string> = {
   schwimmen: 'Schwimmen: Bewegt sich auch durch das geflutete Tal.',
   wut: 'Wut: +10 Angriff, solange verletzt.',
   sprung: 'Sprung: Kann auf jedem freien Ort eingesetzt werden, außer auf Runen.',
+  waechter: 'Wächter: Feinde neben ihm müssen zuerst ihn angreifen.',
+  ansturm: 'Ansturm: Darf im Zug des Ausspielens noch ziehen und angreifen.',
 };

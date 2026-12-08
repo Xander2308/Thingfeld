@@ -92,6 +92,7 @@ export function renderMap(svg: SVGSVGElement, state: MatchState, highlight: High
       const master = u.level >= 3;
       g.append(el('circle', { cx: p.x, cy: p.y, r: 24, fill: u.side === 'A' ? '#2b5a8f' : '#8f2f2b', stroke: sel ? '#ffe27a' : master ? '#ffc93d' : '#f2ecdc', 'stroke-width': sel || master ? 4 : 2 }));
       if (state.turn < u.frozenUntilTurn) g.append(el('text', { x: p.x + 18, y: p.y + 20, 'font-size': 16 }, '❄'));
+      if (u.keywords.includes('waechter')) g.append(el('text', { x: p.x - 30, y: p.y + 20, 'font-size': 15 }, '🛡'));
       g.append(el('text', { x: p.x, y: p.y - 3, 'text-anchor': 'middle', 'font-size': 11, fill: '#f2ecdc' }, (CARDS[u.cardId]?.name ?? '?').slice(0, 5)));
       g.append(el('text', { x: p.x, y: p.y + 12, 'text-anchor': 'middle', 'font-size': 12, 'font-weight': 700, fill: '#fff' }, `${effectiveAtk(state, u)}/${u.hp}`));
       for (let i = 1; i < u.level; i++) g.append(el('circle', { cx: p.x - 6 + (i - 1) * 12, cy: p.y - 28, r: 4, fill: '#ffd34d' }));

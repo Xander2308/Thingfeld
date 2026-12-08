@@ -27,7 +27,8 @@ export interface MapDef {
   edges: Edge[];
 }
 
-export type Keyword = 'schild' | 'fernkampf' | 'schwimmen' | 'wut' | 'sprung';
+export type Keyword = 'schild' | 'fernkampf' | 'schwimmen' | 'wut' | 'sprung' | 'waechter' | 'ansturm';
+export type Tribe = 'krieger' | 'bestie' | 'riese' | 'gott' | 'untoter';
 
 export interface Unit {
   uid: string;
@@ -45,6 +46,8 @@ export interface Unit {
   summonedOnTurn: number;
   frozenUntilTurn: number;
   returned: boolean;
+  /** Angriffsbonus nur bis Zugende (Schlachtruf). */
+  tempAtk?: number;
 }
 
 export interface BoardState {
@@ -67,7 +70,17 @@ export type Effect =
   | { kind: 'aoeAdjacentEnemies'; amount: number }
   | { kind: 'flood'; rounds: number }
   | { kind: 'collapseBridge' }
-  | { kind: 'draw'; count: number };
+  | { kind: 'draw'; count: number }
+  /** Kampfschrei mit Ziel: benachbarte eigene Einheit (optional nur einer Sippe) dauerhaft stärken. */
+  | { kind: 'buffTarget'; atk: number; hp: number; tribe?: Tribe }
+  /** Kampfschrei mit Ziel: tauscht den Platz mit einer beliebigen Einheit. */
+  | { kind: 'swapWithTarget' }
+  | { kind: 'tempBuffTribe'; tribe: Tribe; atk: number }
+  | { kind: 'damageOrHq'; amount: number; hq: number }
+  | { kind: 'summonAdjacent'; cardId: string }
+  | { kind: 'freezeNearTribe'; tribe: Tribe }
+  | { kind: 'resurrectLast' }
+  | { kind: 'drawBestOfTop'; count: number };
 
 export interface CardDef {
   id: string;
@@ -82,6 +95,11 @@ export interface CardDef {
   range?: number;
   keywords?: Keyword[];
   onPlay?: Effect;
+  /** Vermächtnis: Wirkung, wenn die Einheit stirbt. */
+  onDeath?: Effect;
+  tribe?: Tribe;
+  /** Nur durch Effekte erzeugt, nicht im Draft. */
+  token?: boolean;
   condition?: 'holdsRune';
   text?: string;
   ability?: AbilityId;
@@ -121,12 +139,15 @@ export interface MatchState extends BoardState {
   ap: number;
   acted: string[];
   moved: string[];
+  /** Gefallene eigene Einheiten (Karten-IDs) für Freya. */
+  fallen?: Record<Side, string[]>;
 }
 
 export type AbilityId =
   | 'schildwall' | 'salve' | 'blutrausch' | 'raserei' | 'walhall' | 'heldenlied' | 'marschlied'
   | 'seelenfang' | 'spaeher' | 'auge' | 'mjoelnir' | 'frostbiss' | 'regeneration' | 'rudel'
-  | 'hetzjagd' | 'belagerung' | 'stampfen' | 'frostpanzer' | 'sumpfgift' | 'verschlinger' | 'wuergegriff';
+  | 'hetzjagd' | 'belagerung' | 'stampfen' | 'frostpanzer' | 'sumpfgift' | 'verschlinger' | 'wuergegriff'
+  | 'kriegsherr' | 'rudelfuehrer' | 'rache' | 'blutrache' | 'totenreich' | 'flammenschwert';
 
 /** Zug-System: klassisch (1 Feld-Aktion + 1 Karte), ap (Aktionspunkte), frei (jede Einheit zieht + greift an, Karten nach Mana). */
 export interface Rules {
