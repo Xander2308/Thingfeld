@@ -51,7 +51,7 @@ function damageFrom(board: BoardState, attacker: Unit, targetPlace: string): num
   return Math.max(0, effectiveAtk(attacker) + heightMod(levelOf(board, attacker.place), levelOf(board, targetPlace)));
 }
 
-function takeDamage(u: Unit, dmg: number): Unit {
+export function takeDamage(u: Unit, dmg: number): Unit {
   if (dmg <= 0) return u;
   if (u.keywords.includes('schild') && !u.shieldUsed) return { ...u, shieldUsed: true };
   return { ...u, hp: u.hp - dmg };
