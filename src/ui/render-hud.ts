@@ -38,6 +38,8 @@ export interface HudView {
   drawn?: Map<number, number>;
 }
 
+/** Einheiten, die schon einmal angezeigt wurden (Einblend-Animation nur beim ersten Mal). */
+const seenUnits = new Set<string>();
 const sideName = (s: 'A' | 'B') => (s === 'A' ? 'Blau' : 'Rot');
 export const friendly = (line: string) => line.replace(/\bA\b/g, 'Blau').replace(/\bB\b/g, 'Rot');
 
@@ -98,7 +100,9 @@ export function renderHud(root: HTMLElement, state: MatchState, view: HudView, h
         u.summonedOnTurn === state.turn && !u.keywords.includes('ansturm') ? '<span class="uchip dim">frisch</span>' : '',
       ].join('');
       const stars = '★'.repeat(Math.max(0, u.level - 1));
-      return `<div class="ucard${frozen ? ' frozen' : ''}${c.rarity === 'legendaer' ? ' leg' : ''}" data-uid="${u.uid}">
+      const enter = !seenUnits.has(u.uid);
+      seenUnits.add(u.uid);
+      return `<div class="ucard${enter ? ' enter' : ''}${frozen ? ' frozen' : ''}${c.rarity === 'legendaer' ? ' leg' : ''}" data-uid="${u.uid}">
         <span class="th" style="background-image:url('${artUrl(u.cardId)}')"></span>
         <div class="ub">
           <div class="un">${c.name}${stars ? ` <span class="lv">${stars}</span>` : ''}</div>

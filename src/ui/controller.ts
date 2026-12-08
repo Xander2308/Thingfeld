@@ -233,7 +233,9 @@ export function startMatch(root: HTMLElement, opts: MatchOptions): void {
     const sub = rest.slice(0, 2).join(' · ');
     if (a.type === 'play') {
       const id = state.log.length ? (lines.find((l) => / spielt /.test(l))?.match(/spielt (.+?)( auf| an|$)/)?.[1] ?? '') : '';
-      announce(id || 'Karte gespielt', who === 'Du' ? 'ausgespielt' : 'vom Gegner', actor);
+      const pl = a.place ? state.map.places.find((x) => x.id === a.place) : undefined;
+      const how = pl?.neutralEntry ? 'auf den Ausguck – dank gehaltenem Runenstein' : CARDS[state.units.find((u) => u.place === a.place)?.cardId ?? '']?.keywords?.includes('sprung') ? 'per Sprung' : '';
+      announce(id || 'Karte gespielt', [who === 'Du' ? 'ausgespielt' : 'vom Gegner', how].filter(Boolean).join(' · '), actor);
     } else if (a.type === 'attack') announce('Angriff!', sub, actor);
     else if (a.type === 'move') announce('Vorrücken', sub, actor);
     else if (a.type === 'draw') announce('Karte gezogen', who === 'Du' ? '' : 'vom Gegner', actor);
@@ -555,13 +557,17 @@ export function startMatch(root: HTMLElement, opts: MatchOptions): void {
     root.querySelector('.game')!.append(g);
     const dx = to.x - (start.left + start.width / 2);
     const dy = to.y - (start.top + start.height / 2);
+    const tilt = dx > 0 ? 1 : -1;
+    // Ausholen (kurz abtauchen) → Bogen mit Strecken → Aufprall gestaucht → verschwindet im Lichtstrahl
     const anim = g.animate(
       [
-        { transform: 'translate(0,0) scale(1) rotate(0deg)', opacity: 1 },
-        { transform: `translate(${dx * 0.55}px, ${dy * 0.55 - 60}px) scale(.85) rotate(${dx > 0 ? 8 : -8}deg)`, opacity: 1, offset: 0.55 },
-        { transform: `translate(${dx}px, ${dy}px) scale(.2) rotate(0deg)`, opacity: 0 },
+        { transform: 'translate(0,0) scale(1,1) rotate(0deg)', opacity: 1, easing: 'cubic-bezier(.3,0,.6,1)' },
+        { transform: `translate(0,16px) scale(1.06,.92) rotate(${-3 * tilt}deg)`, opacity: 1, offset: 0.16, easing: 'cubic-bezier(.2,.6,.35,1)' },
+        { transform: `translate(${dx * 0.45}px, ${dy * 0.45 - 110}px) scale(.88,1.1) rotate(${10 * tilt}deg)`, opacity: 1, offset: 0.55, easing: 'cubic-bezier(.55,0,.85,.35)' },
+        { transform: `translate(${dx}px, ${dy}px) scale(.5,.34) rotate(0deg)`, opacity: 1, offset: 0.86, easing: 'ease-out' },
+        { transform: `translate(${dx}px, ${dy - 10}px) scale(.18,.5) rotate(0deg)`, opacity: 0 },
       ],
-      { duration: 420, easing: 'cubic-bezier(.3,.1,.3,1)' },
+      { duration: 640, fill: 'forwards' },
     );
     anim.onfinish = () => g.remove();
   }

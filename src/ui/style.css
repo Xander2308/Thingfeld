@@ -403,7 +403,7 @@ html, body { height: 100%; overflow: hidden; }
   .side .units { display: flex; flex-direction: column; gap: 8px; }
   .ucard { position: relative; display: grid; grid-template-columns: 64px 1fr auto; gap: 10px; align-items: start; padding: 7px 8px 8px 7px;
     background: var(--tex-dots), linear-gradient(160deg, rgba(29,77,85,.92), rgba(11,34,38,.92)); border: 2px solid var(--ink-k); border-radius: 8px;
-    box-shadow: 3px 3px 0 rgba(7,9,10,.85), 0 8px 20px rgba(0,0,0,.4); backdrop-filter: blur(5px); color: var(--bone); animation: ucardIn .45s cubic-bezier(.34,1.56,.64,1) both; }
+    box-shadow: 3px 3px 0 rgba(7,9,10,.85), 0 8px 20px rgba(0,0,0,.4); backdrop-filter: blur(5px); color: var(--bone); }
   @keyframes ucardIn { from { opacity: 0; transform: translateX(var(--from, -30px)) scale(.92); } }
   .side.me .ucard { --from: 30px; }
   .ucard.leg { box-shadow: 0 0 0 2px var(--gold2), 3px 3px 0 rgba(7,9,10,.85); }
@@ -503,4 +503,33 @@ html, body { height: 100%; overflow: hidden; }
   .layout3d .buttons { left: auto; right: calc(50% - var(--handw, 380px) - 150px); transform: none; bottom: 172px; flex-direction: column; align-items: stretch; width: 200px; }
   .layout3d .buttons button { min-height: 44px; font-size: 17px; }
   .layout3d .buttons button.primary { min-height: 52px; font-size: 20px; }
+}
+
+/* ---------- Animationen v2: Ausholen, Strecken/Stauchen, Überschwingen ---------- */
+.layout3d .card { transition: transform .32s cubic-bezier(.34,1.56,.64,1), box-shadow .2s; }
+.layout3d .card.drawn { animation: drawIn2 .9s both; }
+@keyframes drawIn2 {
+  0% { translate: 42vw -34vh; rotate: 34deg; scale: .38 .42; opacity: 0; animation-timing-function: cubic-bezier(.25,.1,.35,1); }
+  12% { opacity: 1; }
+  55% { translate: -2vw -70px; rotate: -10deg; scale: 1.08 .94; animation-timing-function: cubic-bezier(.4,0,.6,1); }
+  70% { translate: 0 6px; rotate: 3deg; scale: 1.14 .86; animation-timing-function: cubic-bezier(.3,.6,.4,1); }
+  84% { translate: 0 -10px; rotate: -1deg; scale: .96 1.05; }
+  100% { translate: 0 0; rotate: 0deg; scale: 1 1; }
+}
+.sidebtn button, .hqban .bchip, .ucard { will-change: transform; }
+@media (min-width: 900px) and (orientation: landscape) {
+  .ucard { animation: none; }
+  .ucard.enter { animation: ucardIn2 .6s both; }
+  @keyframes ucardIn2 {
+    0% { opacity: 0; transform: translateX(var(--from, -40px)) scale(.86, .9); animation-timing-function: cubic-bezier(.2,.7,.3,1); }
+    60% { opacity: 1; transform: translateX(calc(var(--from, -40px) * -.12)) scale(1.04, .97); animation-timing-function: ease-in-out; }
+    100% { transform: none; }
+  }
+  .hqhp .hpbar i { transition: width .7s cubic-bezier(.65,-0.3,.35,1.35); }
+}
+
+@media (min-width: 900px) and (orientation: landscape) {
+  .side header.plate { flex-wrap: nowrap; white-space: nowrap; }
+  .side .onturn { font-size: 12px; padding: 1px 8px; }
+  .side .cnt { gap: 8px; font-size: 15px; }
 }
