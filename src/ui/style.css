@@ -65,3 +65,10 @@ svg.map { width: 100%; height: auto; display: block; user-select: none; }
 .log .lt { opacity: 0.9; font-weight: 600; margin-top: 2px; }
 .history h3 { font-size: 14px; margin: 10px 0 2px; color: #ffd76a; }
 .history div { font-size: 13px; }
+.draft .dcards { display: flex; flex-direction: column; gap: 8px; margin: 10px 0; }
+.dcard { display: flex; flex-direction: column; align-items: flex-start; text-align: left; gap: 2px; position: relative; background: #3b3328; border: 2px solid #6e5c40; }
+.dcard em { font-size: 11px; opacity: 0.8; font-style: normal; }
+.dcard small { font-size: 12px; opacity: 0.9; }
+.dcard .cost { position: absolute; top: 8px; right: 8px; width: 22px; height: 22px; border-radius: 50%; background: #2e6fb5; display: grid; place-items: center; font-size: 13px; font-weight: 700; }
+.dcard.selten { border-color: #4f8fd6; } .dcard.episch { border-color: #a26ad6; } .dcard.legendaer { border-color: #e0a630; box-shadow: 0 0 10px #e0a63066; }
+.draft button[data-pick="3"] { width: 100%; }

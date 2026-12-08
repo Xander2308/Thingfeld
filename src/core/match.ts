@@ -1,10 +1,9 @@
 import { STARTDECK } from './cards';
 import { REFERENZ_V2 } from './maps/referenz-v2';
 import { shuffle } from './rng';
-import { SCALE } from './scale';
 import type { Faction, MatchState, PlayerState, Side } from './types';
 
-const HQ_HP = 20 * SCALE;
+const HQ_HP = 200;
 const START_HAND = 4;
 export const HAND_LIMIT = 7;
 
@@ -42,12 +41,7 @@ export function createMatch(seed: number, factions: Record<Side, Faction>): Matc
 export function drawCard(state: MatchState, side: Side): MatchState {
   const p = state.players[side];
   if (p.deck.length === 0) {
-    const fatigue = p.fatigue + 1;
-    return {
-      ...state,
-      players: { ...state.players, [side]: { ...p, fatigue, hqHp: p.hqHp - fatigue * SCALE } },
-      log: [...state.log, `${side}: Deck leer – Ermüdung ${fatigue * SCALE} Schaden`],
-    };
+    return { ...state, log: [...state.log, `${side}: Deck leer – keine Karte`] };
   }
   const [card, ...rest] = p.deck;
   if (p.hand.length >= HAND_LIMIT) {

@@ -55,7 +55,10 @@ describe('Mana und Zugwechsel', () => {
     expect(s.players.B.mana).toBe(2);
     s = applyAction(applyAction(s, { type: 'skipFeld' }), { type: 'skipKarte' });
     expect(s.players.A.maxMana).toBe(3);
-    for (let i = 0; i < 20; i++) s = applyAction(applyAction(s, { type: 'skipFeld' }), { type: 'skipKarte' });
+    for (let i = 0; i < 20; i++) {
+      if (s.phase === 'draft') s = applyAction(s, { type: 'draftPick', choice: 0 });
+      s = applyAction(applyAction(s, { type: 'skipFeld' }), { type: 'skipKarte' });
+    }
     expect(s.players.A.maxMana).toBe(6);
   });
 });
@@ -127,10 +130,45 @@ describe('Sieg', () => {
     expect(legalActions(s)).toEqual([]);
   });
 
-  test('Ermüdung kann das Spiel beenden', () => {
+  test('Ermüdung kann das Spiel beenden (am Rundenende)', () => {
     let s = withPlayer(base(), 'A', { deck: [], hqHp: 1 });
     s = applyAction(applyAction(s, { type: 'skipFeld' }), { type: 'skipKarte' });
+    expect(s.winner).toBeNull();
+    s = applyAction(applyAction(s, { type: 'skipFeld' }), { type: 'skipKarte' });
     expect(s.winner).toBe('B');
+  });
+
+  test('Ermüdung trifft am Rundenende alle mit leerem Deck gleichzeitig und steigt', () => {
+    let s = withPlayer(withPlayer(base(), 'A', { deck: [] }), 'B', { deck: [] });
+    const round = (x: MatchState) => {
+      let y = applyAction(applyAction(x, { type: 'skipFeld' }), { type: 'skipKarte' });
+      return applyAction(applyAction(y, { type: 'skipFeld' }), { type: 'skipKarte' });
+    };
+    s = round(s);
+    expect(s.players.A.hqHp).toBe(190);
+    expect(s.players.B.hqHp).toBe(190);
+    s = round(s);
+    expect(s.players.A.hqHp).toBe(170);
+    expect(s.players.B.hqHp).toBe(170);
+  });
+
+  test('nur wer kein Deck mehr hat, nimmt Ermüdung', () => {
+    let s = withPlayer(base(), 'B', { deck: [] });
+    s = applyAction(applyAction(s, { type: 'skipFeld' }), { type: 'skipKarte' });
+    s = applyAction(applyAction(s, { type: 'skipFeld' }), { type: 'skipKarte' });
+    expect(s.players.A.hqHp).toBe(200);
+    expect(s.players.B.hqHp).toBe(190);
+  });
+
+  test('fallen beide gleichzeitig: höheres Langhaus gewinnt, Gleichstand = Unentschieden', () => {
+    const both = (a: number, b: number) => {
+      let s = withPlayer(withPlayer(base(), 'A', { deck: [], hqHp: a }), 'B', { deck: [], hqHp: b });
+      s = applyAction(applyAction(s, { type: 'skipFeld' }), { type: 'skipKarte' });
+      return applyAction(applyAction(s, { type: 'skipFeld' }), { type: 'skipKarte' });
+    };
+    expect(both(5, 8).winner).toBe('B');
+    expect(both(8, 5).winner).toBe('A');
+    expect(both(5, 5).winner).toBe('draw');
   });
 });
 

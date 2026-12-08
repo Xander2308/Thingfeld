@@ -35,13 +35,11 @@ describe('Match-Aufbau', () => {
     expect(after.log.at(-1)).toMatch(/verfällt/);
   });
 
-  test('leeres Deck: Ermüdung schadet dem HQ steigend', () => {
+  test('leeres Deck: Ziehen schadet nicht sofort (Ermüdung erst am Rundenende)', () => {
     let s = createMatch(3, factions);
     s = { ...s, players: { ...s.players, A: { ...s.players.A, deck: [] } } };
     s = drawCard(s, 'A');
-    expect(s.players.A.fatigue).toBe(1);
-    expect(s.players.A.hqHp).toBe(190);
-    s = drawCard(s, 'A');
-    expect(s.players.A.hqHp).toBe(170);
+    expect(s.players.A.hqHp).toBe(200);
+    expect(s.log.at(-1)).toMatch(/Deck leer/);
   });
 });

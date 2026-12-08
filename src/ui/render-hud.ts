@@ -1,4 +1,5 @@
 import { CARDS } from '../core/cards';
+import { runesHeld } from '../core/draft';
 import type { MatchState } from '../core/types';
 
 export interface HudHandlers {
@@ -37,7 +38,7 @@ function cardText(id: string): string {
 export function renderHud(root: HTMLElement, state: MatchState, view: HudView, h: HudHandlers): void {
   const me = state.players[view.humanSide];
   const phaseText = state.winner
-    ? `${sideName(state.winner)} gewinnt!`
+    ? state.winner === 'draw' ? 'Unentschieden!' : `${sideName(state.winner)} gewinnt!`
     : view.aiThinking
       ? 'Gegner ist am Zug …'
       : state.phase === 'feld'
@@ -58,7 +59,7 @@ export function renderHud(root: HTMLElement, state: MatchState, view: HudView, h
     </div>
     <div class="bar">
       <span class="mana">Mana ${me.mana}/${me.maxMana} · Einheiten ${state.units.filter((u) => u.side === view.humanSide).length}/5</span>
-      <span class="who">Am Zug: ${sideName(state.active)} · Runde ${state.players[state.active].round}</span>
+      <span class="who">ᚱ ${runesHeld(state, view.humanSide)} · Runde ${state.players[state.active].round}${state.players[state.active].round % 3 === 2 ? ' · Draft nächste Runde' : ''}</span>
     </div>
     <div class="info">${view.infoHtml}</div>
     <div class="buttons"></div>

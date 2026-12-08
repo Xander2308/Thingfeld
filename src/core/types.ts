@@ -112,7 +112,7 @@ export interface MatchState extends BoardState {
   phase: 'draft' | 'feld' | 'karte' | 'ende';
   players: Record<Side, PlayerState>;
   draftOffer: DraftOffer | null;
-  winner: Side | null;
+  winner: Side | 'draw' | null;
   log: string[];
   nextUid: number;
   bonus: { uid: string; kind: 'attack' | 'move' } | null;

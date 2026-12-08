@@ -4,6 +4,7 @@ import { SCALE } from './scale';
 import { attackTargets, hitUnit, resolveAttack, type AttackTarget } from './combat';
 import { neighbors } from './map';
 import { drawCard } from './match';
+import { createOffer, DRAFT_EVERY, insertIntoDeck } from './draft';
 import { reachablePlaces } from './movement';
 import type { CardDef, Effect, MatchState, Side, Unit } from './types';
 
@@ -19,6 +20,7 @@ const MAX_MANA = 6;
 /** Mana in Runde r = min(6, r + START_MANA - 1). */
 export const START_MANA = 2;
 export const UNIT_LIMIT = 5;
+export const OFFER_UPGRADE = 3;
 const other = (s: Side): Side => (s === 'A' ? 'B' : 'A');
 
 function place(state: MatchState, id: string) {
@@ -66,6 +68,14 @@ export function legalActions(state: MatchState): Action[] {
   if (state.winner || state.phase === 'ende') return [];
   const side = state.active;
   const out: Action[] = [];
+  if (state.phase === 'draft' && state.draftOffer) {
+    const offer = state.draftOffer;
+    offer.cards.forEach((_, choice) => out.push({ type: 'draftPick', choice }));
+    if (offer.upgradeAvailable) {
+      for (const u of state.units) if (u.side === side) out.push({ type: 'draftPick', choice: OFFER_UPGRADE, targetUid: u.uid });
+    }
+    return out;
+  }
   if (state.phase === 'feld' && state.bonus) {
     const b = state.bonus;
     if (b.kind === 'attack') for (const target of attackTargets(state, b.uid)) out.push({ type: 'attack', uid: b.uid, target });
@@ -102,18 +112,34 @@ export function legalActions(state: MatchState): Action[] {
 }
 
 function checkWinner(state: MatchState): MatchState {
+  const a = state.players.A.hqHp;
+  const b = state.players.B.hqHp;
+  if (a > 0 && b > 0) return state;
+  const winner: MatchState['winner'] = a <= 0 && b <= 0 ? (a === b ? 'draw' : a > b ? 'A' : 'B') : a <= 0 ? 'B' : 'A';
+  return { ...state, winner, phase: 'ende', log: [...state.log, winner === 'draw' ? 'Unentschieden!' : `${winner} gewinnt!`] };
+}
+
+/** Ermüdung: am Ende jeder Runde (nach Zug von B) gleichzeitig für alle mit leerem Deck. */
+function roundEndFatigue(state: MatchState): MatchState {
+  let s = state;
   for (const side of ['A', 'B'] as const) {
-    if (state.players[side].hqHp <= 0) {
-      return { ...state, winner: other(side), phase: 'ende', log: [...state.log, `${other(side)} gewinnt!`] };
-    }
+    const p = s.players[side];
+    if (p.deck.length > 0) continue;
+    const fatigue = p.fatigue + 1;
+    s = {
+      ...s,
+      players: { ...s.players, [side]: { ...p, fatigue, hqHp: p.hqHp - fatigue * SCALE } },
+      log: [...s.log, `${side}: Ermüdung ${fatigue * SCALE} Schaden`],
+    };
   }
-  return state;
+  return s;
 }
 
 function endTurn(state: MatchState): MatchState {
   const quiet = state.log.length === 0 || state.log[state.log.length - 1].startsWith('— Zug');
   let s = quiet ? { ...state, log: [...state.log, `${state.active} passt`] } : state;
   s = drawCard(s, s.active);
+  if (s.active === 'B') s = roundEndFatigue(s);
   s = checkWinner(s);
   if (s.winner) return s;
   const next = other(s.active);
@@ -129,7 +155,9 @@ function endTurn(state: MatchState): MatchState {
     bonus: null,
     players: { ...s.players, [next]: { ...p, round, maxMana, mana: maxMana } },
   };
-  return startOfTurn(started, next);
+  const s2 = startOfTurn(started, next);
+  if (round % DRAFT_EVERY === 0) return { ...createOffer(s2, next), phase: 'draft' };
+  return s2;
 }
 
 /** Zugbeginn-Fähigkeiten: Regeneration, Sumpfgift. */
@@ -340,7 +368,20 @@ export function applyTrusted(state: MatchState, action: Action): MatchState {
     }
     case 'skipKarte':
       return endTurn(state);
-    case 'draftPick':
-      throw new Error('Draft folgt in Task 9');
+    case 'draftPick': {
+      const offer = state.draftOffer!;
+      let s: MatchState;
+      if (action.choice === OFFER_UPGRADE) {
+        s = {
+          ...state,
+          units: state.units.map((u) => (u.uid === action.targetUid ? { ...u, atk: u.atk + SCALE, maxHp: u.maxHp + SCALE, hp: u.hp + SCALE } : u)),
+          log: [...state.log, `${side} stärkt ${unitName(state.units.find((u) => u.uid === action.targetUid)!)} (+${SCALE}/+${SCALE})`],
+        };
+      } else {
+        const id = offer.cards[action.choice];
+        s = { ...insertIntoDeck(state, side, id), log: [...state.log, `${side} draftet ${CARDS[id].name}`] };
+      }
+      return { ...s, draftOffer: null, phase: 'feld' };
+    }
   }
 }

@@ -4,6 +4,7 @@ import { effectiveAtk, effectiveMove } from '../core/abilities';
 import { CARDS, KEYWORD_TEXT } from '../core/cards';
 import { previewAttack } from '../core/combat';
 import { createMatch } from '../core/match';
+import { runesHeld } from '../core/draft';
 import type { Faction, MatchState, Side, Unit } from '../core/types';
 import { friendly, renderHud } from './render-hud';
 import { renderMap, type Fx, type Highlight } from './render-map';
@@ -50,6 +51,7 @@ export function startMatch(root: HTMLElement, opts: MatchOptions): void {
   let fxTimer = 0;
   let help = false;
   let history = false;
+  let draftUpgrade = false;
 
   root.innerHTML = `
     <div class="game">
@@ -91,6 +93,9 @@ export function startMatch(root: HTMLElement, opts: MatchOptions): void {
   }
 
   function highlight(): Highlight {
+    if (draftUpgrade && state.phase === 'draft') {
+      return { places: state.units.filter((u) => u.side === state.active).map((u) => u.place), targets: [] };
+    }
     const places: string[] = [];
     const targets: string[] = [];
     for (const a of actionsForSelection()) {
@@ -161,6 +166,13 @@ export function startMatch(root: HTMLElement, opts: MatchOptions): void {
     const u = unitAt(placeId);
     inspect = u ? { kind: 'unit', uid: u.uid } : inspect;
     if (!isHumanTurn() || handover) return render();
+    if (draftUpgrade && state.phase === 'draft') {
+      if (u && u.side === state.active) {
+        draftUpgrade = false;
+        return act({ type: 'draftPick', choice: 3, targetUid: u.uid });
+      }
+      return render();
+    }
     const match = actionsForSelection().find((a) => placeOfAction(a) === placeId);
     if (match) {
       if (match.type !== 'attack') return act(match);
@@ -190,7 +202,15 @@ export function startMatch(root: HTMLElement, opts: MatchOptions): void {
     }
   });
   overlay.addEventListener('click', (ev) => {
-    if ((help || history) && !(ev.target as Element).closest('.close')) return;
+    const t = ev.target as Element;
+    const pick = t.closest('[data-pick]');
+    if (pick) {
+      const choice = Number(pick.getAttribute('data-pick'));
+      if (choice === 3) { draftUpgrade = true; return render(); }
+      return act({ type: 'draftPick', choice });
+    }
+    if (draftOpen()) return;
+    if ((help || history) && !t.closest('.close')) return;
     handover = false;
     help = false;
     history = false;
@@ -234,6 +254,7 @@ export function startMatch(root: HTMLElement, opts: MatchOptions): void {
 
   function info(): string {
     if (pending?.type === 'attack') return pendingInfo(pending);
+    if (draftUpgrade && state.phase === 'draft') return '<div class="title"><b>Draft:</b> Tippe die Einheit an, die +10/+10 bekommen soll.</div>';
     if (state.bonus && isHumanTurn()) {
       const b = unitById(state.bonus.uid);
       if (b) return `<div class="title"><b>${CARDS[b.cardId].name}</b>: ${state.bonus.kind === 'attack' ? 'Blutrausch! Noch ein Angriff möglich.' : 'Hetzjagd! Noch 1 Feld ziehen.'}</div><div class="hint">Oder überspringen.</div>`;
@@ -253,6 +274,25 @@ export function startMatch(root: HTMLElement, opts: MatchOptions): void {
     if (acts.length !== 1 || acts[0].type !== 'skipFeld') return false;
     state = applyAction(state, acts[0]);
     return true;
+  }
+
+  function draftOpen(): boolean {
+    return state.phase === 'draft' && isHumanTurn() && !handover && !draftUpgrade && !help && !history;
+  }
+
+  function draftHtml(): string {
+    const offer = state.draftOffer!;
+    const rarityName: Record<string, string> = { gewoehnlich: 'gewöhnlich', selten: 'selten', episch: 'episch', legendaer: 'legendär' };
+    const cards = offer.cards.map((id, i) => {
+      const c = CARDS[id];
+      const stats = c.type === 'unit' ? `${c.atk}/${c.hp}` : 'Zauber';
+      return `<button class="dcard ${c.rarity}" data-pick="${i}"><span class="cost">${c.cost}</span><strong>${c.name}</strong><em>${rarityName[c.rarity]}</em><small>${stats}<br>${c.abilityText ?? c.text ?? ''}</small></button>`;
+    }).join('');
+    const runes = runesHeld(state, state.active);
+    const up = offer.upgradeAvailable ? `<button data-pick="3">Stattdessen eine Einheit stärken (+10/+10)</button>` : '';
+    return `<div class="helpbox draft"><h2>Draft – wähle eine Karte</h2>
+      <p class="hint">Die Karte wird in dein Deck gemischt. Gehaltene Runen: ${runes} (erhöhen die Chance auf seltene Karten).</p>
+      <div class="dcards">${cards}</div>${up}</div>`;
   }
 
   function render() {
@@ -297,8 +337,9 @@ export function startMatch(root: HTMLElement, opts: MatchOptions): void {
         onHistory: () => { history = true; render(); },
       },
     );
-    overlay.hidden = !handover && !help && !history;
-    if (history) {
+    overlay.hidden = !handover && !help && !history && !draftOpen();
+    if (draftOpen()) overlay.innerHTML = draftHtml();
+    else if (history) {
       const rows = state.log.map((l) => (l.startsWith('— Zug') ? `<h3>${friendly(l).replace(/—/g, '').trim()}</h3>` : `<div>${friendly(l)}</div>`)).join('');
       overlay.innerHTML = `<div class="helpbox history"><h2>Verlauf</h2>${rows || '<div>Noch nichts passiert.</div>'}<button class="primary close">Schließen</button></div>`;
       const box = overlay.querySelector('.history');
