@@ -246,7 +246,17 @@ export function startMatch(root: HTMLElement, opts: MatchOptions): void {
     return '<div class="hint">Tippe eine Einheit an, um ihre Werte zu sehen.</div>';
   }
 
+  /** Hat der Mensch im Feldzug nichts zu tun (z. B. Runde 1), direkt zur Kartenphase. */
+  function autoSkipFeld(): boolean {
+    if (!isHumanTurn() || handover || state.phase !== 'feld') return false;
+    const acts = legalActions(state);
+    if (acts.length !== 1 || acts[0].type !== 'skipFeld') return false;
+    state = applyAction(state, acts[0]);
+    return true;
+  }
+
   function render() {
+    autoSkipFeld();
     const acts = legal();
     const playable = new Set<number>();
     if (state.phase === 'karte') {
