@@ -27,10 +27,15 @@ describe('Bewegung', () => {
   });
 
   test('Serpentine kostet 2', () => {
-    const u = unit('A', 'hain_A', { uid: 'x', move: 2 });
+    const u = unit('A', 'bruecke_A', { uid: 'x', move: 2 });
     const r = reachablePlaces(boardWith([u]), 'x');
     expect(r).toContain('ausguck_A');
     expect(r).not.toContain('rune_B');
+  });
+
+  test('vom Hain führt ein normaler Weg auf den eigenen Ausguck', () => {
+    const u = unit('A', 'hain_A', { uid: 'x', move: 1 });
+    expect(reachablePlaces(boardWith([u]), 'x')).toContain('ausguck_A');
   });
 
   test('Moor beendet die Bewegung', () => {
