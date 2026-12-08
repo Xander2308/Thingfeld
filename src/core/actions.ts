@@ -62,7 +62,7 @@ export function deployPlaces(state: MatchState, side: Side, card: CardDef): stri
   if (card.keywords?.includes('sprung')) {
     // Sprung: frei wählbar, aber nur in der eigenen Hälfte (keine Runen)
     return state.map.places
-      .filter((p) => p.kind !== 'hq' && !p.rune && p.id.endsWith(`_${side}`) && free(p.id) && !isFlooded(state, p.id))
+      .filter((p) => p.kind !== 'hq' && !p.rune && !p.noJump && p.id.endsWith(`_${side}`) && free(p.id) && !isFlooded(state, p.id))
       .map((p) => p.id);
   }
   return state.map.places
@@ -103,6 +103,7 @@ export function heroTargets(state: MatchState, side: Side): { targetUid?: string
   if (!hp) return [];
   const own = state.units.filter((u) => u.side === side).map((u) => ({ targetUid: u.uid }));
   const hqOf = (sd: Side) => state.map.places.find((p) => p.kind === 'hq' && p.side === sd)!.id;
+  if (hp.effect.kind === 'grantShield') return state.units.filter((u) => u.side === side && !(u.keywords.includes('schild') && !u.shieldUsed)).map((u) => ({ targetUid: u.uid }));
   if (hp.target === 'own') return own;
   if (hp.target === 'ownOrHq') return [...own, { place: hqOf(side) }];
   if (hp.target === 'enemy') return state.units.filter((u) => u.side !== side).map((u) => ({ targetUid: u.uid }));
@@ -112,7 +113,7 @@ export function heroTargets(state: MatchState, side: Side): { targetUid?: string
 export function canUseHero(state: MatchState): boolean {
   if (!TUNE.heroPowers || state.phase !== 'aktion' || state.bonus || state.heroUsed) return false;
   const hp = HERO_POWERS[state.players[state.active].faction];
-  return !!hp && state.players[state.active].mana >= hp.cost;
+  return !!hp && state.players[state.active].mana >= hp.cost && heroTargets(state, state.active).length > 0;
 }
 
 function useHero(state: MatchState, action: Action & { type: 'hero' }): MatchState {
@@ -423,7 +424,7 @@ function applyEffect(
       return s;
     }
     case 'flood':
-      return { ...state, flood: { untilTurn: state.turn + effect.rounds * 2 } };
+      return { ...state, flood: { untilTurn: Math.max(state.flood?.untilTurn ?? 0, state.turn + effect.rounds * 2) } };
     case 'collapseBridge': {
       const bridge = ctx.place!;
       const collapsed = [...state.collapsed, bridge];
@@ -517,7 +518,7 @@ function applyEffect(
       return { ...state, players: { ...state.players, [ctx.side]: { ...p, hqHp: Math.min(HQ_HP, p.hqHp + effect.hq) } } };
     }
     case 'damageFreeze': {
-      const s = { ...state, units: state.units.map((u) => (u.uid === ctx.targetUid ? { ...u, frozenUntilTurn: state.turn + 2 } : u)) };
+      const s = { ...state, units: state.units.map((u) => (u.uid === ctx.targetUid ? { ...u, frozenUntilTurn: Math.max(u.frozenUntilTurn, state.turn + 2) } : u)) };
       return damageUnit(s, ctx.targetUid!, effect.amount);
     }
     case 'shieldAll':
@@ -627,7 +628,8 @@ function applyAktion(state: MatchState, action: Action): MatchState {
   s = checkWinner({ ...s, phase: s.winner ? 'ende' : 'aktion' });
   if (s.winner) return s;
   if (apMode && !wasBonus) s = { ...s, ap: s.ap - 1 };
-  if (apMode && s.ap <= 0 && !s.bonus) return endTurn(s);
+  // Heldenkraft kostet keine Aktion: solange sie nutzbar ist, endet der Zug nicht automatisch
+  if (apMode && s.ap <= 0 && !s.bonus && !canUseHero(s)) return endTurn(s);
   return s;
 }
 

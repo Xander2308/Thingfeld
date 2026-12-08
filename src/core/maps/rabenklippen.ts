@@ -17,7 +17,7 @@ const half: Place[] = [
   { id: 'hang_A', name: 'Hang', level: 'ebene', x: 470, y: 225, kind: 'normal' },
   { id: 'horst_A', name: 'Rabenhorst', level: 'hoehe', x: 55, y: 265, kind: 'normal' },
   { id: 'rune_A', name: 'Runenklippe', level: 'hoehe', x: 145, y: 315, kind: 'normal', rune: true },
-  { id: 'wald_A', name: 'Wald', level: 'ebene', x: 600, y: 310, kind: 'normal' },
+  { id: 'wald_A', name: 'Wald', level: 'ebene', x: 600, y: 310, kind: 'normal', noJump: true },
   { id: 'bruecke_A', name: 'Brücke', level: 'ebene', x: 470, y: 320, kind: 'normal', terrain: 'bruecke' },
 ];
 
@@ -41,7 +41,7 @@ const halfEdges: Edge[] = [
   { a: 'bach_A', b: 'furt', serpentine: false },
   { a: 'hof_A', b: 'horst_A', serpentine: true },
   { a: 'horst_A', b: 'rune_A', serpentine: false },
-  { a: 'hain_A', b: 'rune_A', serpentine: false },
+  { a: 'hain_A', b: 'rune_A', serpentine: true },
   { a: 'rune_A', b: 'wald_B', serpentine: true },
   { a: 'weide_A', b: 'wald_A', serpentine: false },
   { a: 'hang_A', b: 'bruecke_A', serpentine: false },

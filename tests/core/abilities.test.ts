@@ -201,7 +201,7 @@ describe('Jötunn', () => {
     const r = applyAction(s, { type: 'attack', uid: 's', target: { kind: 'hq', side: 'A' } });
     expect(r.players.A.hqHp).toBe(160);
     const m = at([{ ...st, level: 3 }], { active: 'B' });
-    expect(applyAction(m, { type: 'attack', uid: 's', target: { kind: 'hq', side: 'A' } }).players.A.hqHp).toBe(120);
+    expect(applyAction(m, { type: 'attack', uid: 's', target: { kind: 'hq', side: 'A' } }).players.A.hqHp).toBe(140);
   });
 
   test('Stampfen: Feinde neben dem Ziel bekommen 1; Frostpanzer (Meister) −1 Schaden', () => {

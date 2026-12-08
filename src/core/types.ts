@@ -12,6 +12,8 @@ export interface Place {
   rune?: boolean;
   neutralEntry?: boolean;
   plateauRune?: string;
+  /** Hier darf nicht per Sprung eingesetzt werden. */
+  noJump?: boolean;
   terrain?: 'moor' | 'bruecke';
 }
 

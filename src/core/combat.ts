@@ -53,7 +53,7 @@ export function attackTargets(board: BoardState, uid: string): AttackTarget[] {
 /** Rohschaden ohne Schild/Reduktion; Langhaus-Angriffe ohne Höhenmodifikator. */
 function rawDamage(board: BoardState, attacker: Unit, targetPlace: string, vsHq = false): number {
   const atk = effectiveAtk(board, attacker);
-  if (vsHq) return TUNE.hqMult * Math.max(0, (atk + (hasMastery(attacker, 'belagerung') ? 2 * SCALE : 0)) * 1);
+  if (vsHq) return TUNE.hqMult * Math.max(0, atk) + (hasMastery(attacker, 'belagerung') ? 2 * SCALE : 0);
   const mod = heightMod(levelOf(board, attacker.place), levelOf(board, targetPlace));
   return Math.max(0, Math.round(atk * (1 + HEIGHT_FACTOR * mod)));
 }

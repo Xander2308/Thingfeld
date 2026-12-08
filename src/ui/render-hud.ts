@@ -201,7 +201,10 @@ export function renderHud(root: HTMLElement, state: MatchState, view: HudView, h
       b.onclick = h.onHero;
       root.querySelector('.sidebtn.left')!.append(b);
     }
-    if (view.canEndTurn) side('left', '<span class="ic">⏎</span>Zug beenden', h.onEndTurn);
+    if (view.canEndTurn) {
+      side('left', '<span class="ic">⏎</span>Zug beenden', h.onEndTurn);
+      if (state.rules.mode === 'ap' && state.ap <= 0) root.querySelector('.sidebtn.left button:last-child')?.classList.add('nudge');
+    }
     if (view.canDraw) side('right', '<span class="deck"><i></i><i></i><i></i></span><span class="lbl">Karte ziehen</span><small>kostet 1 Aktion</small>', h.onDraw);
   }
 

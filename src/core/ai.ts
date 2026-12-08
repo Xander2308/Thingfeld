@@ -25,7 +25,11 @@ export function evaluate(state: MatchState, side: Side): number {
   const me = state.players[side];
   const foe = state.players[other(side)];
   let score = (3 * (me.hqHp - foe.hqHp)) / SCALE;
-  for (const u of state.units) score += (u.side === side ? 1 : -1) * ((effectiveAtk(state, u) + u.hp) / SCALE + (u.level - 1) * 2);
+  for (const u of state.units) {
+    const shield = u.keywords.includes('schild') && !u.shieldUsed ? 2.5 : 0;
+    const guard = u.keywords.includes('waechter') ? 1 : 0;
+    score += (u.side === side ? 1 : -1) * ((effectiveAtk(state, u) + u.hp) / SCALE + (u.level - 1) * 2 + shield + guard);
+  }
   score += TUNE.runeWeight * (runesHeld(state, side) - runesHeld(state, other(side)));
   // Handkarten: Grundwert + Seltenheit, damit Ziehen nicht von der (verdeckten) obersten Karte abhängt.
   score += me.hand.reduce((n, id) => n + HAND_VALUE + RARITY_VALUE[CARDS[id]?.rarity ?? 'gewoehnlich'], 0);
