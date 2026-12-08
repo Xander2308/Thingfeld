@@ -113,3 +113,9 @@ describe('Banner-Wirkungen', () => {
     expect(attackTargets(at([unit('A', 'bach_B', { uid: 'a' })]), 'a')).not.toContainEqual({ kind: 'hq', side: 'B' });
   });
 });
+
+test('Runen-Druck wirkt am Ende des eigenen Zugs (fair für beide Seiten)', () => {
+  let s = at([unit('A', 'rune_A')]);
+  s = applyAction(applyAction(s, { type: 'skipFeld' }), { type: 'skipKarte' });
+  expect(s.players.B.hqHp).toBe(190);
+});

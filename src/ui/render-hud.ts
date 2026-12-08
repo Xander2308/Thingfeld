@@ -12,6 +12,8 @@ export interface HudHandlers {
   onHelp(): void;
   onHistory(): void;
   onSlot(slot: number): void;
+  onDraw(): void;
+  onEndTurn(): void;
 }
 
 export interface HudView {
@@ -25,6 +27,8 @@ export interface HudView {
   infoHtml: string;
   attackPending: boolean;
   slotChoices: { label: string; slot: number }[];
+  canDraw: boolean;
+  canEndTurn: boolean;
 }
 
 const sideName = (s: 'A' | 'B') => (s === 'A' ? 'Blau' : 'Rot');
@@ -50,6 +54,8 @@ export function renderHud(root: HTMLElement, state: MatchState, view: HudView, h
           ? 'Karte spielen'
           : state.phase === 'draft'
             ? 'Draft'
+            : state.phase === 'aktion'
+              ? state.rules.mode === 'ap' ? `Aktionen: ${state.ap}/${state.rules.ap}` : 'Freier Zug'
             : '';
 
   root.innerHTML = `
@@ -86,6 +92,8 @@ export function renderHud(root: HTMLElement, state: MatchState, view: HudView, h
     if (view.untargetedReady) add('Ausspielen', h.onPlayUntargeted, true);
     for (const c of view.slotChoices) add(c.label, () => h.onSlot(c.slot), true);
     if (view.canSkipKarte) add('Keine Karte – Zug beenden', h.onSkipKarte);
+    if (view.canDraw) add('Karte ziehen (1 Aktion)', h.onDraw);
+    if (view.canEndTurn) add('Zug beenden', h.onEndTurn);
   }
 
   const hand = root.querySelector<HTMLDivElement>('.hand')!;
@@ -93,7 +101,7 @@ export function renderHud(root: HTMLElement, state: MatchState, view: HudView, h
     const c = CARDS[id];
     const d = document.createElement('button');
     d.className = 'card';
-    if (state.phase === 'karte' && !view.playable.has(i)) d.classList.add('disabled');
+    if ((state.phase === 'karte' || state.phase === 'aktion') && !view.playable.has(i)) d.classList.add('disabled');
     if (view.selectedCard === i) d.classList.add('selected');
     d.innerHTML = `<span class="cost">${c.cost}</span><strong>${c.name}</strong><small>${cardText(id)}</small>`;
     d.onclick = () => h.onCard(i);

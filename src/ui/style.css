@@ -72,3 +72,5 @@ svg.map { width: 100%; height: auto; display: block; user-select: none; }
 .dcard .cost { position: absolute; top: 8px; right: 8px; width: 22px; height: 22px; border-radius: 50%; background: #2e6fb5; display: grid; place-items: center; font-size: 13px; font-weight: 700; }
 .dcard.selten { border-color: #4f8fd6; } .dcard.episch { border-color: #a26ad6; } .dcard.legendaer { border-color: #e0a630; box-shadow: 0 0 10px #e0a63066; }
 .draft button[data-pick="3"] { width: 100%; }
+.rules { display: flex; flex-direction: column; gap: 6px; font-size: 14px; }
+.rules select { font: inherit; padding: 10px; border-radius: 10px; background: #34393d; color: inherit; border: 1px solid #50565b; min-height: 44px; }

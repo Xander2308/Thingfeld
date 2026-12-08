@@ -1,7 +1,9 @@
 import { STARTDECK } from './cards';
 import { REFERENZ_V2 } from './maps/referenz-v2';
 import { shuffle } from './rng';
-import type { Faction, MatchState, PlayerState, Side } from './types';
+import type { Faction, MatchState, PlayerState, Rules, Side } from './types';
+
+export const KLASSISCH: Rules = { mode: 'klassisch', ap: 0, endDraw: true };
 
 export const HQ_HP = 200;
 const START_HAND = 4;
@@ -12,7 +14,7 @@ function newPlayer(faction: Faction, deck: string[], round: number): PlayerState
   return { faction, deck, hand: [], mana, maxMana: mana, hqHp: HQ_HP, fatigue: 0, round };
 }
 
-export function createMatch(seed: number, factions: Record<Side, Faction>): MatchState {
+export function createMatch(seed: number, factions: Record<Side, Faction>, rules: Rules = KLASSISCH): MatchState {
   const [deckA, s1] = shuffle(STARTDECK[factions.A], seed);
   const [deckB, s2] = shuffle(STARTDECK[factions.B], s1);
   let state: MatchState = {
@@ -24,13 +26,17 @@ export function createMatch(seed: number, factions: Record<Side, Faction>): Matc
     banners: { A: [], B: [] },
     seed: s2,
     active: 'A',
-    phase: 'feld',
+    phase: rules.mode === 'klassisch' ? 'feld' : 'aktion',
     players: { A: newPlayer(factions.A, deckA, 1), B: newPlayer(factions.B, deckB, 0) },
     draftOffer: null,
     winner: null,
     log: [],
     nextUid: 1,
     bonus: null,
+    rules,
+    ap: rules.ap,
+    acted: [],
+    moved: [],
   };
   for (let i = 0; i < START_HAND; i++) {
     state = drawCard(state, 'A');

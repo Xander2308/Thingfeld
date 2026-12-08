@@ -15,7 +15,9 @@ export type Action =
   | { type: 'skipFeld' }
   | { type: 'play'; handIndex: number; place?: string; targetUid?: string; slot?: number }
   | { type: 'skipKarte' }
-  | { type: 'draftPick'; choice: number; targetUid?: string };
+  | { type: 'draftPick'; choice: number; targetUid?: string }
+  | { type: 'draw' }
+  | { type: 'endTurn' };
 
 const MAX_MANA = 6;
 /** Mana in Runde r = min(6, r + START_MANA - 1). */
@@ -78,7 +80,7 @@ export function legalActions(state: MatchState): Action[] {
     }
     return out;
   }
-  if (state.phase === 'feld' && state.bonus) {
+  if ((state.phase === 'feld' || state.phase === 'aktion') && state.bonus) {
     const b = state.bonus;
     if (b.kind === 'attack') for (const target of attackTargets(state, b.uid)) out.push({ type: 'attack', uid: b.uid, target });
     else for (const to of reachablePlaces(state, b.uid, 1)) out.push({ type: 'move', uid: b.uid, to });
@@ -91,29 +93,48 @@ export function legalActions(state: MatchState): Action[] {
     }
     out.push({ type: 'skipFeld' });
   } else if (state.phase === 'karte') {
-    const p = state.players[side];
-    const seen = new Set<string>();
-    p.hand.forEach((cardId, handIndex) => {
-      if (seen.has(cardId)) return;
-      seen.add(cardId);
-      const card = CARDS[cardId];
-      if (cardCost(state, side, card) > p.mana) return;
-      if (card.condition === 'holdsRune' && !holdsRune(state, side)) return;
-      if (card.type === 'banner') {
-        const own = state.banners[side];
-        if (own.length < BANNER_SLOTS) out.push({ type: 'play', handIndex });
-        else for (let slot = 0; slot < BANNER_SLOTS; slot++) out.push({ type: 'play', handIndex, slot });
-      } else if (card.type === 'unit') {
-        if (state.units.filter((u) => u.side === side).length >= UNIT_LIMIT) return;
-        for (const pl of deployPlaces(state, side, card)) out.push({ type: 'play', handIndex, place: pl });
-      } else if (card.onPlay) {
-        const targets = spellTargets(state, side, card.onPlay);
-        if (targets === null) out.push({ type: 'play', handIndex });
-        else for (const t of targets) out.push({ type: 'play', handIndex, ...t });
-      }
-    });
+    out.push(...cardPlays(state));
     out.push({ type: 'skipKarte' });
+  } else if (state.phase === 'aktion') {
+    const apMode = state.rules.mode === 'ap';
+    const canSpend = !apMode || state.ap > 0;
+    for (const u of state.units) {
+      if (u.side !== side || u.summonedOnTurn >= state.turn || state.acted.includes(u.uid) || !canSpend) continue;
+      if (!state.moved.includes(u.uid)) for (const to of reachablePlaces(state, u.uid)) out.push({ type: 'move', uid: u.uid, to });
+      for (const target of attackTargets(state, u.uid)) out.push({ type: 'attack', uid: u.uid, target });
+    }
+    if (canSpend) out.push(...cardPlays(state));
+    const p = state.players[side];
+    if (apMode && state.ap > 0 && p.deck.length > 0 && p.hand.length < 7) out.push({ type: 'draw' });
+    out.push({ type: 'endTurn' });
   }
+  return out;
+}
+
+function cardPlays(state: MatchState): Action[] {
+  const side = state.active;
+  const out: Action[] = [];
+  const p = state.players[side];
+  const seen = new Set<string>();
+  p.hand.forEach((cardId, handIndex) => {
+    if (seen.has(cardId)) return;
+    seen.add(cardId);
+    const card = CARDS[cardId];
+    if (cardCost(state, side, card) > p.mana) return;
+    if (card.condition === 'holdsRune' && !holdsRune(state, side)) return;
+    if (card.type === 'banner') {
+      const own = state.banners[side];
+      if (own.length < BANNER_SLOTS) out.push({ type: 'play', handIndex });
+      else for (let slot = 0; slot < BANNER_SLOTS; slot++) out.push({ type: 'play', handIndex, slot });
+    } else if (card.type === 'unit') {
+      if (state.units.filter((u) => u.side === side).length >= UNIT_LIMIT) return;
+      for (const pl of deployPlaces(state, side, card)) out.push({ type: 'play', handIndex, place: pl });
+    } else if (card.onPlay) {
+      const targets = spellTargets(state, side, card.onPlay);
+      if (targets === null) out.push({ type: 'play', handIndex });
+      else for (const t of targets) out.push({ type: 'play', handIndex, ...t });
+    }
+  });
   return out;
 }
 
@@ -127,19 +148,16 @@ function checkWinner(state: MatchState): MatchState {
   return { ...state, winner, phase: 'ende', log: [...state.log, ...reason, winner === 'draw' ? 'Unentschieden!' : `${winner} gewinnt!`] };
 }
 
-/** Runen-Druck: am Rundenende macht jede gehaltene Rune 10 Schaden am gegnerischen Langhaus. */
-function runePressure(state: MatchState): MatchState {
-  const dmg = { A: runeCount(state, 'B') * SCALE, B: runeCount(state, 'A') * SCALE };
-  let s = state;
-  for (const side of ['A', 'B'] as const) {
-    if (!dmg[side]) continue;
-    s = {
-      ...s,
-      players: { ...s.players, [side]: { ...s.players[side], hqHp: s.players[side].hqHp - dmg[side] } },
-      log: [...s.log, `Runen von ${other(side)} treffen das Langhaus von ${side} (${dmg[side]})`],
-    };
-  }
-  return s;
+/** Runen-Druck am Ende des eigenen Zugs: eigene Runen treffen das gegnerische Langhaus. */
+function runePressureOwn(state: MatchState, side: Side): MatchState {
+  const dmg = runeCount(state, side) * SCALE;
+  if (!dmg) return state;
+  const foe = other(side);
+  return {
+    ...state,
+    players: { ...state.players, [foe]: { ...state.players[foe], hqHp: state.players[foe].hqHp - dmg } },
+    log: [...state.log, `Runen von ${side} treffen das Langhaus von ${foe} (${dmg})`],
+  };
 }
 
 /** Ermüdung: am Ende jeder Runde (nach Zug von B) gleichzeitig für alle mit leerem Deck. */
@@ -161,8 +179,9 @@ function roundEndFatigue(state: MatchState): MatchState {
 function endTurn(state: MatchState): MatchState {
   const quiet = state.log.length === 0 || state.log[state.log.length - 1].startsWith('— Zug');
   let s = quiet ? { ...state, log: [...state.log, `${state.active} passt`] } : state;
-  s = drawCard(s, s.active);
-  if (s.active === 'B') s = runePressure(roundEndFatigue(s));
+  if (s.rules.endDraw) s = drawCard(s, s.active);
+  s = runePressureOwn(s, s.active);
+  if (s.active === 'B') s = roundEndFatigue(s);
   s = checkWinner(s);
   if (s.winner) return s;
   const next = other(s.active);
@@ -174,8 +193,11 @@ function endTurn(state: MatchState): MatchState {
     log: [...s.log, `— Zug ${s.turn + 1}: ${next} —`],
     turn: s.turn + 1,
     active: next,
-    phase: 'feld',
+    phase: startPhase(s),
     bonus: null,
+    ap: s.rules.ap,
+    acted: [],
+    moved: [],
     players: { ...s.players, [next]: { ...p, round, maxMana, mana: maxMana } },
   };
   const s2 = startOfTurn(started, next);
@@ -334,6 +356,8 @@ function playCard(state: MatchState, action: Extract<Action, { type: 'play' }>):
   return s;
 }
 
+const startPhase = (s: MatchState): MatchState['phase'] => (s.rules.mode === 'klassisch' ? 'feld' : 'aktion');
+
 const unitName = (u: Unit) => CARDS[u.cardId]?.name ?? 'Einheit';
 
 const same = (a: Action, b: Action) => JSON.stringify(a) === JSON.stringify(b);
@@ -347,6 +371,39 @@ export function applyAction(state: MatchState, action: Action): MatchState {
 
 /** Wendet eine Aktion an, die bereits aus legalActions stammt (ohne erneute Prüfung). */
 export function applyTrusted(state: MatchState, action: Action): MatchState {
+  if (state.phase !== 'aktion') return applyCore(state, action);
+  return applyAktion(state, action);
+}
+
+/** Aktionsphase (Modi ap/frei): Aktionen kosten AP bzw. verbrauchen die Einheit, der Zug endet erst bei endTurn bzw. 0 AP. */
+function applyAktion(state: MatchState, action: Action): MatchState {
+  if (action.type === 'endTurn') return endTurn(state);
+  const wasBonus = state.bonus !== null;
+  const apMode = state.rules.mode === 'ap';
+  let s: MatchState;
+  if (action.type === 'draw') {
+    s = drawCard(state, state.active);
+    s = { ...s, log: [...s.log, `${state.active} zieht eine Karte`] };
+  } else if (action.type === 'play') {
+    s = playCard(state, action);
+  } else if (action.type === 'skipFeld') {
+    return { ...state, bonus: null };
+  } else {
+    s = applyCore(state, action);
+    if (!wasBonus && (action.type === 'move' || action.type === 'attack')) {
+      const uid = action.uid;
+      if (action.type === 'move' && state.rules.mode === 'frei') s = { ...s, moved: [...s.moved, uid] };
+      else s = { ...s, acted: [...s.acted, uid] };
+    }
+  }
+  s = checkWinner({ ...s, phase: s.winner ? 'ende' : 'aktion' });
+  if (s.winner) return s;
+  if (apMode && !wasBonus) s = { ...s, ap: s.ap - 1 };
+  if (apMode && s.ap <= 0 && !s.bonus) return endTurn(s);
+  return s;
+}
+
+function applyCore(state: MatchState, action: Action): MatchState {
   const side = state.active;
   switch (action.type) {
     case 'move': {
@@ -416,7 +473,10 @@ export function applyTrusted(state: MatchState, action: Action): MatchState {
         const id = offer.cards[action.choice];
         s = { ...insertIntoDeck(state, side, id), log: [...state.log, `${side} draftet ${CARDS[id].name}`] };
       }
-      return { ...s, draftOffer: null, phase: 'feld' };
+      return { ...s, draftOffer: null, phase: startPhase(s) };
     }
+    case 'draw':
+    case 'endTurn':
+      throw new Error(`${action.type} nur in der Aktionsphase`);
   }
 }

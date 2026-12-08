@@ -5,7 +5,7 @@ import { CARDS, KEYWORD_TEXT } from '../core/cards';
 import { previewAttack } from '../core/combat';
 import { createMatch } from '../core/match';
 import { runesHeld } from '../core/draft';
-import type { Faction, MatchState, Side, Unit } from '../core/types';
+import type { Faction, MatchState, Rules, Side, Unit } from '../core/types';
 import { friendly, renderHud } from './render-hud';
 import { renderMap, type Fx, type Highlight } from './render-map';
 
@@ -16,15 +16,21 @@ export interface MatchOptions {
   seed: number;
   factions: Record<Side, Faction>;
   ai: Side | null;
+  rules?: Rules;
   onExit(): void;
 }
 
 const AI_DELAY = 900;
+const AI_DELAY_FAST = 450;
 const FX_TIME = 1100;
 const sideName = (s: Side) => (s === 'A' ? 'Blau' : 'Rot');
 
 const HELP = `
-  <h2>So funktioniert ein Zug</h2>
+  <h2>Zug-Systeme</h2>
+  <p><b>3 Aktionen:</b> Pro Zug 3 Aktionen frei kombinierbar – Einheit ziehen, angreifen, Karte spielen oder Karte ziehen. Jede Einheit handelt einmal; am Zugende wird nicht automatisch gezogen.<br>
+  <b>Frei:</b> Jede Einheit darf ziehen und danach angreifen; Karten so viele, wie dein Mana erlaubt.<br>
+  <b>Klassisch:</b> wie unten beschrieben.</p>
+  <h2>So funktioniert ein Zug (klassisch)</h2>
   <ol>
     <li><b>Feldzug:</b> Tippe eine deiner Einheiten an. <span class="y">Gelbe Ringe</span> = dorthin ziehen.
       <span class="r">Rote Ringe</span> = angreifen. Ein Ziel antippen zeigt die Vorschau, „Angreifen!“ bestätigt.
@@ -42,7 +48,7 @@ const HELP = `
   <button class="primary close">Verstanden</button>`;
 
 export function startMatch(root: HTMLElement, opts: MatchOptions): void {
-  let state: MatchState = createMatch(opts.seed, opts.factions);
+  let state: MatchState = createMatch(opts.seed, opts.factions, opts.rules);
   let selection: Selection = null;
   let inspect: Inspect = null;
   let pending: Action | null = null;
@@ -160,7 +166,7 @@ export function startMatch(root: HTMLElement, opts: MatchOptions): void {
       aiThinking = false;
       render();
       scheduleAi();
-    }, AI_DELAY);
+    }, state.phase === 'aktion' ? AI_DELAY_FAST : AI_DELAY);
   }
 
   function onPlace(placeId: string) {
@@ -182,7 +188,7 @@ export function startMatch(root: HTMLElement, opts: MatchOptions): void {
       return render();
     }
     pending = null;
-    if (u && u.side === state.active && state.phase === 'feld' && legal().some((a) => (a.type === 'move' || a.type === 'attack') && a.uid === u.uid)) {
+    if (u && u.side === state.active && (state.phase === 'feld' || state.phase === 'aktion') && legal().some((a) => (a.type === 'move' || a.type === 'attack') && a.uid === u.uid)) {
       selection = selection?.kind === 'unit' && selection.uid === u.uid ? null : { kind: 'unit', uid: u.uid };
     } else if (!u) {
       selection = null;
@@ -307,7 +313,7 @@ export function startMatch(root: HTMLElement, opts: MatchOptions): void {
     autoSkipFeld();
     const acts = legal();
     const playable = new Set<number>();
-    if (state.phase === 'karte') {
+    if (state.phase === 'karte' || state.phase === 'aktion') {
       state.players[state.active].hand.forEach((_, i) => {
         if (acts.some((a) => a.type === 'play' && a.handIndex === firstIndexOf(i))) playable.add(i);
       });
@@ -328,6 +334,8 @@ export function startMatch(root: HTMLElement, opts: MatchOptions): void {
         aiThinking,
         canSkipFeld: acts.some((a) => a.type === 'skipFeld'),
         canSkipKarte: acts.some((a) => a.type === 'skipKarte'),
+        canDraw: acts.some((a) => a.type === 'draw'),
+        canEndTurn: acts.some((a) => a.type === 'endTurn'),
         infoHtml: info(),
         attackPending: pending?.type === 'attack',
         slotChoices,
@@ -341,6 +349,8 @@ export function startMatch(root: HTMLElement, opts: MatchOptions): void {
         },
         onSkipFeld: () => act({ type: 'skipFeld' }),
         onSkipKarte: () => act({ type: 'skipKarte' }),
+        onDraw: () => act({ type: 'draw' }),
+        onEndTurn: () => act({ type: 'endTurn' }),
         onPlayUntargeted: () => untargeted && act(untargeted),
         onNewGame: opts.onExit,
         onConfirmAttack: () => pending && act(pending),

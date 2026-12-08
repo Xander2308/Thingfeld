@@ -110,16 +110,27 @@ export interface DraftOffer {
 export interface MatchState extends BoardState {
   seed: number;
   active: Side;
-  phase: 'draft' | 'feld' | 'karte' | 'ende';
+  phase: 'draft' | 'feld' | 'karte' | 'aktion' | 'ende';
   players: Record<Side, PlayerState>;
   draftOffer: DraftOffer | null;
   winner: Side | 'draw' | null;
   log: string[];
   nextUid: number;
   bonus: { uid: string; kind: 'attack' | 'move' } | null;
+  rules: Rules;
+  ap: number;
+  acted: string[];
+  moved: string[];
 }
 
 export type AbilityId =
   | 'schildwall' | 'salve' | 'blutrausch' | 'raserei' | 'walhall' | 'heldenlied' | 'marschlied'
   | 'seelenfang' | 'spaeher' | 'auge' | 'mjoelnir' | 'frostbiss' | 'regeneration' | 'rudel'
   | 'hetzjagd' | 'belagerung' | 'stampfen' | 'frostpanzer' | 'sumpfgift' | 'verschlinger' | 'wuergegriff';
+
+/** Zug-System: klassisch (1 Feld-Aktion + 1 Karte), ap (Aktionspunkte), frei (jede Einheit zieht + greift an, Karten nach Mana). */
+export interface Rules {
+  mode: 'klassisch' | 'ap' | 'frei';
+  ap: number;
+  endDraw: boolean;
+}
