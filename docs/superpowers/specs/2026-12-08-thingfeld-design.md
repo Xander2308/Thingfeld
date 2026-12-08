@@ -151,3 +151,9 @@ Spätere Etappen (Reihenfolge noch offen): mehr dynamische Felder und Karten, Lo
 - Technische Details: Bundler, Rendering-Bibliothek (Canvas oder DOM), Teststack, Projektstruktur
 - KI-Stärke und -Methode, solange sie schnell und ausreichend fordernd ist
 - UI-Layout im Graybox-Stil
+
+## 8. Nachträge nach Test Etappe 2 (2026-12-08)
+- **Fähigkeiten (A+B)** **[Alex]**: Jede Einheit hat eine Grundfähigkeit, auf Stufe 3 schaltet sie eine Meisterschaft frei. Werte und Texte stehen in `src/core/cards.ts` (Entwurf von Claude, von Alex freigegeben).
+- **Einheitenlimit** **[Alex]**: höchstens 5 eigene Einheiten gleichzeitig auf dem Feld, damit niemand nur bunkert.
+- **Darstellung** **[Alex]**: Blau spielt von unten nach oben, Rot/KI oben.
+- **Langhaus-Angriffe ohne Höhenmodifikator** **[Vorschlag]** – nötig, damit Belagerung (Steinwerfer aus dem Tal) wirkt.

@@ -61,3 +61,4 @@ svg.map { width: 100%; height: auto; display: block; user-select: none; }
 @keyframes pop { from { opacity: 1; transform: translateY(0); } to { opacity: 0; transform: translateY(-18px); } }
 .pop { animation: pop 1.1s ease-out forwards; }
 .fx { opacity: 0.9; }
+.mastery { opacity: 0.5; } .mastery.on { opacity: 1; color: #ffd76a; }

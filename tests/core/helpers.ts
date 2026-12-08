@@ -18,6 +18,8 @@ export function unit(side: 'A' | 'B', place: string, over: Partial<Unit> = {}): 
     level: 1,
     shieldUsed: false,
     summonedOnTurn: 0,
+    frozenUntilTurn: 0,
+    returned: false,
     ...over,
   };
 }

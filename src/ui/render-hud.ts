@@ -29,7 +29,7 @@ const friendly = (line: string) => line.replace(/\bA\b/g, 'Blau').replace(/\bB\b
 function cardText(id: string): string {
   const c = CARDS[id];
   const kw = c.keywords?.length ? c.keywords.join(', ') : '';
-  if (c.type === 'unit') return `${c.atk}/${c.hp}${kw ? ' · ' + kw : ''}${c.text ? ' · ' + c.text : ''}`;
+  if (c.type === 'unit') return `${c.atk}/${c.hp}${kw ? ' · ' + kw : ''}<br>${c.abilityText ?? ''}`;
   return c.text ?? '';
 }
 
@@ -55,7 +55,7 @@ export function renderHud(root: HTMLElement, state: MatchState, view: HudView, h
       <button class="help" aria-label="Regeln">?</button>
     </div>
     <div class="bar">
-      <span class="mana">Mana ${me.mana}/${me.maxMana}</span>
+      <span class="mana">Mana ${me.mana}/${me.maxMana} · Einheiten ${state.units.filter((u) => u.side === view.humanSide).length}/5</span>
       <span class="who">Am Zug: ${sideName(state.active)} · Runde ${state.players[state.active].round}</span>
     </div>
     <div class="info">${view.infoHtml}</div>

@@ -1,3 +1,4 @@
+import { canMove, effectiveMove } from './abilities';
 import { neighbors } from './map';
 import type { BoardState, Place } from './types';
 
@@ -13,9 +14,11 @@ export function isFlooded(board: BoardState, placeId: string): boolean {
 }
 
 /** Alle Orte, die die Einheit in diesem Zug erreichen kann (Dijkstra über Wegkosten). */
-export function reachablePlaces(board: BoardState, uid: string): string[] {
+export function reachablePlaces(board: BoardState, uid: string, maxMove?: number): string[] {
   const u = board.units.find((x) => x.uid === uid);
   if (!u) throw new Error(`Unbekannte Einheit ${uid}`);
+  if (!canMove(board, u)) return [];
+  const budget = maxMove ?? effectiveMove(board, u);
   const swims = u.keywords.includes('schwimmen');
   if (!swims && isFlooded(board, u.place)) return [];
 
@@ -39,7 +42,7 @@ export function reachablePlaces(board: BoardState, uid: string): string[] {
     if (id !== u.place && placeOf(board, id).terrain === 'moor') continue;
     for (const n of neighbors(board.map, id)) {
       const c = cost + (n.serpentine ? 2 : 1);
-      if (c > u.move || blocked(n.id)) continue;
+      if (c > budget || blocked(n.id)) continue;
       if (c < (best.get(n.id) ?? Infinity)) {
         best.set(n.id, c);
         result.add(n.id);

@@ -1,5 +1,6 @@
 import { applyAction, legalActions, type Action } from '../core/actions';
 import { chooseAction } from '../core/ai';
+import { effectiveAtk, effectiveMove } from '../core/abilities';
 import { CARDS, KEYWORD_TEXT } from '../core/cards';
 import { previewAttack } from '../core/combat';
 import { createMatch } from '../core/match';
@@ -32,7 +33,8 @@ const HELP = `
   </ol>
   <h2>Kampf</h2>
   <p>Nahkämpfer greifen benachbarte Feinde an, Fernkämpfer bis 2 Felder weit. Im Nahkampf schlägt der Verteidiger gleichzeitig zurück.
-  Von der Höhe +1 Schaden, von unten −1. Wer tötet, steigt eine Stufe auf (+1/+1).</p>
+  Von der Höhe +1 Schaden, von unten −1. Wer tötet, steigt eine Stufe auf (+1/+1). Auf <b>Stufe 3</b> wird die Meisterschaft der Einheit freigeschaltet (goldener Rand).</p>
+  <p>Jede Einheit hat eine eigene Fähigkeit – tippe sie an, um sie zu lesen. Du darfst höchstens <b>5 Einheiten</b> gleichzeitig auf dem Feld haben.</p>
   <p>Steht deine Einheit auf einem Einstieg des Gegners, kann sie sein <b>Langhaus</b> angreifen. Fällt es auf 0, hast du gewonnen.</p>
   <p>Frisch eingesetzte Einheiten handeln erst im nächsten Zug. Halte die Rune auf einem Plateau, dann darfst du auf dem Ausguck daneben einsetzen.</p>
   <button class="primary close">Verstanden</button>`;
@@ -135,7 +137,7 @@ export function startMatch(root: HTMLElement, opts: MatchOptions): void {
   function act(a: Action) {
     const before = state.active;
     apply(a);
-    selection = null;
+    selection = state.bonus && isHumanTurn() ? { kind: 'unit', uid: state.bonus.uid } : null;
     pending = null;
     if (!opts.ai && !state.winner && state.active !== before) handover = true;
     render();
@@ -193,20 +195,29 @@ export function startMatch(root: HTMLElement, opts: MatchOptions): void {
     render();
   });
 
+  function abilityLines(id: string, level: number): string {
+    const c = CARDS[id];
+    if (c.type !== 'unit') return c.text ? `<div>${c.text}</div>` : '';
+    const kws = (c.keywords ?? []).filter((k) => !(c.abilityText ?? '').toLowerCase().startsWith(k)).map((k) => `<li>${KEYWORD_TEXT[k]}</li>`).join('');
+    const master = level >= 3;
+    return `<div>✦ ${c.abilityText ?? ''}</div>
+      <div class="${master ? 'mastery on' : 'mastery'}">★ Stufe 3: ${c.masteryText ?? ''}${master ? '' : ' (noch gesperrt)'}</div>
+      ${kws ? `<ul>${kws}</ul>` : ''}`;
+  }
+
   function unitInfo(u: Unit): string {
     const c = CARDS[u.cardId];
-    const kws = u.keywords.map((k) => `<li>${KEYWORD_TEXT[k]}</li>`).join('');
-    const fresh = u.summonedOnTurn >= state.turn ? ' · <i>gerade eingesetzt, handelt nächsten Zug</i>' : '';
-    return `<div class="title"><b>${c.name}</b> <span class="tag ${u.side}">${sideName(u.side)}</span> Stufe ${u.level}${fresh}</div>
-      <div>⚔ ${u.atk} Angriff · ♥ ${u.hp}/${u.maxHp} · Bewegung ${u.move} · Reichweite ${u.range}</div>
-      ${c.text ? `<div>Beim Ausspielen: ${c.text}</div>` : ''}${kws ? `<ul>${kws}</ul>` : ''}`;
+    const fresh = u.summonedOnTurn >= state.turn ? ' · <i>gerade eingesetzt</i>' : '';
+    const frozen = state.turn < u.frozenUntilTurn ? ' · ❄ eingefroren' : '';
+    return `<div class="title"><b>${c.name}</b> <span class="tag ${u.side}">${sideName(u.side)}</span> Stufe ${u.level}${fresh}${frozen}</div>
+      <div>⚔ ${effectiveAtk(state, u)} · ♥ ${u.hp}/${u.maxHp} · Bewegung ${effectiveMove(state, u)} · Reichweite ${u.range}</div>
+      ${abilityLines(u.cardId, u.level)}`;
   }
 
   function cardInfo(id: string): string {
     const c = CARDS[id];
-    const kws = (c.keywords ?? []).map((k) => `<li>${KEYWORD_TEXT[k]}</li>`).join('');
     const stats = c.type === 'unit' ? `⚔ ${c.atk} · ♥ ${c.hp} · Bewegung ${c.move ?? 2} · Reichweite ${c.range ?? 1}` : 'Zauber';
-    return `<div class="title"><b>${c.name}</b> · ${c.cost} Mana</div><div>${stats}</div>${c.text ? `<div>${c.text}</div>` : ''}${kws ? `<ul>${kws}</ul>` : ''}`;
+    return `<div class="title"><b>${c.name}</b> · ${c.cost} Mana</div><div>${stats}</div>${abilityLines(id, 1)}`;
   }
 
   function pendingInfo(a: Extract<Action, { type: 'attack' }>): string {
@@ -221,6 +232,10 @@ export function startMatch(root: HTMLElement, opts: MatchOptions): void {
 
   function info(): string {
     if (pending?.type === 'attack') return pendingInfo(pending);
+    if (state.bonus && isHumanTurn()) {
+      const b = unitById(state.bonus.uid);
+      if (b) return `<div class="title"><b>${CARDS[b.cardId].name}</b>: ${state.bonus.kind === 'attack' ? 'Blutrausch! Noch ein Angriff möglich.' : 'Hetzjagd! Noch 1 Feld ziehen.'}</div><div class="hint">Oder überspringen.</div>`;
+    }
     if (selection?.kind === 'card') return cardInfo(state.players[state.active].hand[selection.handIndex]);
     const u = inspect?.kind === 'unit' ? unitById(inspect.uid) : undefined;
     if (u) return unitInfo(u);

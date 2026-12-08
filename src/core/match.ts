@@ -28,6 +28,7 @@ export function createMatch(seed: number, factions: Record<Side, Faction>): Matc
     winner: null,
     log: [],
     nextUid: 1,
+    bonus: null,
   };
   for (let i = 0; i < START_HAND; i++) {
     state = drawCard(state, 'A');

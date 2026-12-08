@@ -43,6 +43,8 @@ export interface Unit {
   level: number;
   shieldUsed: boolean;
   summonedOnTurn: number;
+  frozenUntilTurn: number;
+  returned: boolean;
 }
 
 export interface BoardState {
@@ -81,6 +83,10 @@ export interface CardDef {
   onPlay?: Effect;
   condition?: 'holdsRune';
   text?: string;
+  ability?: AbilityId;
+  mastery?: AbilityId;
+  abilityText?: string;
+  masteryText?: string;
 }
 
 export interface PlayerState {
@@ -109,4 +115,10 @@ export interface MatchState extends BoardState {
   winner: Side | null;
   log: string[];
   nextUid: number;
+  bonus: { uid: string; kind: 'attack' | 'move' } | null;
 }
+
+export type AbilityId =
+  | 'schildwall' | 'salve' | 'blutrausch' | 'raserei' | 'walhall' | 'heldenlied' | 'marschlied'
+  | 'seelenfang' | 'spaeher' | 'auge' | 'mjoelnir' | 'frostbiss' | 'regeneration' | 'rudel'
+  | 'hetzjagd' | 'belagerung' | 'stampfen' | 'frostpanzer' | 'sumpfgift' | 'verschlinger' | 'wuergegriff';

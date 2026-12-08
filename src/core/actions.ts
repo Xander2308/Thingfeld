@@ -1,5 +1,6 @@
+import { adjacentUnits as adjUnits, cardCost, hasAbility, hasMastery } from './abilities';
 import { CARDS } from './cards';
-import { attackTargets, resolveAttack, takeDamage, type AttackTarget } from './combat';
+import { attackTargets, hitUnit, resolveAttack, type AttackTarget } from './combat';
 import { neighbors } from './map';
 import { drawCard } from './match';
 import { reachablePlaces } from './movement';
@@ -14,6 +15,7 @@ export type Action =
   | { type: 'draftPick'; choice: number; targetUid?: string };
 
 const MAX_MANA = 6;
+export const UNIT_LIMIT = 5;
 const other = (s: Side): Side => (s === 'A' ? 'B' : 'A');
 
 function place(state: MatchState, id: string) {
@@ -61,7 +63,12 @@ export function legalActions(state: MatchState): Action[] {
   if (state.winner || state.phase === 'ende') return [];
   const side = state.active;
   const out: Action[] = [];
-  if (state.phase === 'feld') {
+  if (state.phase === 'feld' && state.bonus) {
+    const b = state.bonus;
+    if (b.kind === 'attack') for (const target of attackTargets(state, b.uid)) out.push({ type: 'attack', uid: b.uid, target });
+    else for (const to of reachablePlaces(state, b.uid, 1)) out.push({ type: 'move', uid: b.uid, to });
+    out.push({ type: 'skipFeld' });
+  } else if (state.phase === 'feld') {
     for (const u of state.units) {
       if (u.side !== side || u.summonedOnTurn >= state.turn) continue;
       for (const to of reachablePlaces(state, u.uid)) out.push({ type: 'move', uid: u.uid, to });
@@ -75,9 +82,10 @@ export function legalActions(state: MatchState): Action[] {
       if (seen.has(cardId)) return;
       seen.add(cardId);
       const card = CARDS[cardId];
-      if (card.cost > p.mana) return;
+      if (cardCost(state, side, card) > p.mana) return;
       if (card.condition === 'holdsRune' && !holdsRune(state, side)) return;
       if (card.type === 'unit') {
+        if (state.units.filter((u) => u.side === side).length >= UNIT_LIMIT) return;
         for (const pl of deployPlaces(state, side, card)) out.push({ type: 'play', handIndex, place: pl });
       } else if (card.onPlay) {
         const targets = spellTargets(state, side, card.onPlay);
@@ -107,18 +115,57 @@ function endTurn(state: MatchState): MatchState {
   const p = s.players[next];
   const round = p.round + 1;
   const maxMana = Math.min(MAX_MANA, round);
-  return {
+  const started: MatchState = {
     ...s,
     turn: s.turn + 1,
     active: next,
     phase: 'feld',
+    bonus: null,
     players: { ...s.players, [next]: { ...p, round, maxMana, mana: maxMana } },
   };
+  return startOfTurn(started, next);
+}
+
+/** Zugbeginn-Fähigkeiten: Regeneration, Sumpfgift. */
+function startOfTurn(state: MatchState, side: Side): MatchState {
+  let s = state;
+  for (const u of state.units.filter((x) => x.side === side)) {
+    if (hasAbility(u, 'regeneration')) {
+      const master = hasMastery(u, 'regeneration');
+      const heal = new Map<string, number>([[u.uid, master ? 2 : 1]]);
+      if (master) for (const a of adjUnits(s, u.place)) if (a.side === side) heal.set(a.uid, (heal.get(a.uid) ?? 0) + 1);
+      s = { ...s, units: s.units.map((x) => (heal.has(x.uid) ? { ...x, hp: Math.min(x.maxHp, x.hp + heal.get(x.uid)!) } : x)) };
+    }
+    if (hasMastery(u, 'sumpfgift')) {
+      const victim = adjUnits(s, u.place).find((x) => x.side !== side);
+      if (victim) s = damageUnit(s, victim.uid, 1);
+    }
+  }
+  return s;
+}
+
+/** Walhall: gefallene Einherjar kehren einmal zurück. */
+function processDeaths(before: MatchState, after: MatchState): MatchState {
+  let s = after;
+  for (const dead of before.units) {
+    if (s.units.some((u) => u.uid === dead.uid)) continue;
+    if (!hasAbility(dead, 'walhall') || dead.returned) continue;
+    const occupied = new Set(s.units.map((u) => u.place));
+    const spot = s.map.places.find((p) => p.kind === 'entry' && p.side === dead.side && !occupied.has(p.id));
+    if (!spot) continue;
+    const stats = dead.level >= 3 ? 3 : 1;
+    const back: Unit = {
+      ...dead, uid: `u${s.nextUid}`, place: spot.id, atk: stats, hp: stats, maxHp: stats,
+      level: 1, shieldUsed: false, summonedOnTurn: s.turn, frozenUntilTurn: 0, returned: true,
+    };
+    s = { ...s, units: [...s.units, back], nextUid: s.nextUid + 1, log: [...s.log, `${dead.side}: ${unitName(dead)} kehrt aus Walhall zurück`] };
+  }
+  return s;
 }
 
 function damageUnit(state: MatchState, uid: string, amount: number): MatchState {
   const units = state.units
-    .map((u) => (u.uid === uid ? takeDamage(u, amount) : u))
+    .map((u) => (u.uid === uid ? hitUnit(state, u, amount) : u))
     .filter((u) => u.hp > 0);
   return { ...state, units };
 }
@@ -185,7 +232,7 @@ function playCard(state: MatchState, action: Extract<Action, { type: 'play' }>):
   const hand = p.hand.filter((_, i) => i !== action.handIndex);
   let s: MatchState = {
     ...state,
-    players: { ...state.players, [side]: { ...p, hand, mana: p.mana - card.cost } },
+    players: { ...state.players, [side]: { ...p, hand, mana: p.mana - cardCost(state, side, card) } },
     log: [...state.log, `${side} spielt ${card.name}`],
   };
   if (card.type === 'unit') {
@@ -203,10 +250,12 @@ function playCard(state: MatchState, action: Extract<Action, { type: 'play' }>):
       level: 1,
       shieldUsed: false,
       summonedOnTurn: s.turn,
+      frozenUntilTurn: 0,
+      returned: false,
     };
     s = { ...s, units: [...s.units, u], nextUid: s.nextUid + 1 };
   }
-  if (card.onPlay) s = applyEffect(s, card.onPlay, { side, place: action.place, targetUid: action.targetUid });
+  if (card.onPlay) s = processDeaths(s, applyEffect(s, card.onPlay, { side, place: action.place, targetUid: action.targetUid }));
   return s;
 }
 
@@ -231,12 +280,14 @@ export function applyTrusted(state: MatchState, action: Action): MatchState {
         ...state,
         units: state.units.map((u) => (u.uid === action.uid ? { ...u, place: action.to } : u)),
         phase: 'karte',
+        bonus: null,
         log: [...state.log, `${side}: ${unitName(mover)} zieht nach ${place(state, action.to).name}`],
       };
     }
     case 'attack': {
-      const { board, hqDamage } = resolveAttack(state, action.uid, action.target);
-      let s: MatchState = { ...state, units: board.units, phase: 'karte' };
+      const { board, hqDamage, killed } = resolveAttack(state, action.uid, action.target);
+      const wasBonus = state.bonus !== null;
+      let s: MatchState = { ...state, units: board.units, phase: 'karte', bonus: null };
       if (action.target.kind === 'unit') {
         const attacker = state.units.find((u) => u.uid === action.uid)!;
         const tgt = action.target.uid;
@@ -251,10 +302,18 @@ export function applyTrusted(state: MatchState, action: Action): MatchState {
           log: [...s.log, `${side} trifft das Langhaus von ${enemy} (${hqDamage})`],
         };
       }
+      s = processDeaths(state, s);
+      const att = s.units.find((u) => u.uid === action.uid);
+      if (att && killed && hasMastery(att, 'seelenfang')) s = drawCard(s, side);
+      if (att && !wasBonus && killed && hasAbility(att, 'blutrausch') && attackTargets(s, att.uid).length) {
+        s = { ...s, phase: 'feld', bonus: { uid: att.uid, kind: 'attack' } };
+      } else if (att && !wasBonus && hasMastery(att, 'hetzjagd') && reachablePlaces(s, att.uid, 1).length) {
+        s = { ...s, phase: 'feld', bonus: { uid: att.uid, kind: 'move' } };
+      }
       return checkWinner(s);
     }
     case 'skipFeld':
-      return { ...state, phase: 'karte' };
+      return { ...state, phase: 'karte', bonus: null };
     case 'play': {
       const s = playCard(state, action);
       return s.winner ? s : endTurn(s);
