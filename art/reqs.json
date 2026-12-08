@@ -1,0 +1,937 @@
+[
+{
+"index": 0,
+"id": "bogenschuetze",
+"params": {
+"model": "gpt_image_2_6",
+"quality": "high",
+"resolution": "1k",
+"aspect_ratio": "3:4",
+"medias": [
+{
+"value": "01dc5304-363e-4c7d-aa83-80cd1e639bc3",
+"role": "image_references"
+}
+],
+"prompt": "Use the reference image only for its art style, linework, halftone texture and humor, not its character, palette or background. Card illustration for a Norse mythology card game: a lanky Viking archer squinting with one eye closed, tongue poking out in concentration, an arrow already split through a hanging apple, a startled squirrel nearby. Background: a misty birch forest at dawn; no red moon. Faction look: warm side of the gods (Aesir) - background bathed in warm golden and ember-orange light, sunrise or torchlight, gold accents dominate, deep teal only in the shadows. Light comic book style: confident black ink linework, flat colors with simple cel shading and halftone texture, bold graphic shapes, exaggerated cartoon proportions, limited palette. Ornaments in Norse Urnes animal interlace and runes, not Celtic knots. Funny, characterful, not gory. Subject centered, fills upper two thirds, darker edges for a card frame. No text, no speech bubbles, no border, no logo."
+}
+},
+{
+"index": 1,
+"id": "einherjar",
+"params": {
+"model": "gpt_image_2_6",
+"quality": "high",
+"resolution": "1k",
+"aspect_ratio": "3:4",
+"medias": [
+{
+"value": "01dc5304-363e-4c7d-aa83-80cd1e639bc3",
+"role": "image_references"
+}
+],
+"prompt": "Use the reference image only for its art style, linework, halftone texture and humor, not its character, palette or background. Card illustration for a Norse mythology card game: a battle-scarred undying einherjar warrior with bandages and a mead horn, grinning with a missing tooth, feasting with one hand and holding a sword with the other. Background: inside the golden feast hall of Valhalla with long tables, shields on the walls, warm firelight; no red moon. Faction look: warm side of the gods (Aesir) - background bathed in warm golden and ember-orange light, sunrise or torchlight, gold accents dominate, deep teal only in the shadows. Light comic book style: confident black ink linework, flat colors with simple cel shading and halftone texture, bold graphic shapes, exaggerated cartoon proportions, limited palette. Ornaments in Norse Urnes animal interlace and runes, not Celtic knots. Funny, characterful, not gory. Subject centered, fills upper two thirds, darker edges for a card frame. No text, no speech bubbles, no border, no logo."
+}
+},
+{
+"index": 2,
+"id": "skalde",
+"params": {
+"model": "gpt_image_2_6",
+"quality": "high",
+"resolution": "1k",
+"aspect_ratio": "3:4",
+"medias": [
+{
+"value": "01dc5304-363e-4c7d-aa83-80cd1e639bc3",
+"role": "image_references"
+}
+],
+"prompt": "Use the reference image only for its art style, linework, halftone texture and humor, not its character, palette or background. Card illustration for a Norse mythology card game: a plump enthusiastic skald singing with eyes closed and mouth wide open, strumming a lyre, a fellow warrior behind him covering his ears. Background: a cozy longhouse interior with a hearth fire and smoke; no red moon. Faction look: warm side of the gods (Aesir) - background bathed in warm golden and ember-orange light, sunrise or torchlight, gold accents dominate, deep teal only in the shadows. Light comic book style: confident black ink linework, flat colors with simple cel shading and halftone texture, bold graphic shapes, exaggerated cartoon proportions, limited palette. Ornaments in Norse Urnes animal interlace and runes, not Celtic knots. Funny, characterful, not gory. Subject centered, fills upper two thirds, darker edges for a card frame. No text, no speech bubbles, no border, no logo."
+}
+},
+{
+"index": 3,
+"id": "walkuere",
+"params": {
+"model": "gpt_image_2_6",
+"quality": "high",
+"resolution": "1k",
+"aspect_ratio": "3:4",
+"medias": [
+{
+"value": "01dc5304-363e-4c7d-aa83-80cd1e639bc3",
+"role": "image_references"
+}
+],
+"prompt": "Use the reference image only for its art style, linework, halftone texture and humor, not its character, palette or background. Card illustration for a Norse mythology card game: a confident valkyrie with winged helmet swooping down on a winged horse, smirking, carrying a fallen warrior over her shoulder who gives a happy thumbs up. Background: stormy clouds above a battlefield with sun rays breaking through; no red moon. Faction look: warm side of the gods (Aesir) - background bathed in warm golden and ember-orange light, sunrise or torchlight, gold accents dominate, deep teal only in the shadows. Light comic book style: confident black ink linework, flat colors with simple cel shading and halftone texture, bold graphic shapes, exaggerated cartoon proportions, limited palette. Ornaments in Norse Urnes animal interlace and runes, not Celtic knots. Funny, characterful, not gory. Subject centered, fills upper two thirds, darker edges for a card frame. No text, no speech bubbles, no border, no logo."
+}
+},
+{
+"index": 4,
+"id": "odinsrabe",
+"params": {
+"model": "gpt_image_2_6",
+"quality": "high",
+"resolution": "1k",
+"aspect_ratio": "3:4",
+"medias": [
+{
+"value": "01dc5304-363e-4c7d-aa83-80cd1e639bc3",
+"role": "image_references"
+}
+],
+"prompt": "Use the reference image only for its art style, linework, halftone texture and humor, not its character, palette or background. Card illustration for a Norse mythology card game: one of Odin's ravens, a clever black raven with one shiny gold earring, stealing a gold coin, looking sideways slyly. Background: a high rocky cliff with wind and clouds, wide sky; no red moon. Faction look: warm side of the gods (Aesir) - background bathed in warm golden and ember-orange light, sunrise or torchlight, gold accents dominate, deep teal only in the shadows. Light comic book style: confident black ink linework, flat colors with simple cel shading and halftone texture, bold graphic shapes, exaggerated cartoon proportions, limited palette. Ornaments in Norse Urnes animal interlace and runes, not Celtic knots. Funny, characterful, not gory. Subject centered, fills upper two thirds, darker edges for a card frame. No text, no speech bubbles, no border, no logo."
+}
+},
+{
+"index": 5,
+"id": "speerwurf",
+"params": {
+"model": "gpt_image_2_6",
+"quality": "high",
+"resolution": "1k",
+"aspect_ratio": "3:4",
+"medias": [
+{
+"value": "01dc5304-363e-4c7d-aa83-80cd1e639bc3",
+"role": "image_references"
+}
+],
+"prompt": "Use the reference image only for its art style, linework, halftone texture and humor, not its character, palette or background. Card illustration for a Norse mythology card game: a spear flying straight at the viewer with motion lines, a tiny surprised enemy in the distance ducking, the thrower in the background in follow-through pose. Background: an open snowy valley battlefield; no red moon. Faction look: warm side of the gods (Aesir) - background bathed in warm golden and ember-orange light, sunrise or torchlight, gold accents dominate, deep teal only in the shadows. Light comic book style: confident black ink linework, flat colors with simple cel shading and halftone texture, bold graphic shapes, exaggerated cartoon proportions, limited palette. Ornaments in Norse Urnes animal interlace and runes, not Celtic knots. Funny, characterful, not gory. Subject centered, fills upper two thirds, darker edges for a card frame. No text, no speech bubbles, no border, no logo."
+}
+},
+{
+"index": 6,
+"id": "iduns_apfel",
+"params": {
+"model": "gpt_image_2_6",
+"quality": "high",
+"resolution": "1k",
+"aspect_ratio": "3:4",
+"medias": [
+{
+"value": "01dc5304-363e-4c7d-aa83-80cd1e639bc3",
+"role": "image_references"
+}
+],
+"prompt": "Use the reference image only for its art style, linework, halftone texture and humor, not its character, palette or background. Card illustration for a Norse mythology card game: the goddess Idun's golden apple of youth glowing on a branch, an old wrinkled viking taking a bite and his beard turning young and bright, sparkles. Background: a lush magical orchard with blossoms; no red moon. Faction look: warm side of the gods (Aesir) - background bathed in warm golden and ember-orange light, sunrise or torchlight, gold accents dominate, deep teal only in the shadows. Light comic book style: confident black ink linework, flat colors with simple cel shading and halftone texture, bold graphic shapes, exaggerated cartoon proportions, limited palette with soft golden light accents. Ornaments in Norse Urnes animal interlace and runes, not Celtic knots. Funny, characterful, not gory. Subject centered, fills upper two thirds, darker edges for a card frame. No text, no speech bubbles, no border, no logo."
+}
+},
+{
+"index": 7,
+"id": "thor",
+"params": {
+"model": "gpt_image_2_6",
+"quality": "high",
+"resolution": "1k",
+"aspect_ratio": "3:4",
+"medias": [
+{
+"value": "01dc5304-363e-4c7d-aa83-80cd1e639bc3",
+"role": "image_references"
+}
+],
+"prompt": "Use the reference image only for its art style, linework, halftone texture and humor, not its character, palette or background. Card illustration for a Norse mythology card game: the thunder god Thor, huge, red-bearded and cheerful, swinging his short-handled hammer Mjolnir with lightning crackling, his helmet's wings windblown, two goats peeking from behind. Background: storm clouds with lightning bolts over mountains; no red moon. Faction look: warm side of the gods (Aesir) - background bathed in warm golden and ember-orange light, sunrise or torchlight, gold accents dominate, deep teal only in the shadows. Light comic book style: confident black ink linework, flat colors with simple cel shading and halftone texture, bold graphic shapes, exaggerated cartoon proportions, limited palette with electric blue lightning accents. Ornaments in Norse Urnes animal interlace and runes, not Celtic knots. Funny, characterful, not gory. Subject centered, fills upper two thirds, darker edges for a card frame. No text, no speech bubbles, no border, no logo."
+}
+},
+{
+"index": 8,
+"id": "frostling",
+"params": {
+"model": "gpt_image_2_6",
+"quality": "high",
+"resolution": "1k",
+"aspect_ratio": "3:4",
+"medias": [
+{
+"value": "01dc5304-363e-4c7d-aa83-80cd1e639bc3",
+"role": "image_references"
+}
+],
+"prompt": "Use the reference image only for its art style, linework, halftone texture and humor, not its character, palette or background. Card illustration for a Norse mythology card game: a small mischievous frost imp made of ice and snow, giggling while blowing freezing breath at a viewer's direction, icicle hair. Background: a frozen ice cave with blue crystals; no red moon. Faction look: cold side of the giants (Jotnar) - background cold, nocturnal and icy, deep teal and icy blue dominate, frost and fog, warm colors only as tiny accents. Light comic book style: confident black ink linework, flat colors with simple cel shading and halftone texture, bold graphic shapes, exaggerated cartoon proportions, limited palette with icy blue accents. Ornaments in Norse Urnes animal interlace and runes, not Celtic knots. Funny, characterful, not gory. Subject centered, fills upper two thirds, darker edges for a card frame. No text, no speech bubbles, no border, no logo."
+}
+},
+{
+"index": 9,
+"id": "steinwerfer",
+"params": {
+"model": "gpt_image_2_6",
+"quality": "high",
+"resolution": "1k",
+"aspect_ratio": "3:4",
+"medias": [
+{
+"value": "01dc5304-363e-4c7d-aa83-80cd1e639bc3",
+"role": "image_references"
+}
+],
+"prompt": "Use the reference image only for its art style, linework, halftone texture and humor, not its character, palette or background. Card illustration for a Norse mythology card game: a lumpy hill giant winding up to throw a huge boulder, tongue out in effort, a pile of rocks beside him, one rock bonking his own foot. Background: a rocky mountain pass with scree slopes; no red moon. Faction look: cold side of the giants (Jotnar) - background cold, nocturnal and icy, deep teal and icy blue dominate, frost and fog, warm colors only as tiny accents. Light comic book style: confident black ink linework, flat colors with simple cel shading and halftone texture, bold graphic shapes, exaggerated cartoon proportions, limited palette with icy blue accents. Ornaments in Norse Urnes animal interlace and runes, not Celtic knots. Funny, characterful, not gory. Subject centered, fills upper two thirds, darker edges for a card frame. No text, no speech bubbles, no border, no logo."
+}
+},
+{
+"index": 10,
+"id": "reifriese",
+"params": {
+"model": "gpt_image_2_6",
+"quality": "high",
+"resolution": "1k",
+"aspect_ratio": "3:4",
+"medias": [
+{
+"value": "01dc5304-363e-4c7d-aa83-80cd1e639bc3",
+"role": "image_references"
+}
+],
+"prompt": "Use the reference image only for its art style, linework, halftone texture and humor, not its character, palette or background. Card illustration for a Norse mythology card game: a towering frost giant with a beard of icicles and frost-covered armor, stomping, tiny vikings fleeing between his feet, he looks almost bored. Background: a glacier with blue ice walls and blowing snow; no red moon. Faction look: cold side of the giants (Jotnar) - background cold, nocturnal and icy, deep teal and icy blue dominate, frost and fog, warm colors only as tiny accents. Light comic book style: confident black ink linework, flat colors with simple cel shading and halftone texture, bold graphic shapes, exaggerated cartoon proportions, limited palette with icy blue accents. Ornaments in Norse Urnes animal interlace and runes, not Celtic knots. Funny, characterful, not gory. Subject centered, fills upper two thirds, darker edges for a card frame. No text, no speech bubbles, no border, no logo."
+}
+},
+{
+"index": 11,
+"id": "moorhexe",
+"params": {
+"model": "gpt_image_2_6",
+"quality": "high",
+"resolution": "1k",
+"aspect_ratio": "3:4",
+"medias": [
+{
+"value": "01dc5304-363e-4c7d-aa83-80cd1e639bc3",
+"role": "image_references"
+}
+],
+"prompt": "Use the reference image only for its art style, linework, halftone texture and humor, not its character, palette or background. Card illustration for a Norse mythology card game: a sly bog witch knee-deep in swamp water, stirring a bubbling cauldron, a frog on her hat, holding up a crooked finger cursing, will-o-wisps around. Background: a foggy moor with dead trees and reeds; no red moon. Faction look: cold side of the giants (Jotnar) - background cold, nocturnal and icy, deep teal and icy blue dominate, frost and fog, warm colors only as tiny accents. Light comic book style: confident black ink linework, flat colors with simple cel shading and halftone texture, bold graphic shapes, exaggerated cartoon proportions, limited palette with ghostly green accents. Ornaments in Norse Urnes animal interlace and runes, not Celtic knots. Funny, characterful, not gory. Subject centered, fills upper two thirds, darker edges for a card frame. No text, no speech bubbles, no border, no logo."
+}
+},
+{
+"index": 12,
+"id": "eisatem",
+"params": {
+"model": "gpt_image_2_6",
+"quality": "high",
+"resolution": "1k",
+"aspect_ratio": "3:4",
+"medias": [
+{
+"value": "01dc5304-363e-4c7d-aa83-80cd1e639bc3",
+"role": "image_references"
+}
+],
+"prompt": "Use the reference image only for its art style, linework, halftone texture and humor, not its character, palette or background. Card illustration for a Norse mythology card game: a frost giant's huge face blowing a freezing gust that turns a fleeing viking into a funny ice statue mid-step. Background: a windy frozen plain; no red moon. Faction look: cold side of the giants (Jotnar) - background cold, nocturnal and icy, deep teal and icy blue dominate, frost and fog, warm colors only as tiny accents. Light comic book style: confident black ink linework, flat colors with simple cel shading and halftone texture, bold graphic shapes, exaggerated cartoon proportions, limited palette with icy blue accents. Ornaments in Norse Urnes animal interlace and runes, not Celtic knots. Funny, characterful, not gory. Subject centered, fills upper two thirds, darker edges for a card frame. No text, no speech bubbles, no border, no logo."
+}
+},
+{
+"index": 13,
+"id": "fenrir",
+"params": {
+"model": "gpt_image_2_6",
+"quality": "high",
+"resolution": "1k",
+"aspect_ratio": "3:4",
+"medias": [
+{
+"value": "01dc5304-363e-4c7d-aa83-80cd1e639bc3",
+"role": "image_references"
+}
+],
+"prompt": "Use the reference image only for its art style, linework, halftone texture and humor, not its character, palette or background. Card illustration for a Norse mythology card game: the monstrous wolf Fenrir, enormous and shaggy, straining against a broken magical chain, jaws open in a wild grin, glowing eyes. Background: a dark rocky island under a stormy night sky; no red moon. Faction look: cold side of the giants (Jotnar) - background cold, nocturnal and icy, deep teal and icy blue dominate, frost and fog, warm colors only as tiny accents. Light comic book style: confident black ink linework, flat colors with simple cel shading and halftone texture, bold graphic shapes, exaggerated cartoon proportions, limited palette with icy blue and ember orange accents. Ornaments in Norse Urnes animal interlace and runes, not Celtic knots. Funny, characterful, not gory. Subject centered, fills upper two thirds, darker edges for a card frame. No text, no speech bubbles, no border, no logo."
+}
+},
+{
+"index": 14,
+"id": "joermungandr",
+"params": {
+"model": "gpt_image_2_6",
+"quality": "high",
+"resolution": "1k",
+"aspect_ratio": "3:4",
+"medias": [
+{
+"value": "01dc5304-363e-4c7d-aa83-80cd1e639bc3",
+"role": "image_references"
+}
+],
+"prompt": "Use the reference image only for its art style, linework, halftone texture and humor, not its character, palette or background. Card illustration for a Norse mythology card game: the world serpent Jormungandr rising from the sea in giant coils, a tiny longboat crew in front of it staring up in panic, the serpent looking curious. Background: a stormy ocean with huge waves; no red moon. Faction look: cold side of the giants (Jotnar) - background cold, nocturnal and icy, deep teal and icy blue dominate, frost and fog, warm colors only as tiny accents. Light comic book style: confident black ink linework, flat colors with simple cel shading and halftone texture, bold graphic shapes, exaggerated cartoon proportions, limited palette with sea green accents. Ornaments in Norse Urnes animal interlace and runes, not Celtic knots. Funny, characterful, not gory. Subject centered, fills upper two thirds, darker edges for a card frame. No text, no speech bubbles, no border, no logo."
+}
+},
+{
+"index": 15,
+"id": "flut",
+"params": {
+"model": "gpt_image_2_6",
+"quality": "high",
+"resolution": "1k",
+"aspect_ratio": "3:4",
+"medias": [
+{
+"value": "01dc5304-363e-4c7d-aa83-80cd1e639bc3",
+"role": "image_references"
+}
+],
+"prompt": "Use the reference image only for its art style, linework, halftone texture and humor, not its character, palette or background. Card illustration for a Norse mythology card game: a giant wave flooding a valley, vikings floating by in barrels and on shields, one still holding his mug of mead, a goat on a roof. Background: a flooded fjord valley in the rain; no red moon. Faction look: neutral world of men (Midgard) - background earthy and twilit, muted forest green, slate grey and bone white, balanced warm and cold light. Light comic book style: confident black ink linework, flat colors with simple cel shading and halftone texture, bold graphic shapes, exaggerated cartoon proportions, limited palette with sea blue accents. Ornaments in Norse Urnes animal interlace and runes, not Celtic knots. Funny, characterful, not gory. Subject centered, fills upper two thirds, darker edges for a card frame. No text, no speech bubbles, no border, no logo."
+}
+},
+{
+"index": 16,
+"id": "brueckensturz",
+"params": {
+"model": "gpt_image_2_6",
+"quality": "high",
+"resolution": "1k",
+"aspect_ratio": "3:4",
+"medias": [
+{
+"value": "01dc5304-363e-4c7d-aa83-80cd1e639bc3",
+"role": "image_references"
+}
+],
+"prompt": "Use the reference image only for its art style, linework, halftone texture and humor, not its character, palette or background. Card illustration for a Norse mythology card game: a wooden bridge collapsing over a gorge, a viking running and leaping just in time, another dangling from a plank, planks flying. Background: a deep river gorge with waterfalls; no red moon. Faction look: neutral world of men (Midgard) - background earthy and twilit, muted forest green, slate grey and bone white, balanced warm and cold light. Light comic book style: confident black ink linework, flat colors with simple cel shading and halftone texture, bold graphic shapes, exaggerated cartoon proportions, limited palette. Ornaments in Norse Urnes animal interlace and runes, not Celtic knots. Funny, characterful, not gory. Subject centered, fills upper two thirds, darker edges for a card frame. No text, no speech bubbles, no border, no logo."
+}
+},
+{
+"index": 17,
+"id": "kriegsbanner",
+"params": {
+"model": "gpt_image_2_6",
+"quality": "high",
+"resolution": "1k",
+"aspect_ratio": "3:4",
+"medias": [
+{
+"value": "01dc5304-363e-4c7d-aa83-80cd1e639bc3",
+"role": "image_references"
+}
+],
+"prompt": "Use the reference image only for its art style, linework, halftone texture and humor, not its character, palette or background. Card illustration for a Norse mythology card game: a large war banner with a raven sigil flapping proudly on a pole planted in the snow, a small drummer boy cheering beside it. Background: a hilltop at sunset with an army's spears in the background; no red moon. Faction look: neutral world of men (Midgard) - background earthy and twilit, muted forest green, slate grey and bone white, balanced warm and cold light. Light comic book style: confident black ink linework, flat colors with simple cel shading and halftone texture, bold graphic shapes, exaggerated cartoon proportions, limited palette. Ornaments in Norse Urnes animal interlace and runes, not Celtic knots. Funny, characterful, not gory. Subject centered, fills upper two thirds, darker edges for a card frame. No text, no speech bubbles, no border, no logo."
+}
+},
+{
+"index": 18,
+"id": "schildstandarte",
+"params": {
+"model": "gpt_image_2_6",
+"quality": "high",
+"resolution": "1k",
+"aspect_ratio": "3:4",
+"medias": [
+{
+"value": "01dc5304-363e-4c7d-aa83-80cd1e639bc3",
+"role": "image_references"
+}
+],
+"prompt": "Use the reference image only for its art style, linework, halftone texture and humor, not its character, palette or background. Card illustration for a Norse mythology card game: a standard of round shields stacked into a tall totem with a carved dragon head on top, a dog sleeping safely behind it. Background: a fortified wooden palisade camp; no red moon. Faction look: neutral world of men (Midgard) - background earthy and twilit, muted forest green, slate grey and bone white, balanced warm and cold light. Light comic book style: confident black ink linework, flat colors with simple cel shading and halftone texture, bold graphic shapes, exaggerated cartoon proportions, limited palette. Ornaments in Norse Urnes animal interlace and runes, not Celtic knots. Funny, characterful, not gory. Subject centered, fills upper two thirds, darker edges for a card frame. No text, no speech bubbles, no border, no logo."
+}
+},
+{
+"index": 19,
+"id": "rudelhorn",
+"params": {
+"model": "gpt_image_2_6",
+"quality": "high",
+"resolution": "1k",
+"aspect_ratio": "3:4",
+"medias": [
+{
+"value": "01dc5304-363e-4c7d-aa83-80cd1e639bc3",
+"role": "image_references"
+}
+],
+"prompt": "Use the reference image only for its art style, linework, halftone texture and humor, not its character, palette or background. Card illustration for a Norse mythology card game: a big carved horn being blown by a hunter, a pack of wolves howling along with him in harmony. Background: a moonlit snowy forest edge; no red moon. Faction look: neutral world of men (Midgard) - background earthy and twilit, muted forest green, slate grey and bone white, balanced warm and cold light. Light comic book style: confident black ink linework, flat colors with simple cel shading and halftone texture, bold graphic shapes, exaggerated cartoon proportions, limited palette with icy blue accents. Ornaments in Norse Urnes animal interlace and runes, not Celtic knots. Funny, characterful, not gory. Subject centered, fills upper two thirds, darker edges for a card frame. No text, no speech bubbles, no border, no logo."
+}
+},
+{
+"index": 20,
+"id": "odinsauge",
+"params": {
+"model": "gpt_image_2_6",
+"quality": "high",
+"resolution": "1k",
+"aspect_ratio": "3:4",
+"medias": [
+{
+"value": "01dc5304-363e-4c7d-aa83-80cd1e639bc3",
+"role": "image_references"
+}
+],
+"prompt": "Use the reference image only for its art style, linework, halftone texture and humor, not its character, palette or background. Card illustration for a Norse mythology card game: the all-seeing single eye of Odin as a glowing orb set into a carved standing stone, two ravens perched on top looking in different directions. Background: a misty mountain top above the clouds; no red moon. Faction look: neutral world of men (Midgard) - background earthy and twilit, muted forest green, slate grey and bone white, balanced warm and cold light. Light comic book style: confident black ink linework, flat colors with simple cel shading and halftone texture, bold graphic shapes, exaggerated cartoon proportions, limited palette with golden glow accents. Ornaments in Norse Urnes animal interlace and runes, not Celtic knots. Funny, characterful, not gory. Subject centered, fills upper two thirds, darker edges for a card frame. No text, no speech bubbles, no border, no logo."
+}
+},
+{
+"index": 21,
+"id": "walhallsruf",
+"params": {
+"model": "gpt_image_2_6",
+"quality": "high",
+"resolution": "1k",
+"aspect_ratio": "3:4",
+"medias": [
+{
+"value": "01dc5304-363e-4c7d-aa83-80cd1e639bc3",
+"role": "image_references"
+}
+],
+"prompt": "Use the reference image only for its art style, linework, halftone texture and humor, not its character, palette or background. Card illustration for a Norse mythology card game: a golden horn hanging at the doors of Valhalla, light pouring out, warriors' ghostly silhouettes happily marching up a rainbow path towards it. Background: the rainbow bridge Bifrost in the sky; no red moon. Faction look: neutral world of men (Midgard) - background earthy and twilit, muted forest green, slate grey and bone white, balanced warm and cold light. Light comic book style: confident black ink linework, flat colors with simple cel shading and halftone texture, bold graphic shapes, exaggerated cartoon proportions, limited palette with golden light accents. Ornaments in Norse Urnes animal interlace and runes, not Celtic knots. Funny, characterful, not gory. Subject centered, fills upper two thirds, darker edges for a card frame. No text, no speech bubbles, no border, no logo."
+}
+},
+{
+"index": 22,
+"id": "frostaltar",
+"params": {
+"model": "gpt_image_2_6",
+"quality": "high",
+"resolution": "1k",
+"aspect_ratio": "3:4",
+"medias": [
+{
+"value": "01dc5304-363e-4c7d-aa83-80cd1e639bc3",
+"role": "image_references"
+}
+],
+"prompt": "Use the reference image only for its art style, linework, halftone texture and humor, not its character, palette or background. Card illustration for a Norse mythology card game: an ancient altar of blue ice with runes, a frost giant priest pouring freezing mist over it, a frozen fish as an offering. Background: a frozen temple hall with ice pillars; no red moon. Faction look: neutral world of men (Midgard) - background earthy and twilit, muted forest green, slate grey and bone white, balanced warm and cold light. Light comic book style: confident black ink linework, flat colors with simple cel shading and halftone texture, bold graphic shapes, exaggerated cartoon proportions, limited palette with icy blue accents. Ornaments in Norse Urnes animal interlace and runes, not Celtic knots. Funny, characterful, not gory. Subject centered, fills upper two thirds, darker edges for a card frame. No text, no speech bubbles, no border, no logo."
+}
+},
+{
+"index": 23,
+"id": "yggdrasil",
+"params": {
+"model": "gpt_image_2_6",
+"quality": "high",
+"resolution": "1k",
+"aspect_ratio": "3:4",
+"medias": [
+{
+"value": "01dc5304-363e-4c7d-aa83-80cd1e639bc3",
+"role": "image_references"
+}
+],
+"prompt": "Use the reference image only for its art style, linework, halftone texture and humor, not its character, palette or background. Card illustration for a Norse mythology card game: the colossal roots of the world tree Yggdrasil glowing with life, a squirrel, a stag nibbling leaves, and a small dragon gnawing a root. Background: a magical cosmic forest with stars between the roots; no red moon. Faction look: neutral world of men (Midgard) - background earthy and twilit, muted forest green, slate grey and bone white, balanced warm and cold light. Light comic book style: confident black ink linework, flat colors with simple cel shading and halftone texture, bold graphic shapes, exaggerated cartoon proportions, limited palette with soft green glow accents. Ornaments in Norse Urnes animal interlace and runes, not Celtic knots. Funny, characterful, not gory. Subject centered, fills upper two thirds, darker edges for a card frame. No text, no speech bubbles, no border, no logo."
+}
+},
+{
+"index": 24,
+"id": "belagerungsturm",
+"params": {
+"model": "gpt_image_2_6",
+"quality": "high",
+"resolution": "1k",
+"aspect_ratio": "3:4",
+"medias": [
+{
+"value": "01dc5304-363e-4c7d-aa83-80cd1e639bc3",
+"role": "image_references"
+}
+],
+"prompt": "Use the reference image only for its art style, linework, halftone texture and humor, not its character, palette or background. Card illustration for a Norse mythology card game: a rickety wooden siege tower on wheels being pushed by grumpy vikings, one at the top waving a flag, the whole thing leaning dangerously. Background: in front of an enemy longhouse palisade; no red moon. Faction look: neutral world of men (Midgard) - background earthy and twilit, muted forest green, slate grey and bone white, balanced warm and cold light. Light comic book style: confident black ink linework, flat colors with simple cel shading and halftone texture, bold graphic shapes, exaggerated cartoon proportions, limited palette. Ornaments in Norse Urnes animal interlace and runes, not Celtic knots. Funny, characterful, not gory. Subject centered, fills upper two thirds, darker edges for a card frame. No text, no speech bubbles, no border, no logo."
+}
+},
+{
+"index": 25,
+"id": "runenmeister",
+"params": {
+"model": "gpt_image_2_6",
+"quality": "high",
+"resolution": "1k",
+"aspect_ratio": "3:4",
+"medias": [
+{
+"value": "01dc5304-363e-4c7d-aa83-80cd1e639bc3",
+"role": "image_references"
+}
+],
+"prompt": "Use the reference image only for its art style, linework, halftone texture and humor, not its character, palette or background. Card illustration for a Norse mythology card game: a wise bald rune master with a huge white beard carving glowing runes into a standing stone, rune symbols floating around him, one rune landing on his nose. Background: a stone circle at twilight; no red moon. Faction look: neutral world of men (Midgard) - background earthy and twilit, muted forest green, slate grey and bone white, balanced warm and cold light. Light comic book style: confident black ink linework, flat colors with simple cel shading and halftone texture, bold graphic shapes, exaggerated cartoon proportions, limited palette with golden glow accents. Ornaments in Norse Urnes animal interlace and runes, not Celtic knots. Funny, characterful, not gory. Subject centered, fills upper two thirds, darker edges for a card frame. No text, no speech bubbles, no border, no logo."
+}
+},
+{
+"index": 26,
+"id": "hirdmann",
+"params": {
+"model": "gpt_image_2_6",
+"quality": "high",
+"resolution": "1k",
+"aspect_ratio": "3:4",
+"medias": [
+{
+"value": "01dc5304-363e-4c7d-aa83-80cd1e639bc3",
+"role": "image_references"
+}
+],
+"prompt": "Use the reference image only for its art style, linework, halftone texture and humor, not its character, palette or background. Card illustration for a Norse mythology card game: a loyal hirdman bodyguard with spear and round shield, proudly flexing and slapping a comrade on the back, both laughing. Background: a longhouse courtyard with torches; no red moon. Faction look: warm side of the gods (Aesir) - background bathed in warm golden and ember-orange light, sunrise or torchlight, gold accents dominate, deep teal only in the shadows. Light comic book style: confident black ink linework, flat colors with simple cel shading and halftone texture, bold graphic shapes, exaggerated cartoon proportions, limited palette. Ornaments in Norse Urnes animal interlace and runes, not Celtic knots. Funny, characterful, not gory. Subject centered, fills upper two thirds, darker edges for a card frame. No text, no speech bubbles, no border, no logo."
+}
+},
+{
+"index": 27,
+"id": "ulfhednar",
+"params": {
+"model": "gpt_image_2_6",
+"quality": "high",
+"resolution": "1k",
+"aspect_ratio": "3:4",
+"medias": [
+{
+"value": "01dc5304-363e-4c7d-aa83-80cd1e639bc3",
+"role": "image_references"
+}
+],
+"prompt": "Use the reference image only for its art style, linework, halftone texture and humor, not its character, palette or background. Card illustration for a Norse mythology card game: an ulfhednar wolf-warrior wearing a wolf pelt with the wolf head as a hood, charging on all fours with a howl, the wolf hood's eyes seem to wink. Background: a pine forest at dusk; no red moon. Faction look: warm side of the gods (Aesir) - background bathed in warm golden and ember-orange light, sunrise or torchlight, gold accents dominate, deep teal only in the shadows. Light comic book style: confident black ink linework, flat colors with simple cel shading and halftone texture, bold graphic shapes, exaggerated cartoon proportions, limited palette. Ornaments in Norse Urnes animal interlace and runes, not Celtic knots. Funny, characterful, not gory. Subject centered, fills upper two thirds, darker edges for a card frame. No text, no speech bubbles, no border, no logo."
+}
+},
+{
+"index": 28,
+"id": "schlachtruf",
+"params": {
+"model": "gpt_image_2_6",
+"quality": "high",
+"resolution": "1k",
+"aspect_ratio": "3:4",
+"medias": [
+{
+"value": "01dc5304-363e-4c7d-aa83-80cd1e639bc3",
+"role": "image_references"
+}
+],
+"prompt": "Use the reference image only for its art style, linework, halftone texture and humor, not its character, palette or background. Card illustration for a Norse mythology card game: a group of vikings shouting a battle cry together with mouths wide open, their breath forming one big cloud, one tiny viking in the back shouting loudest. Background: a snowy battlefield at morning; no red moon. Faction look: warm side of the gods (Aesir) - background bathed in warm golden and ember-orange light, sunrise or torchlight, gold accents dominate, deep teal only in the shadows. Light comic book style: confident black ink linework, flat colors with simple cel shading and halftone texture, bold graphic shapes, exaggerated cartoon proportions, limited palette. Ornaments in Norse Urnes animal interlace and runes, not Celtic knots. Funny, characterful, not gory. Subject centered, fills upper two thirds, darker edges for a card frame. No text, no speech bubbles, no border, no logo."
+}
+},
+{
+"index": 29,
+"id": "jarl",
+"params": {
+"model": "gpt_image_2_6",
+"quality": "high",
+"resolution": "1k",
+"aspect_ratio": "3:4",
+"medias": [
+{
+"value": "01dc5304-363e-4c7d-aa83-80cd1e639bc3",
+"role": "image_references"
+}
+],
+"prompt": "Use the reference image only for its art style, linework, halftone texture and humor, not its character, palette or background. Card illustration for a Norse mythology card game: a proud jarl with a fur-trimmed cloak and golden arm rings sitting on a carved wooden throne, pointing forward commandingly while a dog sleeps at his feet. Background: a grand chieftain's hall with carved pillars; no red moon. Faction look: warm side of the gods (Aesir) - background bathed in warm golden and ember-orange light, sunrise or torchlight, gold accents dominate, deep teal only in the shadows. Light comic book style: confident black ink linework, flat colors with simple cel shading and halftone texture, bold graphic shapes, exaggerated cartoon proportions, limited palette. Ornaments in Norse Urnes animal interlace and runes, not Celtic knots. Funny, characterful, not gory. Subject centered, fills upper two thirds, darker edges for a card frame. No text, no speech bubbles, no border, no logo."
+}
+},
+{
+"index": 30,
+"id": "gungnir",
+"params": {
+"model": "gpt_image_2_6",
+"quality": "high",
+"resolution": "1k",
+"aspect_ratio": "3:4",
+"medias": [
+{
+"value": "01dc5304-363e-4c7d-aa83-80cd1e639bc3",
+"role": "image_references"
+}
+],
+"prompt": "Use the reference image only for its art style, linework, halftone texture and humor, not its character, palette or background. Card illustration for a Norse mythology card game: Odin's spear Gungnir flying through the air trailing golden runes and light, glowing tip. Background: a dramatic sky above a mountain fortress; no red moon. Faction look: warm side of the gods (Aesir) - background bathed in warm golden and ember-orange light, sunrise or torchlight, gold accents dominate, deep teal only in the shadows. Light comic book style: confident black ink linework, flat colors with simple cel shading and halftone texture, bold graphic shapes, exaggerated cartoon proportions, limited palette with golden light accents. Ornaments in Norse Urnes animal interlace and runes, not Celtic knots. Funny, characterful, not gory. Subject centered, fills upper two thirds, darker edges for a card frame. No text, no speech bubbles, no border, no logo."
+}
+},
+{
+"index": 31,
+"id": "heimdall",
+"params": {
+"model": "gpt_image_2_6",
+"quality": "high",
+"resolution": "1k",
+"aspect_ratio": "3:4",
+"medias": [
+{
+"value": "01dc5304-363e-4c7d-aa83-80cd1e639bc3",
+"role": "image_references"
+}
+],
+"prompt": "Use the reference image only for its art style, linework, halftone texture and humor, not its character, palette or background. Card illustration for a Norse mythology card game: the watchman god Heimdall with golden teeth grinning, holding the giant horn Gjallarhorn, standing at the end of the rainbow bridge, listening intently with a hand cupped to his ear. Background: the rainbow bridge Bifrost and starry sky; no red moon. Faction look: warm side of the gods (Aesir) - background bathed in warm golden and ember-orange light, sunrise or torchlight, gold accents dominate, deep teal only in the shadows. Light comic book style: confident black ink linework, flat colors with simple cel shading and halftone texture, bold graphic shapes, exaggerated cartoon proportions, limited palette with rainbow light accents. Ornaments in Norse Urnes animal interlace and runes, not Celtic knots. Funny, characterful, not gory. Subject centered, fills upper two thirds, darker edges for a card frame. No text, no speech bubbles, no border, no logo."
+}
+},
+{
+"index": 32,
+"id": "tyr",
+"params": {
+"model": "gpt_image_2_6",
+"quality": "high",
+"resolution": "1k",
+"aspect_ratio": "3:4",
+"medias": [
+{
+"value": "01dc5304-363e-4c7d-aa83-80cd1e639bc3",
+"role": "image_references"
+}
+],
+"prompt": "Use the reference image only for its art style, linework, halftone texture and humor, not its character, palette or background. Card illustration for a Norse mythology card game: the one-handed god of war Tyr, stern but with a wry smile, holding a sword in his only hand and a wolf-bitten wrist cuff, a little wolf pup tugging his cloak. Background: a stone fortress gate; no red moon. Faction look: warm side of the gods (Aesir) - background bathed in warm golden and ember-orange light, sunrise or torchlight, gold accents dominate, deep teal only in the shadows. Light comic book style: confident black ink linework, flat colors with simple cel shading and halftone texture, bold graphic shapes, exaggerated cartoon proportions, limited palette. Ornaments in Norse Urnes animal interlace and runes, not Celtic knots. Funny, characterful, not gory. Subject centered, fills upper two thirds, darker edges for a card frame. No text, no speech bubbles, no border, no logo."
+}
+},
+{
+"index": 33,
+"id": "freya",
+"params": {
+"model": "gpt_image_2_6",
+"quality": "high",
+"resolution": "1k",
+"aspect_ratio": "3:4",
+"medias": [
+{
+"value": "01dc5304-363e-4c7d-aa83-80cd1e639bc3",
+"role": "image_references"
+}
+],
+"prompt": "Use the reference image only for its art style, linework, halftone texture and humor, not its character, palette or background. Card illustration for a Norse mythology card game: the goddess Freya, beautiful and confident, in a feathered cloak, riding a chariot pulled by two fluffy grumpy cats, golden tears of amber, spring flowers blooming where she passes. Background: a golden meadow with sunbeams; no red moon. Faction look: warm side of the gods (Aesir) - background bathed in warm golden and ember-orange light, sunrise or torchlight, gold accents dominate, deep teal only in the shadows. Light comic book style: confident black ink linework, flat colors with simple cel shading and halftone texture, bold graphic shapes, exaggerated cartoon proportions, limited palette with soft golden and rose light accents. Ornaments in Norse Urnes animal interlace and runes, not Celtic knots. Funny, characterful, not gory. Subject centered, fills upper two thirds, darker edges for a card frame. No text, no speech bubbles, no border, no logo."
+}
+},
+{
+"index": 34,
+"id": "angrboda",
+"params": {
+"model": "gpt_image_2_6",
+"quality": "high",
+"resolution": "1k",
+"aspect_ratio": "3:4",
+"medias": [
+{
+"value": "01dc5304-363e-4c7d-aa83-80cd1e639bc3",
+"role": "image_references"
+}
+],
+"prompt": "Use the reference image only for its art style, linework, halftone texture and humor, not its character, palette or background. Card illustration for a Norse mythology card game: the giantess Angrboda, wild-haired witch of the iron wood, holding a squirming wolf pup like a proud mother, smirking. Background: a dark iron-grey forest; no red moon. Faction look: cold side of the giants (Jotnar) - background cold, nocturnal and icy, deep teal and icy blue dominate, frost and fog, warm colors only as tiny accents. Light comic book style: confident black ink linework, flat colors with simple cel shading and halftone texture, bold graphic shapes, exaggerated cartoon proportions, limited palette with icy blue accents. Ornaments in Norse Urnes animal interlace and runes, not Celtic knots. Funny, characterful, not gory. Subject centered, fills upper two thirds, darker edges for a card frame. No text, no speech bubbles, no border, no logo."
+}
+},
+{
+"index": 35,
+"id": "wolfswelpe",
+"params": {
+"model": "gpt_image_2_6",
+"quality": "high",
+"resolution": "1k",
+"aspect_ratio": "3:4",
+"medias": [
+{
+"value": "01dc5304-363e-4c7d-aa83-80cd1e639bc3",
+"role": "image_references"
+}
+],
+"prompt": "Use the reference image only for its art style, linework, halftone texture and humor, not its character, palette or background. Card illustration for a Norse mythology card game: a small clumsy fluffy wolf pup tripping over its own paws while trying to look fierce, tiny howl. Background: a snowy forest clearing; no red moon. Faction look: cold side of the giants (Jotnar) - background cold, nocturnal and icy, deep teal and icy blue dominate, frost and fog, warm colors only as tiny accents. Light comic book style: confident black ink linework, flat colors with simple cel shading and halftone texture, bold graphic shapes, exaggerated cartoon proportions, limited palette with icy blue accents. Ornaments in Norse Urnes animal interlace and runes, not Celtic knots. Funny, characterful, not gory. Subject centered, fills upper two thirds, darker edges for a card frame. No text, no speech bubbles, no border, no logo."
+}
+},
+{
+"index": 36,
+"id": "frostnacht",
+"params": {
+"model": "gpt_image_2_6",
+"quality": "high",
+"resolution": "1k",
+"aspect_ratio": "3:4",
+"medias": [
+{
+"value": "01dc5304-363e-4c7d-aa83-80cd1e639bc3",
+"role": "image_references"
+}
+],
+"prompt": "Use the reference image only for its art style, linework, halftone texture and humor, not its character, palette or background. Card illustration for a Norse mythology card game: a freezing night where everything is covered in frost, two vikings frozen solid mid-argument, icicles on their noses. Background: a frozen village at night under stars; no red moon. Faction look: cold side of the giants (Jotnar) - background cold, nocturnal and icy, deep teal and icy blue dominate, frost and fog, warm colors only as tiny accents. Light comic book style: confident black ink linework, flat colors with simple cel shading and halftone texture, bold graphic shapes, exaggerated cartoon proportions, limited palette with icy blue accents. Ornaments in Norse Urnes animal interlace and runes, not Celtic knots. Funny, characterful, not gory. Subject centered, fills upper two thirds, darker edges for a card frame. No text, no speech bubbles, no border, no logo."
+}
+},
+{
+"index": 37,
+"id": "garm",
+"params": {
+"model": "gpt_image_2_6",
+"quality": "high",
+"resolution": "1k",
+"aspect_ratio": "3:4",
+"medias": [
+{
+"value": "01dc5304-363e-4c7d-aa83-80cd1e639bc3",
+"role": "image_references"
+}
+],
+"prompt": "Use the reference image only for its art style, linework, halftone texture and humor, not its character, palette or background. Card illustration for a Norse mythology card game: the hellhound Garm, huge, chained at a cave entrance, blood-red chest fur, growling but with a dog's goofy tongue. Background: the gloomy entrance cave to Helheim with mist; no red moon. Faction look: cold side of the giants (Jotnar) - background cold, nocturnal and icy, deep teal and icy blue dominate, frost and fog, warm colors only as tiny accents. Light comic book style: confident black ink linework, flat colors with simple cel shading and halftone texture, bold graphic shapes, exaggerated cartoon proportions, limited palette with ghostly green accents. Ornaments in Norse Urnes animal interlace and runes, not Celtic knots. Funny, characterful, not gory. Subject centered, fills upper two thirds, darker edges for a card frame. No text, no speech bubbles, no border, no logo."
+}
+},
+{
+"index": 38,
+"id": "hrungnir",
+"params": {
+"model": "gpt_image_2_6",
+"quality": "high",
+"resolution": "1k",
+"aspect_ratio": "3:4",
+"medias": [
+{
+"value": "01dc5304-363e-4c7d-aa83-80cd1e639bc3",
+"role": "image_references"
+}
+],
+"prompt": "Use the reference image only for its art style, linework, halftone texture and humor, not its character, palette or background. Card illustration for a Norse mythology card game: the stone giant Hrungnir with a head and heart of stone, carrying a giant whetstone shield, standing like an immovable wall, a bird sitting on his shoulder. Background: a stone mountain plateau; no red moon. Faction look: cold side of the giants (Jotnar) - background cold, nocturnal and icy, deep teal and icy blue dominate, frost and fog, warm colors only as tiny accents. Light comic book style: confident black ink linework, flat colors with simple cel shading and halftone texture, bold graphic shapes, exaggerated cartoon proportions, limited palette with icy blue accents. Ornaments in Norse Urnes animal interlace and runes, not Celtic knots. Funny, characterful, not gory. Subject centered, fills upper two thirds, darker edges for a card frame. No text, no speech bubbles, no border, no logo."
+}
+},
+{
+"index": 39,
+"id": "skoell_hati",
+"params": {
+"model": "gpt_image_2_6",
+"quality": "high",
+"resolution": "1k",
+"aspect_ratio": "3:4",
+"medias": [
+{
+"value": "01dc5304-363e-4c7d-aa83-80cd1e639bc3",
+"role": "image_references"
+}
+],
+"prompt": "Use the reference image only for its art style, linework, halftone texture and humor, not its character, palette or background. Card illustration for a Norse mythology card game: the twin wolves Skoll and Hati chasing a sun and a moon across the sky, one with flaming fur, one with silvery fur, both grinning. Background: a split sky half day half night; no red moon. Faction look: cold side of the giants (Jotnar) - background cold, nocturnal and icy, deep teal and icy blue dominate, frost and fog, warm colors only as tiny accents. Light comic book style: confident black ink linework, flat colors with simple cel shading and halftone texture, bold graphic shapes, exaggerated cartoon proportions, limited palette with ember orange and silver blue accents. Ornaments in Norse Urnes animal interlace and runes, not Celtic knots. Funny, characterful, not gory. Subject centered, fills upper two thirds, darker edges for a card frame. No text, no speech bubbles, no border, no logo."
+}
+},
+{
+"index": 40,
+"id": "skadi",
+"params": {
+"model": "gpt_image_2_6",
+"quality": "high",
+"resolution": "1k",
+"aspect_ratio": "3:4",
+"medias": [
+{
+"value": "01dc5304-363e-4c7d-aa83-80cd1e639bc3",
+"role": "image_references"
+}
+],
+"prompt": "Use the reference image only for its art style, linework, halftone texture and humor, not its character, palette or background. Card illustration for a Norse mythology card game: the giantess Skadi, goddess of winter hunting, on skis with a bow, drawing an icy arrow, braids flying, confident grin. Background: snowy mountain slopes with pine trees; no red moon. Faction look: cold side of the giants (Jotnar) - background cold, nocturnal and icy, deep teal and icy blue dominate, frost and fog, warm colors only as tiny accents. Light comic book style: confident black ink linework, flat colors with simple cel shading and halftone texture, bold graphic shapes, exaggerated cartoon proportions, limited palette with icy blue accents. Ornaments in Norse Urnes animal interlace and runes, not Celtic knots. Funny, characterful, not gory. Subject centered, fills upper two thirds, darker edges for a card frame. No text, no speech bubbles, no border, no logo."
+}
+},
+{
+"index": 41,
+"id": "hel",
+"params": {
+"model": "gpt_image_2_6",
+"quality": "high",
+"resolution": "1k",
+"aspect_ratio": "3:4",
+"medias": [
+{
+"value": "01dc5304-363e-4c7d-aa83-80cd1e639bc3",
+"role": "image_references"
+}
+],
+"prompt": "Use the reference image only for its art style, linework, halftone texture and humor, not its character, palette or background. Card illustration for a Norse mythology card game: the queen of the dead Hel, half her face beautiful and pale and half skeletal, sitting on a bone throne, looking bored and examining her nails. Background: the misty hall of Helheim with ghostly figures; no red moon. Faction look: cold side of the giants (Jotnar) - background cold, nocturnal and icy, deep teal and icy blue dominate, frost and fog, warm colors only as tiny accents. Light comic book style: confident black ink linework, flat colors with simple cel shading and halftone texture, bold graphic shapes, exaggerated cartoon proportions, limited palette with ghostly green accents. Ornaments in Norse Urnes animal interlace and runes, not Celtic knots. Funny, characterful, not gory. Subject centered, fills upper two thirds, darker edges for a card frame. No text, no speech bubbles, no border, no logo."
+}
+},
+{
+"index": 42,
+"id": "surtr",
+"params": {
+"model": "gpt_image_2_6",
+"quality": "high",
+"resolution": "1k",
+"aspect_ratio": "3:4",
+"medias": [
+{
+"value": "01dc5304-363e-4c7d-aa83-80cd1e639bc3",
+"role": "image_references"
+}
+],
+"prompt": "Use the reference image only for its art style, linework, halftone texture and humor, not its character, palette or background. Card illustration for a Norse mythology card game: the fire giant Surtr, huge and made of glowing magma, swinging a flaming sword, little vikings running away with their beards on fire. Background: a burning volcanic landscape of Muspelheim; no red moon. Faction look: cold side of the giants (Jotnar) - background cold, nocturnal and icy, deep teal and icy blue dominate, frost and fog, warm colors only as tiny accents. Light comic book style: confident black ink linework, flat colors with simple cel shading and halftone texture, bold graphic shapes, exaggerated cartoon proportions, limited palette with fiery orange and red accents. Ornaments in Norse Urnes animal interlace and runes, not Celtic knots. Funny, characterful, not gory. Subject centered, fills upper two thirds, darker edges for a card frame. No text, no speech bubbles, no border, no logo."
+}
+},
+{
+"index": 43,
+"id": "pluenderer",
+"params": {
+"model": "gpt_image_2_6",
+"quality": "high",
+"resolution": "1k",
+"aspect_ratio": "3:4",
+"medias": [
+{
+"value": "01dc5304-363e-4c7d-aa83-80cd1e639bc3",
+"role": "image_references"
+}
+],
+"prompt": "Use the reference image only for its art style, linework, halftone texture and humor, not its character, palette or background. Card illustration for a Norse mythology card game: a sneaky viking plunderer running away with an armful of loot, a goat under one arm and a stolen chicken on his helmet. Background: a burning village at night; no red moon. Faction look: neutral world of men (Midgard) - background earthy and twilit, muted forest green, slate grey and bone white, balanced warm and cold light. Light comic book style: confident black ink linework, flat colors with simple cel shading and halftone texture, bold graphic shapes, exaggerated cartoon proportions, limited palette. Ornaments in Norse Urnes animal interlace and runes, not Celtic knots. Funny, characterful, not gory. Subject centered, fills upper two thirds, darker edges for a card frame. No text, no speech bubbles, no border, no logo."
+}
+},
+{
+"index": 44,
+"id": "ratatoskr",
+"params": {
+"model": "gpt_image_2_6",
+"quality": "high",
+"resolution": "1k",
+"aspect_ratio": "3:4",
+"medias": [
+{
+"value": "01dc5304-363e-4c7d-aa83-80cd1e639bc3",
+"role": "image_references"
+}
+],
+"prompt": "Use the reference image only for its art style, linework, halftone texture and humor, not its character, palette or background. Card illustration for a Norse mythology card game: the gossiping squirrel Ratatoskr running down the trunk of the world tree, cheeks stuffed, chattering, holding a tiny scroll of insults. Background: the huge bark of the world tree with branches; no red moon. Faction look: neutral world of men (Midgard) - background earthy and twilit, muted forest green, slate grey and bone white, balanced warm and cold light. Light comic book style: confident black ink linework, flat colors with simple cel shading and halftone texture, bold graphic shapes, exaggerated cartoon proportions, limited palette with soft green accents. Ornaments in Norse Urnes animal interlace and runes, not Celtic knots. Funny, characterful, not gory. Subject centered, fills upper two thirds, darker edges for a card frame. No text, no speech bubbles, no border, no logo."
+}
+},
+{
+"index": 45,
+"id": "voelva",
+"params": {
+"model": "gpt_image_2_6",
+"quality": "high",
+"resolution": "1k",
+"aspect_ratio": "3:4",
+"medias": [
+{
+"value": "01dc5304-363e-4c7d-aa83-80cd1e639bc3",
+"role": "image_references"
+}
+],
+"prompt": "Use the reference image only for its art style, linework, halftone texture and humor, not its character, palette or background. Card illustration for a Norse mythology card game: a young wandering seeress with a staff and a tankard, eyes rolled back in a trance while a cat on her shoulder looks unimpressed. Background: a smoky tent with charms and dried herbs; no red moon. Faction look: neutral world of men (Midgard) - background earthy and twilit, muted forest green, slate grey and bone white, balanced warm and cold light. Light comic book style: confident black ink linework, flat colors with simple cel shading and halftone texture, bold graphic shapes, exaggerated cartoon proportions, limited palette. Ornaments in Norse Urnes animal interlace and runes, not Celtic knots. Funny, characterful, not gory. Subject centered, fills upper two thirds, darker edges for a card frame. No text, no speech bubbles, no border, no logo."
+}
+},
+{
+"index": 46,
+"id": "zwergenschmied",
+"params": {
+"model": "gpt_image_2_6",
+"quality": "high",
+"resolution": "1k",
+"aspect_ratio": "3:4",
+"medias": [
+{
+"value": "01dc5304-363e-4c7d-aa83-80cd1e639bc3",
+"role": "image_references"
+}
+],
+"prompt": "Use the reference image only for its art style, linework, halftone texture and humor, not its character, palette or background. Card illustration for a Norse mythology card game: a stout dwarf blacksmith hammering a glowing sword on an anvil, sparks flying, his beard tucked into his belt, one spark singeing his eyebrow. Background: a cave forge with lava light; no red moon. Faction look: neutral world of men (Midgard) - background earthy and twilit, muted forest green, slate grey and bone white, balanced warm and cold light. Light comic book style: confident black ink linework, flat colors with simple cel shading and halftone texture, bold graphic shapes, exaggerated cartoon proportions, limited palette with fiery orange accents. Ornaments in Norse Urnes animal interlace and runes, not Celtic knots. Funny, characterful, not gory. Subject centered, fills upper two thirds, darker edges for a card frame. No text, no speech bubbles, no border, no logo."
+}
+},
+{
+"index": 47,
+"id": "nornen",
+"params": {
+"model": "gpt_image_2_6",
+"quality": "high",
+"resolution": "1k",
+"aspect_ratio": "3:4",
+"medias": [
+{
+"value": "01dc5304-363e-4c7d-aa83-80cd1e639bc3",
+"role": "image_references"
+}
+],
+"prompt": "Use the reference image only for its art style, linework, halftone texture and humor, not its character, palette or background. Card illustration for a Norse mythology card game: the three Norns weaving the threads of fate at the roots of the world tree, one young, one middle-aged, one ancient, the ancient one tangled in thread. Background: a mystical well under giant roots; no red moon. Faction look: neutral world of men (Midgard) - background earthy and twilit, muted forest green, slate grey and bone white, balanced warm and cold light. Light comic book style: confident black ink linework, flat colors with simple cel shading and halftone texture, bold graphic shapes, exaggerated cartoon proportions, limited palette with golden glow accents. Ornaments in Norse Urnes animal interlace and runes, not Celtic knots. Funny, characterful, not gory. Subject centered, fills upper two thirds, darker edges for a card frame. No text, no speech bubbles, no border, no logo."
+}
+},
+{
+"index": 48,
+"id": "sleipnir",
+"params": {
+"model": "gpt_image_2_6",
+"quality": "high",
+"resolution": "1k",
+"aspect_ratio": "3:4",
+"medias": [
+{
+"value": "01dc5304-363e-4c7d-aa83-80cd1e639bc3",
+"role": "image_references"
+}
+],
+"prompt": "Use the reference image only for its art style, linework, halftone texture and humor, not its character, palette or background. Card illustration for a Norse mythology card game: Odin's eight-legged horse Sleipnir galloping at full speed, its legs a blur, mane flying, looking very pleased. Background: clouds and sky high above the world; no red moon. Faction look: neutral world of men (Midgard) - background earthy and twilit, muted forest green, slate grey and bone white, balanced warm and cold light. Light comic book style: confident black ink linework, flat colors with simple cel shading and halftone texture, bold graphic shapes, exaggerated cartoon proportions, limited palette. Ornaments in Norse Urnes animal interlace and runes, not Celtic knots. Funny, characterful, not gory. Subject centered, fills upper two thirds, darker edges for a card frame. No text, no speech bubbles, no border, no logo."
+}
+},
+{
+"index": 49,
+"id": "bergnebel",
+"params": {
+"model": "gpt_image_2_6",
+"quality": "high",
+"resolution": "1k",
+"aspect_ratio": "3:4",
+"medias": [
+{
+"value": "01dc5304-363e-4c7d-aa83-80cd1e639bc3",
+"role": "image_references"
+}
+],
+"prompt": "Use the reference image only for its art style, linework, halftone texture and humor, not its character, palette or background. Card illustration for a Norse mythology card game: a thick fog rolling over mountain peaks, two vikings on opposite peaks squinting blindly, one waving at a rock thinking it is his friend. Background: misty mountain peaks; no red moon. Faction look: neutral world of men (Midgard) - background earthy and twilit, muted forest green, slate grey and bone white, balanced warm and cold light. Light comic book style: confident black ink linework, flat colors with simple cel shading and halftone texture, bold graphic shapes, exaggerated cartoon proportions, limited palette with pale grey-blue accents. Ornaments in Norse Urnes animal interlace and runes, not Celtic knots. Funny, characterful, not gory. Subject centered, fills upper two thirds, darker edges for a card frame. No text, no speech bubbles, no border, no logo."
+}
+},
+{
+"index": 50,
+"id": "freyas_segen",
+"params": {
+"model": "gpt_image_2_6",
+"quality": "high",
+"resolution": "1k",
+"aspect_ratio": "3:4",
+"medias": [
+{
+"value": "01dc5304-363e-4c7d-aa83-80cd1e639bc3",
+"role": "image_references"
+}
+],
+"prompt": "Use the reference image only for its art style, linework, halftone texture and humor, not its character, palette or background. Card illustration for a Norse mythology card game: a shower of golden flower petals and light falling on wounded vikings who are cheerfully healed, bandages flying off, a falcon cloak feather floating. Background: a sunny meadow; no red moon. Faction look: neutral world of men (Midgard) - background earthy and twilit, muted forest green, slate grey and bone white, balanced warm and cold light. Light comic book style: confident black ink linework, flat colors with simple cel shading and halftone texture, bold graphic shapes, exaggerated cartoon proportions, limited palette with golden light accents. Ornaments in Norse Urnes animal interlace and runes, not Celtic knots. Funny, characterful, not gory. Subject centered, fills upper two thirds, darker edges for a card frame. No text, no speech bubbles, no border, no logo."
+}
+},
+{
+"index": 51,
+"id": "fimbulwinter",
+"params": {
+"model": "gpt_image_2_6",
+"quality": "high",
+"resolution": "1k",
+"aspect_ratio": "3:4",
+"medias": [
+{
+"value": "01dc5304-363e-4c7d-aa83-80cd1e639bc3",
+"role": "image_references"
+}
+],
+"prompt": "Use the reference image only for its art style, linework, halftone texture and humor, not its character, palette or background. Card illustration for a Norse mythology card game: the endless winter Fimbulwinter, a howling blizzard burying a village, vikings huddled together in a big pile under one blanket, only noses visible. Background: a village in a raging blizzard; no red moon. Faction look: neutral world of men (Midgard) - background earthy and twilit, muted forest green, slate grey and bone white, balanced warm and cold light. Light comic book style: confident black ink linework, flat colors with simple cel shading and halftone texture, bold graphic shapes, exaggerated cartoon proportions, limited palette with icy blue accents. Ornaments in Norse Urnes animal interlace and runes, not Celtic knots. Funny, characterful, not gory. Subject centered, fills upper two thirds, darker edges for a card frame. No text, no speech bubbles, no border, no logo."
+}
+},
+{
+"index": 52,
+"id": "odins_blick",
+"params": {
+"model": "gpt_image_2_6",
+"quality": "high",
+"resolution": "1k",
+"aspect_ratio": "3:4",
+"medias": [
+{
+"value": "01dc5304-363e-4c7d-aa83-80cd1e639bc3",
+"role": "image_references"
+}
+],
+"prompt": "Use the reference image only for its art style, linework, halftone texture and humor, not its character, palette or background. Card illustration for a Norse mythology card game: Odin with an eye patch and a wide-brimmed hat peeking around a corner with his one eye, holding two cards, a raven whispering in his ear. Background: a dark library-like hall of rune stones; no red moon. Faction look: neutral world of men (Midgard) - background earthy and twilit, muted forest green, slate grey and bone white, balanced warm and cold light. Light comic book style: confident black ink linework, flat colors with simple cel shading and halftone texture, bold graphic shapes, exaggerated cartoon proportions, limited palette with golden glow accents. Ornaments in Norse Urnes animal interlace and runes, not Celtic knots. Funny, characterful, not gory. Subject centered, fills upper two thirds, darker edges for a card frame. No text, no speech bubbles, no border, no logo."
+}
+},
+{
+"index": 53,
+"id": "ragnaroeks_vorbote",
+"params": {
+"model": "gpt_image_2_6",
+"quality": "high",
+"resolution": "1k",
+"aspect_ratio": "3:4",
+"medias": [
+{
+"value": "01dc5304-363e-4c7d-aa83-80cd1e639bc3",
+"role": "image_references"
+}
+],
+"prompt": "Use the reference image only for its art style, linework, halftone texture and humor, not its character, palette or background. Card illustration for a Norse mythology card game: the herald of Ragnarok, a giant red rooster crowing from a burning tree as the sky cracks, small vikings and giants alike looking up alarmed. Background: a cracked apocalyptic sky with fire and ice; no red moon. Faction look: neutral world of men (Midgard) - background earthy and twilit, muted forest green, slate grey and bone white, balanced warm and cold light. Light comic book style: confident black ink linework, flat colors with simple cel shading and halftone texture, bold graphic shapes, exaggerated cartoon proportions, limited palette with fiery orange accents. Ornaments in Norse Urnes animal interlace and runes, not Celtic knots. Funny, characterful, not gory. Subject centered, fills upper two thirds, darker edges for a card frame. No text, no speech bubbles, no border, no logo."
+}
+},
+{
+"index": 54,
+"id": "loki",
+"params": {
+"model": "gpt_image_2_6",
+"quality": "high",
+"resolution": "1k",
+"aspect_ratio": "3:4",
+"medias": [
+{
+"value": "01dc5304-363e-4c7d-aa83-80cd1e639bc3",
+"role": "image_references"
+}
+],
+"prompt": "Use the reference image only for its art style, linework, halftone texture and humor, not its character, palette or background. Card illustration for a Norse mythology card game: the trickster god Loki with a sly grin and horned helmet, juggling glowing green flames and swapping two surprised warriors' helmets with magic. Background: a shadowy hall with green magical sparks; no red moon. Faction look: neutral world of men (Midgard) - background earthy and twilit, muted forest green, slate grey and bone white, balanced warm and cold light. Light comic book style: confident black ink linework, flat colors with simple cel shading and halftone texture, bold graphic shapes, exaggerated cartoon proportions, limited palette with ghostly green accents. Ornaments in Norse Urnes animal interlace and runes, not Celtic knots. Funny, characterful, not gory. Subject centered, fills upper two thirds, darker edges for a card frame. No text, no speech bubbles, no border, no logo."
+}
+}
+]

@@ -1,7 +1,11 @@
 import { CARDS } from '../core/cards';
 import { runesHeld } from '../core/draft';
 import { HQ_HP } from '../core/match';
-import type { MatchState } from '../core/types';
+import type { MatchState, Side } from '../core/types';
+import { effectiveAtk } from '../core/abilities';
+
+/** Pfad zum Kartenbild (public/cards/<id>.webp). */
+export const artUrl = (id: string) => `${import.meta.env.BASE_URL}cards/${id}.webp`;
 
 export interface HudHandlers {
   onCard(handIndex: number): void;
@@ -76,7 +80,45 @@ export function renderHud(root: HTMLElement, state: MatchState, view: HudView, h
     .join('');
   const turnLabel = state.winner ? phaseText : view.aiThinking ? 'Gegner am Zug' : state.phase === 'aktion' ? 'Dein Zug' : phaseText;
 
+  const opp: Side = view.humanSide === 'A' ? 'B' : 'A';
+  const sidePanel = (side: Side, who: string) => {
+    const p = state.players[side];
+    const hp = Math.max(0, p.hqHp);
+    const pct = Math.max(0, Math.min(100, (hp / HQ_HP) * 100));
+    const active = state.active === side && !state.winner;
+    const cry = Array.from({ length: Math.max(p.maxMana, 1) }, (_, i) => `<i class="${i < p.mana ? 'on' : ''}"></i>`).join('');
+    const ap = active && state.rules.mode === 'ap' && state.phase === 'aktion'
+      ? `<div class="srow"><span class="k">Aktionen</span><span class="pips">${Array.from({ length: state.rules.ap }, (_, i) => `<i class="${i < state.ap ? 'on' : ''}"></i>`).join('')}</span><b>${state.ap}/${state.rules.ap}</b></div>` : '';
+    const banners = [0, 1].map((slot) => {
+      const id = state.banners[side][slot];
+      return id
+        ? `<div class="mini banner" title="${CARDS[id].text ?? ''}"><span class="th" style="background-image:url('${artUrl(id)}')"></span><span class="nm">${CARDS[id].name}</span></div>`
+        : `<div class="mini empty"><span class="th"></span><span class="nm">Banner frei</span></div>`;
+    }).join('');
+    const units = state.units.filter((u) => u.side === side).map((u) => {
+      const c = CARDS[u.cardId];
+      const frozen = u.frozenUntilTurn >= state.turn;
+      return `<div class="mini unit${frozen ? ' frozen' : ''}"><span class="th" style="background-image:url('${artUrl(u.cardId)}')"></span><span class="nm">${c.name}${u.level > 1 ? ' ★' : ''}${frozen ? ' ❄' : ''}</span><span class="st"><i class="a">${effectiveAtk(state, u)}</i><i class="h${u.hp < u.maxHp ? ' hurt' : ''}">${u.hp}</i></span></div>`;
+    }).join('') || '<div class="none">Keine Einheiten</div>';
+    const evs = (state.events ?? []).filter((e) => e.side === side && state.turn <= e.until)
+      .map((e) => `<span class="evchip">${e.id === 'fjordfrost' ? '❄ Fjordfrost' : '☁ Bergnebel'} · noch ${e.until - state.turn + 1}</span>`);
+    if (side === view.humanSide && state.flood && state.turn <= state.flood.untilTurn) evs.push(`<span class="evchip">🌊 Flut · noch ${state.flood.untilTurn - state.turn + 1}</span>`);
+    return `<section class="side ${side === 'A' ? 'a' : 'b'} ${side === view.humanSide ? 'me' : 'opp'}${active ? ' active' : ''}">
+      <header><span class="who">${who}</span><span class="col">${sideName(side)}</span>${active ? '<span class="onturn">am Zug</span>' : ''}</header>
+      <div class="bighp"><span class="hpbar"><i style="width:${pct}%"></i></span><b>${hp}</b><span class="k">Langhaus</span></div>
+      <div class="srow"><span class="k">Mana</span><span class="crystals">${cry}</span><b>${p.mana}/${p.maxMana}</b></div>
+      ${ap}
+      <div class="srow small"><span>✋ ${p.hand.length}/7</span><span>🂠 ${p.deck.length}</span><span>ᚱ ${runesHeld(state, side)}</span><span>⚔ ${state.units.filter((u) => u.side === side).length}/5</span></div>
+      <h4>Banner</h4><div class="minis">${banners}</div>
+      <h4>Auf dem Feld</h4><div class="minis units">${units}</div>
+      ${evs.length ? `<h4>Effekte</h4><div class="evs">${evs.join('')}</div>` : ''}
+    </section>`;
+  };
+
   root.innerHTML = `
+    ${sidePanel(opp, 'Gegner')}
+    ${sidePanel(view.humanSide, 'Du')}
+    <div class="topbar"><span class="turn">${turnLabel}</span><span class="rnd">Runde ${state.players[state.active].round}${state.players[state.active].round % 3 === 2 ? ' · Draft bald' : ''}</span><button class="help hist" aria-label="Verlauf">☰</button><button class="help" aria-label="Regeln">?</button></div>
     <div class="status">
       ${hpBox('A')}
       <span class="phase"><span class="turn">${turnLabel}</span>${pips}</span>
@@ -105,8 +147,8 @@ export function renderHud(root: HTMLElement, state: MatchState, view: HudView, h
     b.onclick = fn;
     buttons.append(b);
   };
-  root.querySelector<HTMLButtonElement>('.help:not(.hist)')!.onclick = h.onHelp;
-  root.querySelector<HTMLButtonElement>('.hist')!.onclick = h.onHistory;
+  root.querySelectorAll<HTMLButtonElement>('.help:not(.hist)').forEach((b) => (b.onclick = h.onHelp));
+  root.querySelectorAll<HTMLButtonElement>('.hist').forEach((b) => (b.onclick = h.onHistory));
   if (state.winner) add('Neues Spiel', h.onNewGame, true);
   else if (!view.aiThinking) {
     if (view.attackPending) add('Angreifen!', h.onConfirmAttack, true);
@@ -129,7 +171,7 @@ export function renderHud(root: HTMLElement, state: MatchState, view: HudView, h
     d.style.setProperty('--r', `${(i - mid) * Math.min(7, 40 / Math.max(1, me.hand.length))}deg`);
     d.style.setProperty('--y', `${Math.abs(i - mid) ** 1.4 * 4}px`);
     d.style.setProperty('--i', String(i));
-    d.innerHTML = `<span class="cost">${c.cost}</span><span class="art ${c.event ? 'event' : c.type}">${c.type === 'unit' ? '' : c.type === 'banner' ? '⚑' : c.event ? '☄' : '✦'}</span><strong>${c.name}</strong><small>${cardText(id)}</small>${c.type === 'unit' ? `<span class="atk">${c.atk}</span><span class="hpv">${c.hp}</span>` : ''}`;
+    d.innerHTML = `<span class="cost">${c.cost}</span><span class="art ${c.event ? 'event' : c.type}" style="background-image:url('${artUrl(id)}')"></span><strong>${c.name}</strong><small>${cardText(id)}</small>${c.type === 'unit' ? `<span class="atk">${c.atk}</span><span class="hpv">${c.hp}</span>` : ''}`;
     d.onclick = () => h.onCard(i);
     hand.append(d);
   });

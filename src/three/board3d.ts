@@ -528,7 +528,7 @@ export function createBoard3D(container: HTMLElement, state: MatchState, opts: {
     const hAvail = Math.atan(Math.tan(vfov / 2) * camera.aspect * (aw / w));
     // Tiefe des Bretts erscheint mit sin(Neigung) verkürzt, dazu die Höhe der Langhäuser
     const halfDepth = 9.0 * Math.sin(pr) + 1.2 * Math.cos(pr);
-    camDist = Math.max(halfDepth / Math.tan(vAvail), 7.1 / Math.tan(hAvail));
+    camDist = Math.max(halfDepth / Math.tan(vAvail), 7.4 / Math.tan(hAvail));
     // Bildmitte in die Mitte des freien Bereichs schieben
     camera.setViewOffset(w, h, (insets.right - insets.left) / 2, (insets.bottom - insets.top) / 2, w, h);
     camera.updateProjectionMatrix();

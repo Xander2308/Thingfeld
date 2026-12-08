@@ -237,6 +237,13 @@ export function startMatch(root: HTMLElement, opts: MatchOptions): void {
     const desktop = window.matchMedia('(min-width: 900px) and (orientation: landscape)').matches;
     let top = 0;
     let bottom = 0;
+    if (desktop) {
+      // Topbar oben, Handfächer ragt unten ins Brett
+      stage.style.setProperty('--inset-top', '60px');
+      stage.style.setProperty('--inset-bottom', '160px');
+      board.setInsets({ top: 60, bottom: 160, left: 0, right: 0 });
+      return;
+    }
     for (const sel of ['.status', '.bar']) {
       const el = hud.querySelector(sel);
       if (el && !desktop) top = Math.max(top, el.getBoundingClientRect().bottom - sr.top);
