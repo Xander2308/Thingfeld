@@ -57,6 +57,15 @@ export interface BoardState {
   collapsed: string[];
   turn: number;
   banners: Record<Side, string[]>;
+  /** Laufende Ereignisse (aktiv bis einschließlich Zug `until`). */
+  events?: ActiveEvent[];
+}
+
+export type GlobalEventId = 'fjordfrost' | 'bergnebel';
+export interface ActiveEvent {
+  id: GlobalEventId;
+  until: number;
+  side: Side;
 }
 
 export type Rarity = 'gewoehnlich' | 'selten' | 'episch' | 'legendaer';
@@ -80,7 +89,11 @@ export type Effect =
   | { kind: 'summonAdjacent'; cardId: string }
   | { kind: 'freezeNearTribe'; tribe: Tribe }
   | { kind: 'resurrectLast' }
-  | { kind: 'drawBestOfTop'; count: number };
+  | { kind: 'drawBestOfTop'; count: number }
+  | { kind: 'globalEvent'; id: GlobalEventId }
+  | { kind: 'healAll'; amount: number; hq: number }
+  | { kind: 'damageAll'; amount: number }
+  | { kind: 'hqDamageBoth'; amount: number };
 
 export interface CardDef {
   id: string;
@@ -100,6 +113,8 @@ export interface CardDef {
   tribe?: Tribe;
   /** Nur durch Effekte erzeugt, nicht im Draft. */
   token?: boolean;
+  /** Ereigniskarte: wirkt global, höchstens eine pro Zug. */
+  event?: boolean;
   condition?: 'holdsRune';
   text?: string;
   ability?: AbilityId;
@@ -141,6 +156,8 @@ export interface MatchState extends BoardState {
   moved: string[];
   /** Gefallene eigene Einheiten (Karten-IDs) für Freya. */
   fallen?: Record<Side, string[]>;
+  /** In diesem Zug wurde schon ein Ereignis gespielt. */
+  eventPlayed?: boolean;
 }
 
 export type AbilityId =

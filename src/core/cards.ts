@@ -59,6 +59,13 @@ const list: CardDef[] = [
   { id: 'zwergenschmied', name: 'Zwergenschmied', faction: 'neutral', rarity: 'selten', cost: 2, type: 'unit', atk: 10, hp: 40, onPlay: { kind: 'buffTarget', atk: 20, hp: 0 }, abilityText: 'Kampfschrei: Eine benachbarte eigene Einheit bekommt dauerhaft +20 Angriff.' },
   { id: 'nornen', name: 'Nornen', faction: 'neutral', rarity: 'episch', cost: 3, type: 'spell', onPlay: { kind: 'drawBestOfTop', count: 3 }, text: 'Von den obersten 3 Karten deines Decks kommt die teuerste auf die Hand' },
   { id: 'sleipnir', name: 'Sleipnir', faction: 'neutral', rarity: 'episch', cost: 4, type: 'unit', atk: 30, hp: 50, move: 3, tribe: 'bestie', keywords: ['ansturm'], abilityText: 'Ansturm. Achtbeinig: Bewegung 3.' },
+  // — Ereigniskarten (global, höchstens eine pro Zug) —
+  { id: 'fjordfrost', name: 'Fjordfrost', faction: 'neutral', rarity: 'selten', cost: 3, type: 'spell', event: true, onPlay: { kind: 'globalEvent', id: 'fjordfrost' }, text: 'Ereignis: Niemand kann Einheiten bewegen (Angreifen geht) – bis zum Ende deines nächsten Zugs' },
+  { id: 'bergnebel', name: 'Bergnebel', faction: 'neutral', rarity: 'selten', cost: 2, type: 'spell', event: true, onPlay: { kind: 'globalEvent', id: 'bergnebel' }, text: 'Ereignis: Einheiten auf den Höhen greifen nicht an und werden nicht angegriffen – bis zum Ende deines nächsten Zugs' },
+  { id: 'freyas_segen', name: 'Freyas Segen', faction: 'neutral', rarity: 'selten', cost: 3, type: 'spell', event: true, onPlay: { kind: 'healAll', amount: 10, hq: 10 }, text: 'Ereignis: Alle eigenen Einheiten und dein Langhaus heilen 10' },
+  { id: 'fimbulwinter', name: 'Fimbulwinter', faction: 'neutral', rarity: 'episch', cost: 4, type: 'spell', event: true, onPlay: { kind: 'damageAll', amount: 10 }, text: 'Ereignis: Alle Einheiten beider Seiten erleiden 10 Schaden' },
+  { id: 'odins_blick', name: 'Odins Blick', faction: 'neutral', rarity: 'gewoehnlich', cost: 2, type: 'spell', event: true, onPlay: { kind: 'draw', count: 2 }, text: 'Ereignis: Ziehe 2 Karten' },
+  { id: 'ragnaroeks_vorbote', name: 'Ragnaröks Vorbote', faction: 'neutral', rarity: 'legendaer', cost: 5, type: 'spell', event: true, onPlay: { kind: 'hqDamageBoth', amount: 20 }, text: 'Ereignis: Beide Langhäuser erleiden 20 Schaden' },
   { id: 'loki', name: 'Loki', faction: 'neutral', rarity: 'legendaer', cost: 5, type: 'unit', atk: 30, hp: 50, tribe: 'gott', onPlay: { kind: 'swapWithTarget' }, abilityText: 'Kampfschrei: Tauscht den Platz mit einer beliebigen Einheit.' },
 ];
 

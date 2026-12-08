@@ -38,6 +38,7 @@ const HELP = `
     <li><b>Einheit ziehen</b> – beliebig oft, auch mit derselben Einheit. <b>Angreifen</b> – jede Einheit höchstens 1× pro Zug, danach ist sie fertig. Tippe sie an: <span class="y">gelbe Ringe</span> = ziehen, <span class="r">rote Ringe</span> = angreifen (Ziel antippen zeigt die Vorschau, „Angreifen!“ bestätigt).</li>
     <li><b>Karte spielen</b> – kostet zusätzlich Mana. Einheiten kommen auf deine Einstiege.</li>
     <li><b>Karte ziehen</b> – am Zugende wird nicht automatisch gezogen.</li>
+    <li><b>Ereigniskarten</b> (☄) wirken auf die ganze Karte, z. B. Fjordfrost (niemand zieht) oder Bergnebel (auf den Höhen kein Kampf). Höchstens eine pro Zug.</li>
   </ul>
   <p>Nach 3 Aktionen endet der Zug automatisch, „Zug beenden“ geht jederzeit. Frisch eingesetzte Einheiten handeln erst im nächsten Zug.</p>
   <h2>Kampf</h2>
@@ -375,7 +376,7 @@ export function startMatch(root: HTMLElement, opts: MatchOptions): void {
 
   function cardInfo(id: string): string {
     const c = CARDS[id];
-    const stats = c.type === 'unit' ? `⚔ ${c.atk} · ♥ ${c.hp} · Bewegung ${c.move ?? 1} · Reichweite ${c.range ?? 1}` : c.type === 'banner' ? 'Banner – bleibt neben deinem Langhaus liegen (max. 2)' : 'Zauber';
+    const stats = c.type === 'unit' ? `⚔ ${c.atk} · ♥ ${c.hp} · Bewegung ${c.move ?? 1} · Reichweite ${c.range ?? 1}` : c.type === 'banner' ? 'Banner – bleibt neben deinem Langhaus liegen (max. 2)' : c.event ? 'Ereignis – wirkt global, höchstens eins pro Zug' : 'Zauber';
     return `<div class="title"><b>${c.name}</b>${tribeTag(id)} · ${c.cost} Mana</div><div>${stats}</div>${abilityLines(id, 1)}`;
   }
 
@@ -426,7 +427,7 @@ export function startMatch(root: HTMLElement, opts: MatchOptions): void {
     const rarityName: Record<string, string> = { gewoehnlich: 'gewöhnlich', selten: 'selten', episch: 'episch', legendaer: 'legendär' };
     const cards = offer.cards.map((id, i) => {
       const c = CARDS[id];
-      const stats = c.type === 'unit' ? `${c.atk}/${c.hp}` : c.type === 'banner' ? 'Banner' : 'Zauber';
+      const stats = c.type === 'unit' ? `${c.atk}/${c.hp}` : c.type === 'banner' ? 'Banner' : c.event ? 'Ereignis' : 'Zauber';
       return `<button class="dcard ${c.rarity}" data-pick="${i}"><span class="cost">${c.cost}</span><strong>${c.name}</strong><em>${rarityName[c.rarity]}</em><small>${stats}<br>${c.abilityText ?? c.text ?? ''}</small></button>`;
     }).join('');
     const runes = runesHeld(state, state.active);

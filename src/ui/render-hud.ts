@@ -38,6 +38,7 @@ function cardText(id: string): string {
   const c = CARDS[id];
   const kw = c.keywords?.length ? c.keywords.join(', ') : '';
   if (c.type === 'banner') return `⚑ ${c.text ?? ''}`;
+  if (c.event) return c.text?.replace(/^Ereignis: /, '') ?? '';
   if (c.type === 'unit') return c.abilityText ?? kw;
   return c.text ?? '';
 }
@@ -68,6 +69,7 @@ export function renderHud(root: HTMLElement, state: MatchState, view: HudView, h
     </div>
     <div class="bar">
       <span class="mana">Mana ${me.mana}/${me.maxMana} · Einheiten ${state.units.filter((u) => u.side === view.humanSide).length}/5</span>
+      ${(state.events ?? []).filter((e) => state.turn <= e.until).map((e) => `<span class="evchip">${e.id === 'fjordfrost' ? '❄ Fjordfrost' : '☁ Bergnebel'} · ${e.until - state.turn + 1} Züge</span>`).join('')}
       <span class="who">ᚱ ${runesHeld(state, view.humanSide)} · Runde ${state.players[state.active].round}${state.players[state.active].round % 3 === 2 ? ' · Draft nächste Runde' : ''}</span>
     </div>
     <div class="info">${view.infoHtml}</div>
@@ -107,7 +109,7 @@ export function renderHud(root: HTMLElement, state: MatchState, view: HudView, h
     d.style.setProperty('--r', `${(i - mid) * Math.min(7, 40 / Math.max(1, me.hand.length))}deg`);
     d.style.setProperty('--y', `${Math.abs(i - mid) ** 1.4 * 4}px`);
     d.style.setProperty('--i', String(i));
-    d.innerHTML = `<span class="cost">${c.cost}</span><span class="art ${c.type}">${c.type === 'unit' ? '' : c.type === 'banner' ? '⚑' : '✦'}</span><strong>${c.name}</strong><small>${cardText(id)}</small>${c.type === 'unit' ? `<span class="atk">${c.atk}</span><span class="hpv">${c.hp}</span>` : ''}`;
+    d.innerHTML = `<span class="cost">${c.cost}</span><span class="art ${c.event ? 'event' : c.type}">${c.type === 'unit' ? '' : c.type === 'banner' ? '⚑' : c.event ? '☄' : '✦'}</span><strong>${c.name}</strong><small>${cardText(id)}</small>${c.type === 'unit' ? `<span class="atk">${c.atk}</span><span class="hpv">${c.hp}</span>` : ''}`;
     d.onclick = () => h.onCard(i);
     hand.append(d);
   });

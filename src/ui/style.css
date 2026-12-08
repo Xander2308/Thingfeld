@@ -162,3 +162,5 @@ html, body { height: 100%; overflow: hidden; }
   .layout3d .toast { top: 46px; } .layout3d .zoomreset { bottom: 48px; }
 }
 .layout3d .overlay { z-index: 10; }
+.evchip { display: inline-block; margin-right: 6px; padding: 1px 8px; border-radius: 999px; border: 1px solid #9fc8e0; color: #d8eef8; background: rgba(40,70,90,.5); font-size: 11px; }
+.layout3d .card .art.event { background: radial-gradient(#5a8fb0, #102434); border-color: #9fc8e0; }

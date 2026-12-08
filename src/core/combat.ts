@@ -1,4 +1,4 @@
-import { adjacentUnits, canSiege, effectiveAtk, effectiveRange, hasAbility, hasBanner, hasMastery, levelOf, reducedDamage } from './abilities';
+import { adjacentUnits, canSiege, effectiveAtk, effectiveRange, hasAbility, hasBanner, hasMastery, levelOf, reducedDamage, eventActive } from './abilities';
 import { distance, neighbors } from './map';
 import { SCALE } from './scale';
 import type { BoardState, Level, Side, Unit } from './types';
@@ -27,11 +27,16 @@ function hqOf(board: BoardState, side: Side) {
 export function attackTargets(board: BoardState, uid: string): AttackTarget[] {
   const u = findUnit(board, uid);
   const out: AttackTarget[] = [];
+  // Bergnebel: auf den Höhen sieht man nichts
+  const fog = eventActive(board, 'bergnebel');
+  const onHeight = (placeId: string) => board.map.places.find((p) => p.id === placeId)?.level === 'hoehe';
+  if (fog && onHeight(u.place)) return [];
   // Wächter: Wer neben einem feindlichen Wächter steht, darf nur Wächter angreifen.
-  const guards = adjacentUnits(board, u.place).filter((x) => x.side !== u.side && x.keywords.includes('waechter'));
+  const guards = adjacentUnits(board, u.place).filter((x) => x.side !== u.side && x.keywords.includes('waechter') && !(fog && onHeight(x.place)));
   if (guards.length) return guards.map((g) => ({ kind: 'unit', uid: g.uid }));
   for (const enemy of board.units) {
     if (enemy.side === u.side) continue;
+    if (fog && onHeight(enemy.place)) continue;
     if (distance(board.map, u.place, enemy.place) <= effectiveRange(board, u, enemy.place)) {
       out.push({ kind: 'unit', uid: enemy.uid });
     }

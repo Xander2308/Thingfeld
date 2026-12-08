@@ -143,6 +143,7 @@ function cardPlays(state: MatchState): Action[] {
     seen.add(cardId);
     const card = CARDS[cardId];
     if (cardCost(state, side, card) > p.mana) return;
+    if (card.event && state.eventPlayed) return;
     if (card.condition === 'holdsRune' && !holdsRune(state, side)) return;
     if (card.type === 'banner') {
       const own = state.banners[side];
@@ -222,7 +223,8 @@ function roundEndFatigue(state: MatchState): MatchState {
 
 function endTurn(state: MatchState): MatchState {
   const quiet = state.log.length === 0 || state.log[state.log.length - 1].startsWith('— Zug');
-  let s = quiet ? { ...state, log: [...state.log, `${state.active} passt`] } : state;
+  let s: MatchState = quiet ? { ...state, log: [...state.log, `${state.active} passt`] } : state;
+  s = { ...s, eventPlayed: false, events: (s.events ?? []).filter((e) => e.until > s.turn) };
   if (s.units.some((u) => u.tempAtk)) s = { ...s, units: s.units.map((u) => (u.tempAtk ? { ...u, tempAtk: 0 } : u)) };
   if (s.rules.endDraw) s = drawCard(s, s.active);
   s = runePressureOwn(s, s.active);
@@ -437,6 +439,31 @@ function applyEffect(
       const s = { ...state, fallen: { ...state.fallen!, [ctx.side]: fallen.slice(0, -1) } };
       return summon(s, makeUnit(s, id, ctx.side, spot.id), `${CARDS[id].name} kehrt zurück`);
     }
+    case 'globalEvent': {
+      const ev = { id: effect.id, until: state.turn + 2, side: ctx.side };
+      return { ...state, events: [...(state.events ?? []).filter((e) => e.id !== effect.id), ev] };
+    }
+    case 'healAll': {
+      const p = state.players[ctx.side];
+      return {
+        ...state,
+        units: state.units.map((u) => (u.side === ctx.side ? { ...u, hp: Math.min(u.maxHp, u.hp + effect.amount) } : u)),
+        players: { ...state.players, [ctx.side]: { ...p, hqHp: Math.min(HQ_HP, p.hqHp + effect.hq) } },
+      };
+    }
+    case 'damageAll': {
+      let s = state;
+      for (const u of state.units) s = damageUnit(s, u.uid, effect.amount);
+      return s;
+    }
+    case 'hqDamageBoth':
+      return checkWinner({
+        ...state,
+        players: {
+          A: { ...state.players.A, hqHp: state.players.A.hqHp - effect.amount },
+          B: { ...state.players.B, hqHp: state.players.B.hqHp - effect.amount },
+        },
+      });
     case 'drawBestOfTop': {
       const p = state.players[ctx.side];
       const top = p.deck.slice(0, effect.count);
@@ -467,6 +494,7 @@ function playCard(state: MatchState, action: Extract<Action, { type: 'play' }>):
     ...state,
     players: { ...state.players, [side]: { ...p, hand, mana: p.mana - cardCost(state, side, card) } },
     log: [...state.log, `${side} spielt ${card.name}${playSuffix(state, action)}`],
+    eventPlayed: state.eventPlayed || !!card.event,
   };
   if (card.type === 'banner') {
     const own = [...s.banners[side]];

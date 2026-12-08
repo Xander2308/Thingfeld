@@ -9,6 +9,8 @@ const cardOf = (u: Unit): CardDef | undefined => CARDS[u.cardId];
 export const isMaster = (u: Unit) => u.level >= 3 && !!cardOf(u)?.mastery;
 export const hasAbility = (u: Unit, id: AbilityId) => cardOf(u)?.ability === id;
 export const hasMastery = (u: Unit, id: AbilityId) => isMaster(u) && cardOf(u)?.mastery === id;
+/** Ist ein globales Ereignis gerade aktiv? */
+export const eventActive = (board: BoardState, id: 'fjordfrost' | 'bergnebel') => !!board.events?.some((e) => e.id === id && board.turn <= e.until);
 export const tribeOf = (u: Unit): Tribe | undefined => cardOf(u)?.tribe;
 const otherAllies = (board: BoardState, u: Unit) => board.units.filter((x) => x.side === u.side && x.uid !== u.uid);
 

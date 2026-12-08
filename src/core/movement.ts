@@ -1,4 +1,4 @@
-import { canMove, effectiveMove } from './abilities';
+import { canMove, effectiveMove, eventActive } from './abilities';
 import { neighbors } from './map';
 import type { BoardState, Place } from './types';
 
@@ -17,7 +17,7 @@ export function isFlooded(board: BoardState, placeId: string): boolean {
 export function reachablePlaces(board: BoardState, uid: string, maxMove?: number): string[] {
   const u = board.units.find((x) => x.uid === uid);
   if (!u) throw new Error(`Unbekannte Einheit ${uid}`);
-  if (!canMove(board, u)) return [];
+  if (!canMove(board, u) || eventActive(board, 'fjordfrost')) return [];
   const budget = maxMove ?? effectiveMove(board, u);
   const swims = u.keywords.includes('schwimmen');
   if (!swims && isFlooded(board, u.place)) return [];

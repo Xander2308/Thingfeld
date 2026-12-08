@@ -97,7 +97,29 @@ export function createBoard3D(container: HTMLElement, state: MatchState, opts: {
   const layout = makeLayout(state);
   buildSky(scene, anim);
   buildTerrain(scene, layout);
-  const { river } = buildWater(scene, layout, anim);
+  const { river, waters } = buildWater(scene, layout, anim);
+  // Ereignis-Optik: Frost (Wasser friert) und Bergnebel (Plateaus im Nebel)
+  const waterBase = waters.map((m) => ({ color: m.color.clone(), emissive: m.emissive.clone(), rough: m.roughness, metal: m.metalness, ns: m.normalScale.clone() }));
+  const ice = { color: new THREE.Color(0xbcd6e4), emissive: new THREE.Color(0x0a1820), rough: 0.55, metal: 0.05 };
+  const fogGroup = new THREE.Group();
+  {
+    const tex = mistTextureBoard();
+    for (const q of layout.places.filter((x) => x.p.level === 'hoehe')) {
+      for (let i = 0; i < 7; i++) {
+        const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, color: 0xc4d0d8, transparent: true, depthWrite: false, opacity: 0 }));
+        m.position.set(q.w.x + (Math.random() - 0.5) * 2.4, q.y + 0.4 + Math.random() * 0.9, q.w.y + (Math.random() - 0.5) * 2.0);
+        m.scale.set(2.6 + Math.random() * 1.6, 1.6 + Math.random(), 1);
+        m.renderOrder = 450;
+        m.userData.ph = Math.random() * 6;
+        fogGroup.add(m);
+      }
+    }
+    scene.add(fogGroup);
+  }
+  let frostK = 0;
+  let fogK = 0;
+  let frostOn = false;
+  let fogOn = false;
   buildProps(scene, layout, anim);
   buildVegetation(scene, layout);
   const { pickables, markers } = buildPlaces(scene, state, P);
@@ -225,6 +247,8 @@ export function createBoard3D(container: HTMLElement, state: MatchState, opts: {
       m.userData.pulse = opts.pending === id;
     }
     flooded = !!s.flood && s.flood.untilTurn > s.turn;
+    frostOn = !!s.events?.some((e) => e.id === 'fjordfrost' && s.turn <= e.until);
+    fogOn = !!s.events?.some((e) => e.id === 'bergnebel' && s.turn <= e.until);
     // Einheiten abgleichen
     const alive = new Set(s.units.map((u) => u.uid));
     for (const [uid, pc] of pieces) if (!alive.has(uid) && pc.dying < 0) pc.dying = now;
@@ -344,6 +368,20 @@ export function createBoard3D(container: HTMLElement, state: MatchState, opts: {
       if (m.userData.pulse) (m.material as THREE.MeshBasicMaterial).opacity = 0.6 + Math.sin(t * 8) * 0.4;
     }
     river.position.y += ((flooded ? -0.32 : -1.0) - river.position.y) * 0.04;
+    frostK += ((frostOn ? 1 : 0) - frostK) * 0.04;
+    fogK += ((fogOn ? 1 : 0) - fogK) * 0.04;
+    waters.forEach((m, i) => {
+      const b = waterBase[i];
+      m.color.copy(b.color).lerp(ice.color, frostK);
+      m.emissive.copy(b.emissive).lerp(ice.emissive, frostK);
+      m.roughness = THREE.MathUtils.lerp(b.rough, ice.rough, frostK);
+      m.metalness = THREE.MathUtils.lerp(b.metal, ice.metal, frostK);
+      m.normalScale.copy(b.ns).multiplyScalar(1 - frostK * 0.85);
+    });
+    for (const c of fogGroup.children as THREE.Sprite[]) {
+      c.material.opacity = fogK * (0.55 + Math.sin(t * 0.4 + c.userData.ph) * 0.15);
+      c.position.x += Math.sin(t * 0.3 + c.userData.ph) * 0.002;
+    }
     void view;
   }
 
@@ -858,4 +896,16 @@ function unitTexture(s: MatchState, u: Unit) {
     badge(46, '#d99a1e', String(atk), false);
     badge(210, u.hp < u.maxHp ? '#e0402f' : '#a8261c', String(u.hp), true);
   });
+}
+
+let boardMist: THREE.CanvasTexture | null = null;
+function mistTextureBoard() {
+  boardMist ??= canvasTex(128, 128, (c) => {
+    const g = c.createRadialGradient(64, 64, 4, 64, 64, 64);
+    g.addColorStop(0, 'rgba(220,230,238,0.85)');
+    g.addColorStop(1, 'rgba(220,230,238,0)');
+    c.fillStyle = g;
+    c.fillRect(0, 0, 128, 128);
+  });
+  return boardMist;
 }

@@ -337,14 +337,12 @@ export function waterNormals(): THREE.CanvasTexture {
   return waterN;
 }
 
-export function buildWater(scene: THREE.Scene, L: Layout, anim: Anim): { river: THREE.Mesh } {
+export function buildWater(scene: THREE.Scene, L: Layout, anim: Anim): { river: THREE.Mesh; waters: THREE.MeshStandardMaterial[] } {
   const normals = waterNormals();
   const seaN = normals.clone();
   seaN.repeat.set(36, 36);
-  const sea = new THREE.Mesh(
-    new THREE.PlaneGeometry(700, 700),
-    new THREE.MeshStandardMaterial({ color: 0x0d1f29, roughness: 0.3, metalness: 0.55, normalMap: seaN, normalScale: new THREE.Vector2(0.3, 0.3) }),
-  );
+  const seaMat = new THREE.MeshStandardMaterial({ color: 0x0d1f29, roughness: 0.3, metalness: 0.55, normalMap: seaN, normalScale: new THREE.Vector2(0.3, 0.3) });
+  const sea = new THREE.Mesh(new THREE.PlaneGeometry(700, 700), seaMat);
   sea.rotation.x = -Math.PI / 2;
   sea.position.y = SEA_Y;
   sea.receiveShadow = true;
@@ -412,7 +410,7 @@ export function buildWater(scene: THREE.Scene, L: Layout, anim: Anim): { river: 
       const z = ((p.z0 + 7 + t * p.sp) % 14) - 7;
       p.m.position.set(valleyX(z) + Math.sin(t * 0.3 + p.ph) * 0.35, p.y, z);
     }
-  });  return { river };
+  });  return { river, waters: [riverMat, creekMat, seaMat] };
 }
 
 let mistTex: THREE.CanvasTexture | null = null;
