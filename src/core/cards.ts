@@ -48,7 +48,7 @@ export function draftPool(faction: Faction): string[] {
 
 export const KEYWORD_TEXT: Record<Keyword, string> = {
   schild: 'Schild: Der erste Schaden wird komplett abgewehrt.',
-  fernkampf: 'Fernkampf: Greift auf Distanz an; von der Höhe 1 Feld weiter. Nur im Nahkampf gibt es Rückschlag.',
+  fernkampf: 'Fernkampf: Greift auf Distanz an. Nur im Nahkampf gibt es Rückschlag.',
   schwimmen: 'Schwimmen: Bewegt sich auch durch das geflutete Tal.',
   wut: 'Wut: +1 Angriff, solange verletzt.',
   sprung: 'Sprung: Kann auf jedem freien Ort eingesetzt werden.',

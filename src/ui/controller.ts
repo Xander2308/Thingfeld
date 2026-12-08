@@ -33,7 +33,7 @@ const HELP = `
   </ol>
   <h2>Kampf</h2>
   <p>Nahkämpfer greifen benachbarte Feinde an, Fernkämpfer bis 2 Felder weit. Im Nahkampf schlägt der Verteidiger gleichzeitig zurück.
-  Von der Höhe +1 Schaden, von unten −1. Wer tötet, steigt eine Stufe auf (+1/+1). Auf <b>Stufe 3</b> wird die Meisterschaft der Einheit freigeschaltet (goldener Rand).</p>
+  Von der Höhe +15 % Schaden, von unten −15 % (gerundet). Wer tötet, steigt eine Stufe auf (+1/+1). Auf <b>Stufe 3</b> wird die Meisterschaft der Einheit freigeschaltet (goldener Rand).</p>
   <p>Jede Einheit hat eine eigene Fähigkeit – tippe sie an, um sie zu lesen. Du darfst höchstens <b>5 Einheiten</b> gleichzeitig auf dem Feld haben.</p>
   <p>Steht deine Einheit auf einem Einstieg des Gegners, kann sie sein <b>Langhaus</b> angreifen. Fällt es auf 0, hast du gewonnen.</p>
   <p>Frisch eingesetzte Einheiten handeln erst im nächsten Zug. Halte die Rune auf einem Plateau, dann darfst du auf dem Ausguck daneben einsetzen.</p>

@@ -2,7 +2,6 @@ import { CARDS } from './cards';
 import { distance, neighbors } from './map';
 import type { AbilityId, BoardState, CardDef, Level, Side, Unit } from './types';
 
-const ORDER: Record<Level, number> = { tal: 0, ebene: 1, hoehe: 2 };
 
 const cardOf = (u: Unit): CardDef | undefined => CARDS[u.cardId];
 
@@ -39,9 +38,9 @@ export function effectiveMove(board: BoardState, u: Unit): number {
 
 export function effectiveRange(board: BoardState, u: Unit, targetPlace: string): number {
   if (!u.keywords.includes('fernkampf')) return u.range;
-  const lower = ORDER[levelOf(board, targetPlace)] < ORDER[levelOf(board, u.place)];
+  void targetPlace;
   const scout = adjacentAllies(board, u).some((a) => hasAbility(a, 'spaeher'));
-  return u.range + (lower ? 1 : 0) + (scout ? 1 : 0);
+  return u.range + (scout ? 1 : 0);
 }
 
 export function damageReduction(board: BoardState, u: Unit): number {

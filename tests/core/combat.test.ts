@@ -21,10 +21,10 @@ describe('Angriffsziele', () => {
     expect(uids(attackTargets(boardWith([a, t2, t3]), 'a'))).toEqual(['t2']);
   });
 
-  test('Fernkampf von der Höhe reicht auf tiefere Ziele 3 weit', () => {
+  test('Höhe gibt Fernkämpfern keine zusätzliche Reichweite', () => {
     const a = unit('A', 'rune_A', { uid: 'a', range: 2, keywords: ['fernkampf'] });
     const t = unit('B', 'bach_B', { uid: 't' }); // rune_A-bach_A-furt-bach_B = 3
-    expect(uids(attackTargets(boardWith([a, t]), 'a'))).toEqual(['t']);
+    expect(uids(attackTargets(boardWith([a, t]), 'a'))).toEqual([]);
   });
 
   test('HQ nur von einem damit verbundenen Ort', () => {
@@ -42,16 +42,20 @@ describe('Kampfauflösung', () => {
     expect(heightMod('ebene', 'ebene')).toBe(0);
   });
 
-  test('Angriff von oben +1, von unten −1', () => {
-    const top = unit('A', 'ausguck_A', { uid: 'top', atk: 2 });
+  test('Angriff von oben +15 %, von unten −15 % (gerundet)', () => {
+    const top = unit('A', 'ausguck_A', { uid: 'top', atk: 4 });
     const d1 = unit('B', 'hain_A', { uid: 'd1', hp: 10, maxHp: 10, atk: 0 });
     const r1 = resolveAttack(boardWith([top, d1]), 'top', { kind: 'unit', uid: 'd1' });
-    expect(r1.board.units.find((u) => u.uid === 'd1')!.hp).toBe(7);
+    expect(r1.board.units.find((u) => u.uid === 'd1')!.hp).toBe(5); // 4,6 → 5
 
-    const low = unit('A', 'bach_A', { uid: 'low', atk: 2 });
+    const low = unit('A', 'bach_A', { uid: 'low', atk: 4 });
     const d2 = unit('B', 'hain_A', { uid: 'd2', hp: 10, maxHp: 10, atk: 0 });
     const r2 = resolveAttack(boardWith([low, d2]), 'low', { kind: 'unit', uid: 'd2' });
-    expect(r2.board.units.find((u) => u.uid === 'd2')!.hp).toBe(9);
+    expect(r2.board.units.find((u) => u.uid === 'd2')!.hp).toBe(7); // 3,4 → 3
+
+    const small = unit('A', 'ausguck_A', { uid: 's', atk: 2 });
+    const d3 = unit('B', 'hain_A', { uid: 'd3', hp: 10, maxHp: 10, atk: 0 });
+    expect(resolveAttack(boardWith([small, d3]), 's', { kind: 'unit', uid: 'd3' }).board.units.find((u) => u.uid === 'd3')!.hp).toBe(8);
   });
 
   test('Rückschlag im Nahkampf, nicht gegen Fernkämpfer auf Distanz', () => {

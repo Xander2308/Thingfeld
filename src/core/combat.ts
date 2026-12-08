@@ -5,6 +5,8 @@ import type { BoardState, Level, Side, Unit } from './types';
 export type AttackTarget = { kind: 'unit'; uid: string } | { kind: 'hq'; side: Side };
 
 const ORDER: Record<Level, number> = { tal: 0, ebene: 1, hoehe: 2 };
+/** Höhe: +15 % Schaden von oben, −15 % von unten (gerundet). */
+export const HEIGHT_FACTOR = 0.15;
 
 export function heightMod(attackerLevel: Level, defenderLevel: Level): -1 | 0 | 1 {
   const d = ORDER[attackerLevel] - ORDER[defenderLevel];
@@ -42,7 +44,8 @@ export function attackTargets(board: BoardState, uid: string): AttackTarget[] {
 function rawDamage(board: BoardState, attacker: Unit, targetPlace: string, vsHq = false): number {
   const atk = effectiveAtk(board, attacker);
   if (vsHq) return Math.max(0, atk + (hasMastery(attacker, 'belagerung') ? 2 : 0));
-  return Math.max(0, atk + heightMod(levelOf(board, attacker.place), levelOf(board, targetPlace)));
+  const mod = heightMod(levelOf(board, attacker.place), levelOf(board, targetPlace));
+  return Math.max(0, Math.round(atk * (1 + HEIGHT_FACTOR * mod)));
 }
 
 /** Schaden nach Reduktion und Schild, ohne Zustand zu ändern. */
