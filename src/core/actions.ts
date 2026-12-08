@@ -216,6 +216,11 @@ export function applyAction(state: MatchState, action: Action): MatchState {
   if (!legalActions(state).some((a) => same(a, action))) {
     throw new Error(`Illegale Aktion: ${JSON.stringify(action)}`);
   }
+  return applyTrusted(state, action);
+}
+
+/** Wendet eine Aktion an, die bereits aus legalActions stammt (ohne erneute Prüfung). */
+export function applyTrusted(state: MatchState, action: Action): MatchState {
   const side = state.active;
   switch (action.type) {
     case 'move':
