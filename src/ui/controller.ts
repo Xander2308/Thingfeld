@@ -67,7 +67,7 @@ export function startMatch(root: HTMLElement, opts: MatchOptions): void {
   let cryPlace: string | null = null;
 
   root.innerHTML = `
-    <div class="game">
+    <div class="game layout3d">
       <div class="board3d"><div class="banners top"></div><div class="banners bottom"></div><div class="loading">Die Welt entsteht …</div><button class="zoomreset" aria-label="Gesamtansicht" title="Gesamtansicht">⤢</button><div class="toast" role="status"></div></div>
       <div class="hud"></div>
       <div class="overlay" hidden></div>
@@ -228,6 +228,32 @@ export function startMatch(root: HTMLElement, opts: MatchOptions): void {
       }, showIntent ? AI_INTENT : 200);
     }, AI_THINK);
   }
+
+  /** Wie viel Fläche die schwebenden Anzeigen über der Karte belegen. */
+  function updateInsets() {
+    if (!board) return;
+    const sr = stage.getBoundingClientRect();
+    const desktop = window.matchMedia('(min-width: 900px) and (orientation: landscape)').matches;
+    let top = 0;
+    let bottom = 0;
+    for (const sel of ['.status', '.bar']) {
+      const el = hud.querySelector(sel);
+      if (el && !desktop) top = Math.max(top, el.getBoundingClientRect().bottom - sr.top);
+    }
+    if (!desktop) {
+      const lows = ['.buttons', '.hand']
+        .map((sel) => hud.querySelector<HTMLElement>(sel))
+        .filter((el): el is HTMLElement => !!el && el.offsetHeight > 0)
+        .map((el) => el.getBoundingClientRect().top);
+      if (lows.length) bottom = Math.max(0, sr.bottom - Math.min(...lows));
+    }
+    top = Math.round(top + 34);
+    bottom = Math.round(bottom + 30);
+    stage.style.setProperty('--inset-top', `${top}px`);
+    stage.style.setProperty('--inset-bottom', `${bottom}px`);
+    board.setInsets({ top, bottom, left: 0, right: 0 });
+  }
+  window.addEventListener('resize', () => requestAnimationFrame(updateInsets));
 
   let toastTimer = 0;
   function toast(text: string) {
@@ -432,6 +458,7 @@ export function startMatch(root: HTMLElement, opts: MatchOptions): void {
           return `<button class="bchip ${side}${id ? '' : ' empty'}" data-banner="${side}:${slot}">${id ? `⚑ ${CARDS[id].name}` : 'Banner frei'}</button>`;
         })
         .join('');
+    requestAnimationFrame(updateInsets);
     const topSide: Side = humanSide() === 'A' ? 'B' : 'A';
     bannersTop.innerHTML = chips('B' === topSide ? 'B' : 'A');
     bannersBottom.innerHTML = chips(topSide === 'B' ? 'A' : 'B');

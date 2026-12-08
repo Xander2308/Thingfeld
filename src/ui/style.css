@@ -99,3 +99,66 @@ svg.map { width: 100%; height: auto; display: block; user-select: none; }
   background: rgba(8,9,10,.86); border: 1px solid #c9a85c; color: #f0e6d0; font-family: Cinzel, serif; font-size: 13px;
   padding: 6px 12px; border-radius: 4px; opacity: 0; transition: opacity .25s, transform .25s; text-align: center; }
 .toast.on { opacity: 1; transform: translate(-50%, 0); }
+
+/* ---------- Vollbild-Layout: Karte in der Mitte, Anzeigen darüber ---------- */
+html, body { height: 100%; overflow: hidden; }
+.layout3d { position: fixed; inset: 0; max-width: none; margin: 0; }
+.layout3d .board3d { position: absolute; inset: 0; height: auto; }
+.layout3d .seed { display: none; }
+.layout3d .hud { position: absolute; inset: 0; padding: 0; pointer-events: none; z-index: 5; }
+.layout3d .hud > * { pointer-events: auto; }
+.layout3d .status { position: absolute; top: 0; left: 0; right: 0; padding: calc(6px + env(safe-area-inset-top)) 10px 4px;
+  background: linear-gradient(rgba(5,6,8,.92), rgba(5,6,8,.55)); }
+.layout3d .bar { position: absolute; top: calc(48px + env(safe-area-inset-top)); left: 0; right: 0; padding: 2px 10px 6px; margin: 0;
+  background: linear-gradient(rgba(5,6,8,.55), rgba(5,6,8,0)); font-size: 12px; opacity: 1; color: #cfc6b2; }
+.layout3d .info { position: absolute; left: 8px; right: 8px; top: calc(76px + env(safe-area-inset-top)); margin: 0; min-height: 0; max-height: 96px; overflow: auto;
+  background: rgba(10,11,13,.82); backdrop-filter: blur(4px); font-size: 12px; padding: 6px 9px; }
+.layout3d .info:empty { display: none; }
+.layout3d .buttons { position: absolute; left: 8px; right: 8px; bottom: calc(150px + env(safe-area-inset-bottom)); margin: 0; }
+.layout3d .buttons button { background: rgba(20,22,25,.9); min-height: 42px; font-size: 14px; }
+.layout3d .buttons button.primary { background: linear-gradient(#8a2b17, #4a130a); }
+.layout3d .log { display: none; }
+.layout3d .banners.top { top: var(--inset-top, 120px); } .layout3d .banners.bottom { bottom: var(--inset-bottom, 200px); }
+.layout3d .toast { top: calc(var(--inset-top, 120px) + 34px); }
+.layout3d .zoomreset { bottom: calc(var(--inset-bottom, 200px) + 6px); }
+
+/* Hand als Fächer (Handy) */
+.layout3d .hand { position: absolute; left: 0; right: 0; bottom: 0; height: calc(128px + env(safe-area-inset-bottom)); overflow: visible;
+  display: flex; justify-content: center; align-items: flex-end; padding: 0 0 calc(6px + env(safe-area-inset-bottom)); gap: 0;
+  background: linear-gradient(rgba(5,6,8,0), rgba(5,6,8,.85) 45%); scroll-snap-type: none; }
+.layout3d .card { flex: 0 0 auto; width: 82px; height: 116px; min-height: 0; margin: 0 -9px; padding: 0; border-radius: 8px; border-width: 2px;
+  align-items: center; text-align: center; gap: 1px; transform: translateY(var(--y, 0)) rotate(var(--r, 0deg)); transform-origin: 50% 130%;
+  box-shadow: 0 8px 18px rgba(0,0,0,.7); transition: transform .15s; overflow: visible; }
+.layout3d .card .art { width: 60px; height: 34px; margin-top: 8px; border-radius: 50% / 45%; border: 2px solid #8d9399; background: radial-gradient(#3d6a99, #0c1a2b);
+  display: grid; place-items: center; color: #e8dfcc; font-size: 16px; flex: 0 0 auto; }
+.layout3d .card.legendaer .art { border-color: #d9b45c; background: radial-gradient(#a0641b, #2b1a06); }
+.layout3d .card.episch .art { border-color: #8b6cc4; } .layout3d .card.selten .art { border-color: #5c8fb0; }
+.layout3d .card strong { font-family: Cinzel, serif; font-size: 9.5px; padding: 2px 0; width: 100%; background: #0b0c0d; }
+.layout3d .card small { font-size: 7.5px; line-height: 1.15; padding: 0 5px; overflow: hidden; flex: 1; opacity: .85; }
+.layout3d .card .cost { top: -9px; left: -8px; right: auto; width: 24px; height: 24px; border: 2px solid #0b0c0d; background: radial-gradient(#3f8fd6, #12345a); }
+.layout3d .card .atk, .layout3d .card .hpv { position: absolute; bottom: -8px; width: 22px; height: 22px; border: 2px solid #0b0c0d; color: #fff; font-weight: 800; font-size: 11px; display: grid; place-items: center; }
+.layout3d .card .atk { left: -6px; background: #d99a1e; border-radius: 3px; transform: rotate(45deg); }
+.layout3d .card .hpv { right: -6px; background: #a8261c; border-radius: 50%; }
+.layout3d .card.selected { transform: translateY(-30px) rotate(0) scale(1.12); z-index: 3; }
+.layout3d .card.disabled { opacity: .5; filter: grayscale(.4); }
+@media (hover: hover) { .layout3d .card:not(.disabled):hover { transform: translateY(-26px) rotate(0) scale(1.1); z-index: 4; } }
+
+/* Desktop: Karte links, Spalte mit Info, Knöpfen und Karten rechts */
+@media (min-width: 900px) and (orientation: landscape) {
+  .layout3d .board3d { right: 380px; }
+  .layout3d .hud { left: auto; width: 380px; display: flex; flex-direction: column; gap: 8px; padding: 10px 12px;
+    background: linear-gradient(90deg, #0a0c0e, #121518); border-left: 1px solid #2b2f33; overflow: hidden; }
+  .layout3d .status, .layout3d .bar, .layout3d .info, .layout3d .buttons, .layout3d .hand, .layout3d .log { position: static; background: none; padding: 0; }
+  .layout3d .status { font-size: 15px; }
+  .layout3d .info { max-height: none; min-height: 110px; background: rgba(255,255,255,.03); padding: 8px 10px; font-size: 13px; backdrop-filter: none; }
+  .layout3d .hand { height: auto; flex: 1; min-height: 0; overflow-y: auto; display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px 10px;
+    align-content: start; justify-items: center; padding: 12px 6px 6px; }
+  .layout3d .card { width: 104px; height: 148px; margin: 0; transform: none; }
+  .layout3d .card .art { width: 76px; height: 46px; }
+  .layout3d .card strong { font-size: 11px; } .layout3d .card small { font-size: 9px; }
+  .layout3d .card.selected, .layout3d .card:not(.disabled):hover { transform: translateY(-3px) scale(1.03); }
+  .layout3d .log { display: block; max-height: 120px; overflow-y: auto; }
+  .layout3d .banners.top { top: 8px; } .layout3d .banners.bottom { bottom: 8px; }
+  .layout3d .toast { top: 46px; } .layout3d .zoomreset { bottom: 48px; }
+}
+.layout3d .overlay { z-index: 10; }

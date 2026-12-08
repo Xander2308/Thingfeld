@@ -38,7 +38,7 @@ function cardText(id: string): string {
   const c = CARDS[id];
   const kw = c.keywords?.length ? c.keywords.join(', ') : '';
   if (c.type === 'banner') return `⚑ ${c.text ?? ''}`;
-  if (c.type === 'unit') return `${c.atk}/${c.hp}${kw ? ' · ' + kw : ''}<br>${c.abilityText ?? ''}`;
+  if (c.type === 'unit') return c.abilityText ?? kw;
   return c.text ?? '';
 }
 
@@ -103,7 +103,11 @@ export function renderHud(root: HTMLElement, state: MatchState, view: HudView, h
     d.className = `card ${c.rarity}`;
     if ((state.phase === 'karte' || state.phase === 'aktion') && !view.playable.has(i)) d.classList.add('disabled');
     if (view.selectedCard === i) d.classList.add('selected');
-    d.innerHTML = `<span class="cost">${c.cost}</span><strong>${c.name}</strong><small>${cardText(id)}</small>`;
+    const mid = (me.hand.length - 1) / 2;
+    d.style.setProperty('--r', `${(i - mid) * Math.min(7, 40 / Math.max(1, me.hand.length))}deg`);
+    d.style.setProperty('--y', `${Math.abs(i - mid) ** 1.4 * 4}px`);
+    d.style.setProperty('--i', String(i));
+    d.innerHTML = `<span class="cost">${c.cost}</span><span class="art ${c.type}">${c.type === 'unit' ? '' : c.type === 'banner' ? '⚑' : '✦'}</span><strong>${c.name}</strong><small>${cardText(id)}</small>${c.type === 'unit' ? `<span class="atk">${c.atk}</span><span class="hpv">${c.hp}</span>` : ''}`;
     d.onclick = () => h.onCard(i);
     hand.append(d);
   });

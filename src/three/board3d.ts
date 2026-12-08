@@ -45,6 +45,8 @@ export interface Board3D {
   screenOf(placeId: string, height?: number): { x: number; y: number };
   /** Zur Gesamtansicht zurück. */
   resetView(): void;
+  /** Freiräume für Anzeigen über der Karte setzen (px). */
+  setInsets(i: { top: number; right: number; bottom: number; left: number }): void;
   isZoomed(): boolean;
   resize(): void;
   dispose(): void;
@@ -469,14 +471,28 @@ export function createBoard3D(container: HTMLElement, state: MatchState, opts: {
   composer.addPass(new OutputPass());
 
   let camDist = 20;
+  // Freiräume für Anzeigen über der Karte (px) und Neigung je nach Bildschirmform
+  let insets = { top: 0, right: 0, bottom: 0, left: 0 };
+  let basePitch = 50;
   function resize() {
     const w = container.clientWidth || 1;
     const h = container.clientHeight || 1;
     renderer.setSize(w, h);
     camera.aspect = w / h;
+    const aw = Math.max(1, w - insets.left - insets.right);
+    const ah = Math.max(1, h - insets.top - insets.bottom);
+    // hochkant: steiler (füllt die Höhe), quer: flacher (mehr Weite)
+    const a = aw / ah;
+    basePitch = THREE.MathUtils.clamp(THREE.MathUtils.mapLinear(a, 0.5, 1.8, 68, 40), 40, 68);
+    const pr = THREE.MathUtils.degToRad(basePitch);
     const vfov = THREE.MathUtils.degToRad(camera.fov);
-    const hfov = 2 * Math.atan(Math.tan(vfov / 2) * camera.aspect);
-    camDist = Math.max(8.9 / Math.tan(vfov / 2), 7.15 / Math.tan(hfov / 2));
+    const vAvail = Math.atan(Math.tan(vfov / 2) * (ah / h));
+    const hAvail = Math.atan(Math.tan(vfov / 2) * camera.aspect * (aw / w));
+    // Tiefe des Bretts erscheint mit sin(Neigung) verkürzt, dazu die Höhe der Langhäuser
+    const halfDepth = 9.0 * Math.sin(pr) + 1.2 * Math.cos(pr);
+    camDist = Math.max(halfDepth / Math.tan(vAvail), 7.1 / Math.tan(hAvail));
+    // Bildmitte in die Mitte des freien Bereichs schieben
+    camera.setViewOffset(w, h, (insets.right - insets.left) / 2, (insets.bottom - insets.top) / 2, w, h);
     camera.updateProjectionMatrix();
     composer.setSize(w, h);
     bloom.setSize(w, h);
@@ -493,7 +509,7 @@ export function createBoard3D(container: HTMLElement, state: MatchState, opts: {
     tilt.lerp(zoomTarget > 1.01 ? new THREE.Vector2() : target, 0.05);
     zoom += (zoomTarget - zoom) * 0.18;
     pan.lerp(panTarget, 0.18);
-    const pitch = THREE.MathUtils.degToRad(50 + (zoom - 1) * 4);
+    const pitch = THREE.MathUtils.degToRad(basePitch + (zoom - 1) * 4);
     const dist = camDist / zoom;
     camera.position.set(pan.x + tilt.x * 0.8, Math.sin(pitch) * dist, pan.y + Math.cos(pitch) * dist + 0.9 / zoom + tilt.y * 0.4);
     camera.lookAt(pan.x, -0.3 / zoom, pan.y + 0.9 / zoom);
@@ -529,6 +545,11 @@ export function createBoard3D(container: HTMLElement, state: MatchState, opts: {
     update,
     pick,
     screenOf,
+    setInsets(i) {
+      if (i.top === insets.top && i.bottom === insets.bottom && i.left === insets.left && i.right === insets.right) return;
+      insets = i;
+      resize();
+    },
     resetView() {
       zoomTarget = 1;
       panTarget.set(0, 0);
