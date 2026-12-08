@@ -51,10 +51,10 @@ const HELP = `
   <p>Nach 3 Aktionen endet der Zug automatisch, „Zug beenden“ geht jederzeit. Frisch eingesetzte Einheiten handeln erst im nächsten Zug.</p>
   <h2>Kampf</h2>
   <p>Nahkämpfer greifen benachbarte Feinde an, Fernkämpfer bis 2 Felder weit. Im Nahkampf schlägt der Verteidiger gleichzeitig zurück.
-  Auf deinen <b>Ausguck</b> führt vom Hain ein normaler Weg, weiter zum Runenstein ebenfalls; alle anderen Aufstiege sind <b>Serpentinen</b> (gepunktet, kosten 2 Bewegung). Von der Höhe +15 % Schaden, von unten −15 %. Wer tötet, steigt eine Stufe auf (+10/+10); auf <b>Stufe 3</b> wird die Meisterschaft frei (goldener Rand).</p>
+  Auf der Karte <i>Thingtal</i> führt auf deinen <b>Ausguck</b> führt vom Hain ein normaler Weg, weiter zum Runenstein ebenfalls; alle anderen Aufstiege sind <b>Serpentinen</b> (gepunktet, kosten 2 Bewegung). Von der Höhe +15 % Schaden, von unten −15 %. Wer tötet, steigt eine Stufe auf (+10/+10); auf <b>Stufe 3</b> wird die Meisterschaft frei (goldener Rand).</p>
   <p>Ist deine Einheit höchstens <b>2 Felder</b> vom gegnerischen <b>Langhaus</b> entfernt, kann sie es angreifen – das Langhaus nimmt <b>doppelten Schaden</b> und schlägt nicht zurück. Fällt es auf 0, hast du gewonnen.</p>
   <h2>Heldenkraft</h2>
-  <p>Jedes Volk hat eine <b>Heldenkraft</b> (goldene Münze links neben der Hand): einmal pro Zug für 2 Mana, sie kostet <b>keine Aktion</b>. Asen: <b>Walkürenkuss</b> (+10/+10 dauerhaft). Jötunn: <b>Felswurf</b> (20 Schaden an einer feindlichen Einheit). Vanen: <b>Seiðr</b> (Einheit heilt 30 oder Langhaus 10). Zwerge: <b>Schmiedehammer</b> (3 Mana: Einheit erhält einen Schild).</p>
+  <p>Jedes Volk hat eine <b>Heldenkraft</b> (goldene Münze links neben der Hand): einmal pro Zug für 2 Mana (Zwerge: 3), sie kostet <b>keine Aktion</b> – auch nach deiner letzten Aktion kannst du sie noch nutzen, dann „Zug beenden“. Asen: <b>Walkürenkuss</b> (+10/+10 dauerhaft). Jötunn: <b>Felswurf</b> (20 Schaden an einer feindlichen Einheit). Vanen: <b>Seiðr</b> (Einheit heilt 30 oder Langhaus 10). Zwerge: <b>Schmiedehammer</b> (3 Mana: Einheit erhält einen Schild).</p>
   <h2>Runen, Banner, Draft</h2>
   <p>Jede Rune, auf der deine Einheit steht, macht am Ende deines Zugs 10 Schaden am gegnerischen Langhaus. Runen erhöhen außerdem die Chance auf seltene Karten im Draft.</p><p><b>Wer beginnt</b>, entscheidet eine Münze. Wer beginnt, hat im ersten Zug eine Aktion weniger; wer als Zweiter dran ist, ein Mana mehr.</p>
   <p><b>Banner</b> legst du neben dein Langhaus (2 Plätze); sie wirken dauerhaft. Alle 3 Runden darfst du eine Karte draften oder eine Einheit stärken. Höchstens <b>5 Einheiten</b> gleichzeitig.</p>
@@ -64,6 +64,8 @@ export function startMatch(root: HTMLElement, opts: MatchOptions): void {
   /** Münzwurf: wer beginnt (aus dem Seed, damit Partien reproduzierbar bleiben). */
   const firstSide: Side = opts.tutorial ? 'A' : (Math.abs(opts.seed) >> 3) % 2 === 0 ? 'A' : 'B';
   let state: MatchState = createMatch(opts.seed, opts.factions, opts.rules, firstSide, opts.tutorial ? 'referenz-v2' : opts.mapId);
+  // Tutorial: etwas mehr Mana im ersten Zug, damit Karte UND Heldenkraft ausprobiert werden können
+  if (opts.tutorial) state = { ...state, players: { ...state.players, A: { ...state.players.A, mana: state.players.A.mana + 2 } } };
   let introDone = false;
   let selection: Selection = null;
   let inspect: Inspect = null;

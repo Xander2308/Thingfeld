@@ -267,7 +267,7 @@ function roundEndFatigue(state: MatchState): MatchState {
 function endTurn(state: MatchState): MatchState {
   const quiet = state.log.length === 0 || state.log[state.log.length - 1].startsWith('— Zug');
   let s: MatchState = quiet ? { ...state, log: [...state.log, `${state.active} passt`] } : state;
-  s = { ...s, eventPlayed: false, heroUsed: false, events: (s.events ?? []).filter((e) => e.until > s.turn) };
+  s = { ...s, eventPlayed: false, heroUsed: false, cardsPlayed: 0, events: (s.events ?? []).filter((e) => e.until > s.turn) };
   if (s.units.some((u) => u.tempAtk)) s = { ...s, units: s.units.map((u) => (u.tempAtk ? { ...u, tempAtk: 0 } : u)) };
   if (s.rules.endDraw) s = drawCard(s, s.active);
   if (!TUNE.runeAtStart) s = runePressureOwn(s, s.active);
@@ -562,6 +562,7 @@ function playCard(state: MatchState, action: Extract<Action, { type: 'play' }>):
     players: { ...state.players, [side]: { ...p, hand, mana: p.mana - cardCost(state, side, card) } },
     log: [...state.log, `${side} spielt ${card.name}${playSuffix(state, action)}`],
     eventPlayed: state.eventPlayed || !!card.event,
+    cardsPlayed: (state.cardsPlayed ?? 0) + 1,
   };
   if (card.type === 'banner') {
     const own = [...s.banners[side]];
@@ -575,7 +576,10 @@ function playCard(state: MatchState, action: Extract<Action, { type: 'play' }>):
     selfUid = u.uid;
     s = summon(s, u);
   }
-  if (card.onPlay) s = processDeaths(s, applyEffect(s, card.onPlay, { side, place: action.place, targetUid: action.targetUid, selfUid }));
+  const combo = (state.cardsPlayed ?? 0) > 0 && card.comboOnPlay;
+  const eff = combo ? card.comboOnPlay! : card.onPlay;
+  if (combo) s = { ...s, log: [...s.log, `Kombo: ${card.name}`] };
+  if (eff) s = processDeaths(s, applyEffect(s, eff, { side, place: action.place, targetUid: action.targetUid, selfUid }));
   return s;
 }
 

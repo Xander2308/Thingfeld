@@ -44,3 +44,13 @@ describe('Review-Fixes', () => {
     expect(deployPlaces(s, 'A', CARDS.walkuere)).not.toContain('wald_A');
   });
 });
+
+describe('Kombo', () => {
+  test('Speerwurf als zweite Karte im Zug macht 30 statt 20', () => {
+    let s = at([unit('B', 'furt', { uid: 'b', hp: 100, maxHp: 100 })]);
+    s = applyAction(s, { type: 'play', handIndex: 0, targetUid: 'b' });
+    expect(s.units[0].hp).toBe(80);
+    s = applyAction(s, { type: 'play', handIndex: 0, targetUid: 'b' });
+    expect(s.units[0].hp).toBe(50);
+  });
+});

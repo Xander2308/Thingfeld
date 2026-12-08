@@ -143,8 +143,8 @@ export function renderHud(root: HTMLElement, state: MatchState, view: HudView, h
   root.innerHTML = `
     ${sidePanel(opp, 'Gegner')}
     ${sidePanel(view.humanSide, 'Du')}
-    <button class="drawertab left" data-drawer="left"><span>Gegner</span><b>${state.units.filter((u) => u.side === opp).length}</b></button>
-    <button class="drawertab right" data-drawer="right"><span>Du</span><b>${state.units.filter((u) => u.side === view.humanSide).length}</b></button>
+    <button class="drawertab left" data-drawer="left" title="Einheiten des Gegners"><span>Gegner</span><b>⚔ ${state.units.filter((u) => u.side === opp).length}</b></button>
+    <button class="drawertab right" data-drawer="right" title="Deine Einheiten"><span>Du</span><b>⚔ ${state.units.filter((u) => u.side === view.humanSide).length}</b></button>
     <div class="drawerscrim" data-drawer="close"></div>
     <div class="dtools"><span class="mturn">${turnLabel}</span><span class="rnd">Runde ${state.players[state.active].round}${state.players[state.active].round % 3 === 2 ? ' · Draft bald' : ''}</span><button class="help hist" aria-label="Verlauf">☰</button><button class="help" aria-label="Regeln">?</button></div>
     <div class="sidebtn left"></div><div class="sidebtn right">${apBar}</div>
@@ -196,7 +196,8 @@ export function renderHud(root: HTMLElement, state: MatchState, view: HudView, h
       const b = document.createElement('button');
       b.className = `heropower${view.hero.usable ? ' ready' : ''}${view.hero.selected ? ' sel' : ''}${view.hero.used ? ' used' : ''}`;
       b.title = `${hp.name}: ${hp.text}`;
-      b.innerHTML = `<span class="medal"><i>${hp.icon}</i><em>${hp.cost}</em></span><span class="lbl">${hp.name}<small>${view.hero.used ? 'genutzt' : 'Heldenkraft · keine Aktion'}</small></span>`;
+      const why = view.hero.used ? 'schon genutzt' : view.hero.usable || view.hero.selected ? 'Heldenkraft · keine Aktion' : me.mana < hp.cost ? `zu wenig Mana (${hp.cost})` : 'kein Ziel';
+      b.innerHTML = `<span class="medal"><i>${hp.icon}</i><em>${hp.cost}</em></span><span class="lbl">${hp.name}<small>${why}</small></span>`;
       b.disabled = !view.hero.usable && !view.hero.selected;
       b.onclick = h.onHero;
       root.querySelector('.sidebtn.left')!.append(b);

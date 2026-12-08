@@ -1134,3 +1134,18 @@ html, body { height: 100%; overflow: hidden; }
 @media (max-width: 760px) { .seg.maps button small { display: none; } }
 .sidebtn.left button.nudge { animation: nudgeEnd 1.4s ease-in-out infinite; }
 @keyframes nudgeEnd { 50% { transform: translateY(-3px) scale(1.06); box-shadow: 3px 3px 0 var(--ink-k), 0 0 26px rgba(255,140,60,.9); } }
+/* ===== UX-Review Fixes ===== */
+.mgo { position: sticky; bottom: 0; padding: 12px 0 calc(12px + env(safe-area-inset-bottom)); background: linear-gradient(transparent, rgba(5,11,12,.92) 45%); }
+@media (min-width: 900px) and (orientation: landscape) { .tutbox { left: 50%; top: 128px; transform: translateX(-50%); } @keyframes tutPop { from { opacity: 0; transform: translateX(-50%) translateY(-14px) scale(.9); } } }
+.tutbox .tskip { color: #3b2f17; text-decoration: underline; }
+.fcard .ftag, .fcard .fstyle, .seg button small, .fcard .fhero small { font-size: 12px; }
+@media (max-width: 760px) {
+  .layout3d .sidebtn.right { position: absolute; }
+  .layout3d .sidebtn.right .apbar { position: absolute !important; right: 0; bottom: calc(100% + 6px); white-space: nowrap; }
+  .layout3d .help, .layout3d .help.hist { width: 44px; height: 44px; }
+  .layout3d .sidebtn.left button:not(.heropower) { min-height: 44px; }
+  .layout3d .card strong { font-size: 11px !important; letter-spacing: -.2px; }
+  .fcard .fhero { display: grid; } .fcard .fhero b { font-size: 14px; overflow-wrap: anywhere; } .fcard .fhero small { display: block; font-size: 11px; }
+  .fgrid.small .fcard .fhero { display: none; }
+  .seg.maps button small { display: block; font-size: 11px; }
+}

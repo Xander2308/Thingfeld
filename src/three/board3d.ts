@@ -866,6 +866,7 @@ export function createBoard3D(container: HTMLElement, state: MatchState, opts: {
 
   let raf = 0;
   let frames = 0;
+  let introSettled = false;
   const clock = new THREE.Clock();
   const loop = () => {
     frames++;
@@ -894,6 +895,12 @@ export function createBoard3D(container: HTMLElement, state: MatchState, opts: {
         (l.m.material as THREE.MeshBasicMaterial).opacity = l.base * (lk <= 0 ? 0 : glow * (1 + 1.2 * Math.sin(lk * Math.PI)));
       }
       if (ik > 0.62) for (const [, m] of markers) m.visible = true;
+    } else if (ik >= 1.4 && !introSettled && introT0 > -50) {
+      // Langsame Geräte: letzten Intro-Zustand sicher herstellen (Nebel weg, Wege und Ringe sichtbar)
+      introSettled = true;
+      if (scene.fog instanceof THREE.FogExp2) scene.fog.density = 0.012;
+      for (const l of pathLines) (l.m.material as THREE.MeshBasicMaterial).opacity = l.base;
+      for (const [, m] of markers) m.visible = true;
     }
     const sk = t - shakeT0;
     if (sk < 0.6) {
@@ -943,6 +950,7 @@ export function createBoard3D(container: HTMLElement, state: MatchState, opts: {
     },
     intro(onDone) {
       introT0 = clock.getElapsedTime();
+      introSettled = false;
       for (const l of pathLines) (l.m.material as THREE.MeshBasicMaterial).opacity = 0;
       for (const [, m] of markers) m.visible = false;
       if (onDone) setTimeout(onDone, INTRO_DUR * 1000 + 300);

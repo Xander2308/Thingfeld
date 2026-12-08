@@ -118,6 +118,8 @@ export interface CardDef {
   range?: number;
   keywords?: Keyword[];
   onPlay?: Effect;
+  /** Kombo: ersetzt onPlay, wenn in diesem Zug schon eine Karte gespielt wurde (gleiche Zielart). */
+  comboOnPlay?: Effect;
   /** Vermächtnis: Wirkung, wenn die Einheit stirbt. */
   onDeath?: Effect;
   tribe?: Tribe;
@@ -155,6 +157,8 @@ export interface MatchState extends BoardState {
   active: Side;
   /** Heldenkraft in diesem Zug schon genutzt. */
   heroUsed?: boolean;
+  /** In diesem Zug gespielte Karten (für Kombo). */
+  cardsPlayed?: number;
   /** Wer die Partie begonnen hat (Münzwurf); Standard A. */
   first?: Side;
   phase: 'draft' | 'feld' | 'karte' | 'aktion' | 'ende';

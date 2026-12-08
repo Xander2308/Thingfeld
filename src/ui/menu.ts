@@ -22,7 +22,7 @@ const MODES: { id: Mode; label: string; sub: string }[] = [
   { id: 'hot', label: 'Zu zweit', sub: 'an einem Gerät' },
 ];
 
-let last: { fa: Faction; fb: Faction; mode: Mode; map?: string } = { fa: 'asen', fb: 'joetunn', mode: 'ai2', map: 'referenz-v2' };
+let last: { fa: Faction; fb: Faction; mode: Mode; map?: string } = { fa: 'asen', fb: 'joetunn', mode: 'ai1', map: 'referenz-v2' };
 try {
   const saved = JSON.parse(localStorage.getItem('tf.menu') ?? 'null');
   if (saved?.fa && saved?.fb && saved?.mode) last = saved;
