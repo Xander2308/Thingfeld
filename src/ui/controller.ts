@@ -22,8 +22,10 @@ export interface MatchOptions {
   onExit(): void;
 }
 
-const AI_DELAY = 900;
-const AI_DELAY_FAST = 450;
+/** KI-Tempo: Absicht zeigen, ausführen, Animation abwarten. */
+const AI_THINK = 650;
+const AI_INTENT = 900;
+const AI_AFTER = 1100;
 const FX_TIME = 1100;
 const sideName = (s: Side) => (s === 'A' ? 'Blau' : 'Rot');
 const TRIBE_NAME: Record<string, string> = { krieger: 'Krieger', bestie: 'Bestie', riese: 'Riese', gott: 'Gott', untoter: 'Untoter' };
@@ -66,7 +68,7 @@ export function startMatch(root: HTMLElement, opts: MatchOptions): void {
 
   root.innerHTML = `
     <div class="game">
-      <div class="board3d"><div class="banners top"></div><div class="banners bottom"></div><div class="loading">Die Welt entsteht …</div><button class="zoomreset" aria-label="Gesamtansicht" title="Gesamtansicht">⤢</button></div>
+      <div class="board3d"><div class="banners top"></div><div class="banners bottom"></div><div class="loading">Die Welt entsteht …</div><button class="zoomreset" aria-label="Gesamtansicht" title="Gesamtansicht">⤢</button><div class="toast" role="status"></div></div>
       <div class="hud"></div>
       <div class="overlay" hidden></div>
       <div class="seed">Seed ${opts.seed}</div>
@@ -74,6 +76,7 @@ export function startMatch(root: HTMLElement, opts: MatchOptions): void {
   const stage = root.querySelector<HTMLDivElement>('.board3d')!;
   const bannersTop = stage.querySelector<HTMLDivElement>('.banners.top')!;
   const bannersBottom = stage.querySelector<HTMLDivElement>('.banners.bottom')!;
+  const toastEl = stage.querySelector<HTMLDivElement>('.toast')!;
   // Aufbau der 3D-Welt kurz verzögern, damit der Ladehinweis erscheint
   let board: ReturnType<typeof createBoard3D> | null = null;
   requestAnimationFrame(() => setTimeout(() => {
@@ -81,7 +84,7 @@ export function startMatch(root: HTMLElement, opts: MatchOptions): void {
     const q = new URLSearchParams(location.search).get('q');
     board = createBoard3D(stage, state, { quality: q === 'low' || q === 'mid' || q === 'high' ? q : undefined });
     stage.querySelector('.loading')?.remove();
-    if (location.search.includes('debug')) (window as unknown as Record<string, unknown>).__tf = { screenOf: (id: string) => board!.screenOf(id), state: () => state };
+    if (location.search.includes('debug')) (window as unknown as Record<string, unknown>).__tf = { screenOf: (id: string, h?: number) => board!.screenOf(id, h), state: () => state, mutate: (f: (s: MatchState) => MatchState) => { state = f(state); render(); } };
     render();
   }, 30));
   const ro = new ResizeObserver(() => board?.resize());
@@ -95,6 +98,7 @@ export function startMatch(root: HTMLElement, opts: MatchOptions): void {
   const firstIndexOf = (i: number) => state.players[state.active].hand.indexOf(state.players[state.active].hand[i]);
   const unitAt = (placeId: string) => state.units.find((u) => u.place === placeId);
   const unitById = (uid: string) => state.units.find((u) => u.uid === uid);
+  const adjacent = (a: string, b: string) => state.map.edges.some((e) => (e.a === a && e.b === b) || (e.a === b && e.b === a));
   const hqPlace = (side: Side) => state.map.places.find((p) => p.kind === 'hq' && p.side === side)!.id;
 
   function actionsForSelection(): Action[] {
@@ -186,18 +190,53 @@ export function startMatch(root: HTMLElement, opts: MatchOptions): void {
     scheduleAi();
   }
 
+  let aiIntent: Highlight | null = null;
   function scheduleAi() {
     if (!opts.ai || state.winner || state.active !== opts.ai || aiThinking) return;
     aiThinking = true;
     render();
     aiTimer = window.setTimeout(() => {
       if (disposed) return;
-      apply(chooseAction(state, { depth: opts.aiDepth ?? 1 }));
-      aiThinking = false;
-      render();
-      scheduleAi();
-    }, state.phase === 'aktion' ? AI_DELAY_FAST : AI_DELAY);
+      const a = chooseAction(state, { depth: opts.aiDepth ?? 1 });
+      // Absicht sichtbar machen: wer handelt, wohin/auf wen
+      const who = a.type === 'move' || a.type === 'attack' ? a.uid : undefined;
+      const where = placeOfAction(a);
+      const showIntent = !!(who || where) && a.type !== 'draftPick';
+      if (showIntent) {
+        aiIntent = {
+          places: a.type === 'move' || (a.type === 'play' && a.place && !a.targetUid) ? [where!] : [],
+          targets: a.type === 'attack' || (a.type === 'play' && a.targetUid) ? [where!] : [],
+          selected: who,
+          pending: a.type === 'attack' ? where : undefined,
+        };
+        if (a.type === 'play') toast(`${sideName(state.active)} spielt ${CARDS[state.players[state.active].hand[a.handIndex]].name}`);
+        render();
+      }
+      aiTimer = window.setTimeout(() => {
+        if (disposed) return;
+        aiIntent = null;
+        const logBefore = state.log.length;
+        apply(a);
+        const lines = state.log.slice(logBefore).filter((l) => !l.startsWith('— Zug'));
+        if (lines.length) toast(lines.slice(0, 2).map(friendlyLine).join(' · '));
+        render();
+        aiTimer = window.setTimeout(() => {
+          aiThinking = false;
+          render();
+          scheduleAi();
+        }, a.type === 'endTurn' || a.type === 'draw' ? AI_THINK : AI_AFTER);
+      }, showIntent ? AI_INTENT : 200);
+    }, AI_THINK);
   }
+
+  let toastTimer = 0;
+  function toast(text: string) {
+    toastEl.textContent = text;
+    toastEl.classList.add('on');
+    clearTimeout(toastTimer);
+    toastTimer = window.setTimeout(() => toastEl.classList.remove('on'), 2400);
+  }
+  const friendlyLine = (l: string) => l.replace(/^A(?=[ :])/, 'Blau').replace(/^B(?=[ :])/, 'Rot').replace(/ von A /g, ' von Blau ').replace(/ von B /g, ' von Rot ');
 
   function onPlace(placeId: string) {
     const u = unitAt(placeId);
@@ -295,9 +334,17 @@ export function startMatch(root: HTMLElement, opts: MatchOptions): void {
     const c = CARDS[u.cardId];
     const fresh = u.summonedOnTurn >= state.turn ? ' · <i>gerade eingesetzt</i>' : '';
     const frozen = state.turn < u.frozenUntilTurn ? ' · ❄ eingefroren' : '';
+    const notes: string[] = [];
+    if (u.side === state.active && isHumanTurn()) {
+      if (state.acted.includes(u.uid)) notes.push('Hat in diesem Zug schon angegriffen.');
+      const guards = state.units.filter((e) => e.side !== u.side && e.keywords.includes('waechter') && adjacent(u.place, e.place));
+      if (guards.length) notes.push(`Wächter daneben (${guards.map((g) => CARDS[g.cardId].name).join(', ')}): nur er kann angegriffen werden.`);
+      if (state.rules.mode === 'ap' && state.ap <= 0) notes.push('Keine Aktionen mehr in diesem Zug.');
+    }
+    const noteHtml = notes.length ? `<div class="hint">⚠ ${notes.join(' ')}</div>` : '';
     return `<div class="title"><b>${c.name}</b>${tribeTag(u.cardId)} <span class="tag ${u.side}">${sideName(u.side)}</span> Stufe ${u.level}${fresh}${frozen}</div>
       <div>⚔ ${effectiveAtk(state, u)} · ♥ ${u.hp}/${u.maxHp} · Bewegung ${effectiveMove(state, u)} · Reichweite ${u.range}</div>
-      ${abilityLines(u.cardId, u.level)}`;
+      ${abilityLines(u.cardId, u.level)}${noteHtml}`;
   }
 
   function cardInfo(id: string): string {
@@ -376,7 +423,7 @@ export function startMatch(root: HTMLElement, opts: MatchOptions): void {
     const slotActs = selection?.kind === 'card' ? actionsForSelection().filter((a): a is Extract<Action, { type: 'play' }> => a.type === 'play' && a.slot !== undefined) : [];
     const slotChoices = slotActs.map((a) => ({ slot: a.slot!, label: `Ersetzt ${CARDS[state.banners[state.active][a.slot!]].name}` }));
 
-    const hl = highlight();
+    const hl = aiIntent ?? highlight();
     board?.update(state, { selected: hl.selected, highlight: hl.places, targets: hl.targets, pending: hl.pending, fx });
     const chips = (side: Side) =>
       [0, 1]

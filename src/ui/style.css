@@ -95,3 +95,7 @@ svg.map { width: 100%; height: auto; display: block; user-select: none; }
 .card.selected { border-color: #ffd27a; box-shadow: 0 0 0 2px #ffd27a, 0 0 14px rgba(255,210,122,.4); }
 .hq.a { color: #9fd0ff; } .hq.b { color: #ffab8f; }
 .zoomreset { position: absolute; right: 8px; bottom: 40px; z-index: 3; width: 40px; min-height: 40px; padding: 0; font-size: 20px; border-radius: 50%; background: rgba(10,10,12,.78); border-color: #c9a85c; color: #e8dfcc; }
+.toast { position: absolute; left: 50%; top: 42px; transform: translate(-50%, -8px); max-width: 88%; z-index: 4; pointer-events: none;
+  background: rgba(8,9,10,.86); border: 1px solid #c9a85c; color: #f0e6d0; font-family: Cinzel, serif; font-size: 13px;
+  padding: 6px 12px; border-radius: 4px; opacity: 0; transition: opacity .25s, transform .25s; text-align: center; }
+.toast.on { opacity: 1; transform: translate(-50%, 0); }

@@ -42,7 +42,7 @@ export interface Board3D {
   /** Ort unter einem Bildschirmpunkt (für Klicks). */
   pick(clientX: number, clientY: number): string | null;
   /** Bildschirmposition eines Orts (für Tests und spätere Tutorials). */
-  screenOf(placeId: string): { x: number; y: number };
+  screenOf(placeId: string, height?: number): { x: number; y: number };
   /** Zur Gesamtansicht zurück. */
   resetView(): void;
   isZoomed(): boolean;
@@ -246,6 +246,7 @@ export function createBoard3D(container: HTMLElement, state: MatchState, opts: {
         pc.t0 = now;
       }
       pc.ring.visible = opts.selected === u.uid;
+      pc.token.userData.place = u.place;
     }
     // Effekte nur einmal je neuem Ereignis
     if (opts.fx && opts.fx !== lastFx) {
@@ -507,12 +508,17 @@ export function createBoard3D(container: HTMLElement, state: MatchState, opts: {
   function pick(cx: number, cy: number): string | null {
     const r = renderer.domElement.getBoundingClientRect();
     ray.setFromCamera(new THREE.Vector2(((cx - r.left) / r.width) * 2 - 1, -((cy - r.top) / r.height) * 2 + 1), camera);
+    // 1. Medaillons (liegen immer obenauf) – das vorderste zuerst
+    const tokens = [...pieces.values()].filter((pc) => pc.dying < 0).map((pc) => pc.token);
+    const hits = ray.intersectObjects(tokens, false).sort((a, b) => b.object.renderOrder - a.object.renderOrder);
+    if (hits.length) return hits[0].object.userData.place as string;
+    // 2. Orte und Langhäuser
     const hit = ray.intersectObjects(pickables, false)[0];
     return (hit?.object.userData.place as string) ?? null;
   }
 
-  function screenOf(id: string) {
-    const v = P(id).add(new THREE.Vector3(0, 0.1, 0)).project(camera);
+  function screenOf(id: string, height = 0.1) {
+    const v = P(id).add(new THREE.Vector3(0, height, 0)).project(camera);
     const r = renderer.domElement.getBoundingClientRect();
     return { x: r.left + ((v.x + 1) / 2) * r.width, y: r.top + ((1 - v.y) / 2) * r.height };
   }
@@ -615,8 +621,9 @@ function buildPlaces(scene: THREE.Scene, state: MatchState, P: (id: string) => T
   const markers = new Map<string, THREE.Mesh>();
   for (const p of state.map.places) {
     const pos = P(p.id);
-    const hit = new THREE.Mesh(new THREE.CylinderGeometry(p.kind === 'hq' ? 1.3 : 0.65, 0.65, 0.6, 12), new THREE.MeshBasicMaterial({ visible: false }));
-    hit.position.copy(pos).add(new THREE.Vector3(0, 0.2, 0));
+    const hq = p.kind === 'hq';
+    const hit = new THREE.Mesh(hq ? new THREE.BoxGeometry(3.2, 2.2, 1.8) : new THREE.CylinderGeometry(0.7, 0.7, 0.6, 12), new THREE.MeshBasicMaterial({ visible: false }));
+    hit.position.copy(pos).add(new THREE.Vector3(0, hq ? 1.0 : 0.2, 0));
     hit.userData.place = p.id;
     scene.add(hit);
     pickables.push(hit);
