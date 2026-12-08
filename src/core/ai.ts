@@ -5,6 +5,7 @@ import { runesHeld } from './draft';
 import { distance, mirrorId } from './map';
 import { attackTargets, previewAttack } from './combat';
 import { SCALE } from './scale';
+import { TUNE } from './tuning';
 import type { MatchState, Side } from './types';
 
 const other = (s: Side): Side => (s === 'A' ? 'B' : 'A');
@@ -25,7 +26,7 @@ export function evaluate(state: MatchState, side: Side): number {
   const foe = state.players[other(side)];
   let score = (3 * (me.hqHp - foe.hqHp)) / SCALE;
   for (const u of state.units) score += (u.side === side ? 1 : -1) * ((effectiveAtk(state, u) + u.hp) / SCALE + (u.level - 1) * 2);
-  score += 4 * (runesHeld(state, side) - runesHeld(state, other(side)));
+  score += TUNE.runeWeight * (runesHeld(state, side) - runesHeld(state, other(side)));
   // Handkarten: Grundwert + Seltenheit, damit Ziehen nicht von der (verdeckten) obersten Karte abhängt.
   score += me.hand.reduce((n, id) => n + HAND_VALUE + RARITY_VALUE[CARDS[id]?.rarity ?? 'gewoehnlich'], 0);
   score += 3 * ((state.banners?.[side]?.length ?? 0) - (state.banners?.[other(side)]?.length ?? 0));
@@ -40,7 +41,7 @@ export function evaluate(state: MatchState, side: Side): number {
     score += RUNE_PULL * Math.max(0, 3 - toRune);
   }
   for (const u of state.units) {
-    if (u.side === side) score += AGGRESSION * (10 - distance(state.map, u.place, enemyHq.id));
+    if (u.side === side) score += TUNE.aggression * (10 - distance(state.map, u.place, enemyHq.id));
   }
   return score;
 }
@@ -60,7 +61,7 @@ export function chooseAction(state: MatchState, opts: { depth?: 1 | 2 } = {}): A
   for (const a of actions) {
     const next = simulate(state, a);
     let score = evaluate(next, side);
-    if (depth === 2) score = a.type === 'endTurn' || next.winner ? evaluate(next, side) - THREAT_WEIGHT * threat(next, side) : rolloutTurn(next, side);
+    if (depth === 2) score = a.type === 'endTurn' || next.winner ? evaluate(next, side) - TUNE.threatWeight * threat(next, side) : rolloutTurn(next, side);
     // Gleichstand seitenneutral auflösen (sonst gewinnt die Reihenfolge der Kartenorte)
     const tie = Math.abs(score - bestScore) < 1e-9;
     if (score > bestScore + 1e-9 || tie) {
@@ -100,6 +101,7 @@ export function canonicalKey(state: MatchState, a: Action): string {
     case 'attack': return `attack|${at(a.uid)}|${a.target.kind === 'unit' ? at(a.target.uid) : 'hq'}`;
     case 'play': return `play|${a.handIndex}|${rel(a.place)}|${at(a.targetUid)}|${a.slot ?? ''}`;
     case 'draftPick': return `draft|${a.choice}|${at(a.targetUid)}`;
+    case 'hero': return `hero|${at(a.targetUid)}|${rel(a.place)}`;
     default: return a.type;
   }
 }
@@ -113,7 +115,7 @@ function rolloutTurn(state: MatchState, side: Side): number {
     if (a.type === 'endTurn') break;
     s = simulate(s, a);
   }
-  return evaluate(s, side) - THREAT_WEIGHT * threat(s, side);
+  return evaluate(s, side) - TUNE.threatWeight * threat(s, side);
 }
 
 export const THREAT_WEIGHT = 0.6;

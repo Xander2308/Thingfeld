@@ -119,9 +119,9 @@ describe('Zauber', () => {
 describe('Sieg', () => {
   test('HQ-Angriff senkt Leben, bei 0 ist Schluss', () => {
     let s = withUnits(base(), [unit('A', 'e2_B', { uid: 'a', atk: 30 })]);
-    s = withPlayer(s, 'B', { hqHp: 50 });
+    s = withPlayer(s, 'B', { hqHp: 70 });
     s = applyAction(s, { type: 'attack', uid: 'a', target: { kind: 'hq', side: 'B' } });
-    expect(s.players.B.hqHp).toBe(20);
+    expect(s.players.B.hqHp).toBe(10); // Langhaus nimmt doppelten Schaden
     expect(s.winner).toBeNull();
     s = applyAction(s, { type: 'skipKarte' });
     s = applyAction(applyAction(s, { type: 'skipFeld' }), { type: 'skipKarte' });

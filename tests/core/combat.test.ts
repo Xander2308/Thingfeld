@@ -27,10 +27,12 @@ describe('Angriffsziele', () => {
     expect(uids(attackTargets(boardWith([a, t]), 'a'))).toEqual([]);
   });
 
-  test('HQ nur von einem damit verbundenen Ort', () => {
+  test('Langhaus angreifbar aus bis zu 2 Feldern', () => {
     const atEntry = unit('A', 'e2_B', { uid: 'x' });
-    const notThere = unit('A', 'bach_B', { uid: 'y' });
+    const twoAway = unit('A', 'bach_B', { uid: 'z' });
+    const notThere = unit('A', 'furt', { uid: 'y' });
     expect(uids(attackTargets(boardWith([atEntry]), 'x'))).toContain('hq_B');
+    expect(uids(attackTargets(boardWith([twoAway]), 'z'))).toContain('hq_B');
     expect(uids(attackTargets(boardWith([notThere]), 'y'))).not.toContain('hq_B');
   });
 });
@@ -113,10 +115,10 @@ describe('Kampfauflösung', () => {
     expect(r.board.units).toHaveLength(0);
   });
 
-  test('HQ-Angriff: Schaden = Angriff, kein Rückschlag', () => {
+  test('HQ-Angriff: doppelter Angriff als Schaden, kein Rückschlag', () => {
     const a = unit('A', 'e2_B', { uid: 'a', atk: 30 });
     const r = resolveAttack(boardWith([a]), 'a', { kind: 'hq', side: 'B' });
-    expect(r.hqDamage).toBe(30);
+    expect(r.hqDamage).toBe(60);
     expect(r.board.units.find((u) => u.uid === 'a')!.hp).toBe(20);
   });
 });
@@ -142,7 +144,7 @@ describe('Angriffsvorschau', () => {
     const { previewAttack } = await import('../../src/core/combat');
     const a = unit('A', 'e2_B', { uid: 'a', atk: 40 });
     expect(previewAttack(boardWith([a]), 'a', { kind: 'hq', side: 'B' })).toEqual({
-      toDefender: 40, toAttacker: 0, defenderDies: false, attackerDies: false,
+      toDefender: 80, toAttacker: 0, defenderDies: false, attackerDies: false,
     });
   });
 });

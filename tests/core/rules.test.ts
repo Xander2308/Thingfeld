@@ -6,15 +6,17 @@ import { unit } from './helpers';
 
 const make = (rules: Rules, units: Unit[] = [], hand: string[] = []): MatchState => {
   const s = createMatch(4, { A: 'asen', B: 'joetunn' }, rules);
-  return { ...s, units, players: { ...s.players, A: { ...s.players.A, hand: hand.length ? hand : s.players.A.hand, mana: 6, maxMana: 6 } } };
+  return { ...s, ap: rules.ap ?? s.ap, units, players: { ...s.players, A: { ...s.players.A, hand: hand.length ? hand : s.players.A.hand, mana: 6, maxMana: 6 } } };
 };
 const AP3: Rules = { mode: 'ap', ap: 3, endDraw: true };
 
 describe('Aktionspunkte (AP)', () => {
-  test('Start in Phase aktion mit 3 AP', () => {
-    const s = make(AP3);
+  test('Start in Phase aktion; wer beginnt, hat im ersten Zug 1 AP weniger', () => {
+    const s = createMatch(4, { A: 'asen', B: 'joetunn' }, AP3);
     expect(s.phase).toBe('aktion');
-    expect(s.ap).toBe(3);
+    expect(s.ap).toBe(2);
+    const t = applyAction(s, { type: 'endTurn' });
+    expect(t.ap).toBe(3);
   });
 
   test('jede Einheit handelt einmal pro Zug, jede Aktion kostet 1 AP', () => {

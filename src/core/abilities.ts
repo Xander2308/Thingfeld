@@ -1,6 +1,7 @@
 import { CARDS } from './cards';
 import { distance, neighbors } from './map';
 import { SCALE } from './scale';
+import { TUNE } from './tuning';
 import type { AbilityId, BoardState, CardDef, Level, Side, Tribe, Unit } from './types';
 
 
@@ -63,7 +64,7 @@ export function canMove(board: BoardState, u: Unit): boolean {
 }
 
 export function canSiege(board: BoardState, u: Unit, hqPlace: string): boolean {
-  return (hasAbility(u, 'belagerung') || hasBanner(board, u.side, 'belagerungsturm')) && distance(board.map, u.place, hqPlace) <= 2;
+  return (hasAbility(u, 'belagerung') || hasAbility(u, 'flammenschwert') || hasBanner(board, u.side, 'belagerungsturm')) && distance(board.map, u.place, hqPlace) <= TUNE.hqReach + 1;
 }
 
 export function cardCost(board: BoardState, side: Side, card: CardDef): number {

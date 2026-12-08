@@ -1,3 +1,4 @@
+import { TUNE } from './tuning';
 import { STARTDECK } from './cards';
 import { REFERENZ_V2 } from './maps/referenz-v2';
 import { shuffle } from './rng';
@@ -35,7 +36,8 @@ export function createMatch(seed: number, factions: Record<Side, Faction>, rules
     nextUid: 1,
     bonus: null,
     rules,
-    ap: rules.ap,
+    // Startvorteil dämpfen: wer beginnt, hat im allerersten Zug eine Aktion weniger
+    ap: TUNE.firstApMalus ? Math.max(1, rules.ap - 1) : rules.ap,
     acted: [],
     moved: [],
   };

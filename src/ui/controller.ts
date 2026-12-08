@@ -1,3 +1,4 @@
+import { HERO_POWERS } from '../core/heroes';
 import { applyAction, legalActions, type Action } from '../core/actions';
 import { chooseAction } from '../core/ai';
 import { cardCost, effectiveAtk, effectiveMove } from '../core/abilities';
@@ -11,7 +12,7 @@ import { HQ_HP } from '../core/match';
 import type { Fx, Highlight } from './render-map';
 import { createBoard3D } from '../three/board3d';
 
-type Selection = { kind: 'unit'; uid: string } | { kind: 'card'; handIndex: number } | null;
+type Selection = { kind: 'unit'; uid: string } | { kind: 'card'; handIndex: number } | { kind: 'hero' } | null;
 type Inspect = { kind: 'unit'; uid: string } | { kind: 'card'; id: string; owner?: Side } | null;
 
 export interface MatchOptions {
@@ -46,9 +47,11 @@ const HELP = `
   <h2>Kampf</h2>
   <p>Nahkämpfer greifen benachbarte Feinde an, Fernkämpfer bis 2 Felder weit. Im Nahkampf schlägt der Verteidiger gleichzeitig zurück.
   Auf deinen <b>Ausguck</b> führt vom Hain ein normaler Weg, weiter zum Runenstein ebenfalls; alle anderen Aufstiege sind <b>Serpentinen</b> (gepunktet, kosten 2 Bewegung). Von der Höhe +15 % Schaden, von unten −15 %. Wer tötet, steigt eine Stufe auf (+10/+10); auf <b>Stufe 3</b> wird die Meisterschaft frei (goldener Rand).</p>
-  <p>Steht deine Einheit auf einem Einstieg des Gegners, kann sie sein <b>Langhaus</b> angreifen. Fällt es auf 0, hast du gewonnen.</p>
+  <p>Ist deine Einheit höchstens <b>2 Felder</b> vom gegnerischen <b>Langhaus</b> entfernt, kann sie es angreifen – das Langhaus nimmt <b>doppelten Schaden</b> und schlägt nicht zurück. Fällt es auf 0, hast du gewonnen.</p>
+  <h2>Heldenkraft</h2>
+  <p>Jedes Volk hat eine <b>Heldenkraft</b> (goldene Münze links neben der Hand): einmal pro Zug für 2 Mana, sie kostet <b>keine Aktion</b>. Asen: <b>Walkürenkuss</b> (+10 Angriff dauerhaft). Jötunn: <b>Felswurf</b> (20 Schaden an einer feindlichen Einheit).</p>
   <h2>Runen, Banner, Draft</h2>
-  <p>Jede Rune, auf der deine Einheit steht, macht am Ende deines Zugs 10 Schaden am gegnerischen Langhaus. Runen erhöhen außerdem die Chance auf seltene Karten im Draft.</p><p><b>Wer beginnt</b>, entscheidet eine Münze. Wer als Zweiter dran ist, hat im ersten Zug ein Mana mehr.</p>
+  <p>Jede Rune, auf der deine Einheit steht, macht am Ende deines Zugs 10 Schaden am gegnerischen Langhaus. Runen erhöhen außerdem die Chance auf seltene Karten im Draft.</p><p><b>Wer beginnt</b>, entscheidet eine Münze. Wer beginnt, hat im ersten Zug eine Aktion weniger; wer als Zweiter dran ist, ein Mana mehr.</p>
   <p><b>Banner</b> legst du neben dein Langhaus (2 Plätze); sie wirken dauerhaft. Alle 3 Runden darfst du eine Karte draften oder eine Einheit stärken. Höchstens <b>5 Einheiten</b> gleichzeitig.</p>
   <button class="primary close">Verstanden</button>`;
 
@@ -179,6 +182,7 @@ export function startMatch(root: HTMLElement, opts: MatchOptions): void {
   function actionsForSelection(): Action[] {
     if (!selection) return [];
     const sel = selection;
+    if (sel.kind === 'hero') return legal().filter((a) => a.type === 'hero');
     return legal().filter((a) =>
       sel.kind === 'unit'
         ? (a.type === 'move' || a.type === 'attack') && a.uid === sel.uid
@@ -192,7 +196,7 @@ export function startMatch(root: HTMLElement, opts: MatchOptions): void {
       const t = a.target;
       return t.kind === 'hq' ? hqPlace(t.side) : s.units.find((u) => u.uid === t.uid)?.place;
     }
-    if (a.type === 'play') return a.place ?? (a.targetUid ? s.units.find((u) => u.uid === a.targetUid)?.place : undefined);
+    if (a.type === 'play' || a.type === 'hero') return a.place ?? (a.targetUid ? s.units.find((u) => u.uid === a.targetUid)?.place : undefined);
     return undefined;
   }
 
@@ -268,6 +272,7 @@ export function startMatch(root: HTMLElement, opts: MatchOptions): void {
       announce(id || 'Karte gespielt', [who === 'Du' ? 'ausgespielt' : 'vom Gegner', how].filter(Boolean).join(' · '), actor);
     } else if (a.type === 'attack') announce('Angriff!', sub, actor);
     else if (a.type === 'move') announce('Vorrücken', sub, actor);
+    else if (a.type === 'hero') announce(HERO_POWERS[state.players[actor].faction].name, rest.slice(0, 1).join('') || (who === 'Du' ? 'Heldenkraft' : 'Heldenkraft des Gegners'), actor);
     else if (a.type === 'draw') announce('Karte gezogen', who === 'Du' ? '' : 'vom Gegner', actor);
     else if (a.type === 'endTurn') announce(actor === humanSide() ? 'Gegner ist am Zug' : 'Du bist am Zug', '', actor === 'A' ? 'B' : 'A');
     if (state.winner) announce(state.winner === 'draw' ? 'Unentschieden' : state.winner === humanSide() ? 'Sieg!' : 'Niederlage', '', state.winner === 'draw' ? undefined : state.winner);
@@ -311,7 +316,7 @@ export function startMatch(root: HTMLElement, opts: MatchOptions): void {
       if (showIntent) {
         aiIntent = {
           places: a.type === 'move' || (a.type === 'play' && a.place && !a.targetUid) ? [where!] : [],
-          targets: a.type === 'attack' || (a.type === 'play' && a.targetUid) ? [where!] : [],
+          targets: a.type === 'attack' || a.type === 'hero' || (a.type === 'play' && a.targetUid) ? [where!] : [],
           selected: who,
           pending: a.type === 'attack' ? where : undefined,
         };
@@ -807,6 +812,7 @@ export function startMatch(root: HTMLElement, opts: MatchOptions): void {
         canSkipKarte: acts.some((a) => a.type === 'skipKarte'),
         canDraw: acts.some((a) => a.type === 'draw'),
         canEndTurn: acts.some((a) => a.type === 'endTurn'),
+        hero: { usable: acts.some((a) => a.type === 'hero'), selected: selection?.kind === 'hero', used: !!state.heroUsed && isHumanTurn() },
         infoHtml: info(),
         attackPending: pending?.type === 'attack',
         slotChoices,
@@ -832,6 +838,11 @@ export function startMatch(root: HTMLElement, opts: MatchOptions): void {
         onSkipKarte: () => act({ type: 'skipKarte' }),
         onDraw: () => act({ type: 'draw' }),
         onEndTurn: () => act({ type: 'endTurn' }),
+        onHero: () => {
+          if (selection?.kind === 'hero') selection = null;
+          else if (acts.some((a) => a.type === 'hero')) { selection = { kind: 'hero' }; cryPlace = null; pending = null; }
+          render();
+        },
         onPlayUntargeted: () => untargeted && act(untargeted),
         onNewGame: () => { disposed = true; clearTimeout(aiTimer); clearTimeout(fxTimer); ro.disconnect(); board?.dispose(); opts.onExit(); },
         onConfirmAttack: () => pending && act(pending),
@@ -843,10 +854,11 @@ export function startMatch(root: HTMLElement, opts: MatchOptions): void {
     overlay.hidden = !handover && !help && !history && !draftOpen();
     overlay.classList.toggle('draftmode', draftOpen());
     // Verstärkungs-Modus: goldener Mauszeiger und klare Ansage
-    const buffing = (draftUpgrade && state.phase === 'draft') || (!!cryPlace && selection?.kind === 'card');
+    const buffing = (draftUpgrade && state.phase === 'draft') || (!!cryPlace && selection?.kind === 'card') || selection?.kind === 'hero';
     root.querySelector('.game')!.classList.toggle('buffmode', buffing);
     buffBanner.hidden = !buffing;
-    if (buffing) buffBanner.innerHTML = draftUpgrade ? '<b>✦ Verstärkung</b><span>Wähle eine deiner Einheiten: +10/+10 dauerhaft</span><button data-cancel-upgrade>Abbrechen</button>' : `<b>✦ Kampfschrei</b><span>${CARDS[state.players[state.active].hand[selection!.kind === 'card' ? selection!.handIndex : 0]]?.abilityText ?? 'Wähle das Ziel'}</span>`;
+    if (buffing && selection?.kind === 'hero') { const hp = HERO_POWERS[state.players[humanSide()].faction]; buffBanner.innerHTML = `<b>${hp.icon} ${hp.name}</b><span>${hp.text} Wähle das Ziel.</span>`; }
+    else if (buffing) buffBanner.innerHTML = draftUpgrade ? '<b>✦ Verstärkung</b><span>Wähle eine deiner Einheiten: +10/+10 dauerhaft</span><button data-cancel-upgrade>Abbrechen</button>' : `<b>✦ Kampfschrei</b><span>${CARDS[state.players[state.active].hand[selection!.kind === 'card' ? selection!.handIndex : 0]]?.abilityText ?? 'Wähle das Ziel'}</span>`;
     const setOverlay = (html: string) => { if (overlay.dataset.html !== html) { overlay.innerHTML = html; overlay.dataset.html = html; } };
     if (draftOpen()) setOverlay(draftHtml());
     else if (history) {

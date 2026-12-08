@@ -17,6 +17,11 @@ for (const kv of (process.env.BUFF ?? '').split(',').filter(Boolean)) {
   (CARDS[id] as unknown as Record<string, number>)[f] = Number(v);
 }
 
+import { TUNE } from '../src/core/tuning';
+for (const kv of (process.env.TUNE ?? '').split(',').filter(Boolean)) { const [k, v] = kv.split('='); (TUNE as Record<string, unknown>)[k] = v === 'true' ? true : v === 'false' ? false : Number(v); }
+import { HERO_POWERS } from '../src/core/heroes';
+// HERO="joetunn.cost=3,asen.effect.hp=10"
+for (const kv of (process.env.HERO ?? '').split(',').filter(Boolean)) { const [k, v] = kv.split('='); const path = k.split('.'); let o: any = HERO_POWERS; for (const q of path.slice(0, -1)) o = o[q]; o[path[path.length - 1]] = isNaN(Number(v)) ? v : Number(v); }
 const RULES: Rules = { mode: 'ap', ap: 3, endDraw: false, multiMove: true };
 const N = Number(process.argv[2] ?? 60);
 const pairs: [Faction, Faction][] = (process.env.MIRROR ? [['asen', 'joetunn'], ['joetunn', 'asen'], ['asen', 'asen'], ['joetunn', 'joetunn']] : [['asen', 'joetunn'], ['joetunn', 'asen']]) as [Faction, Faction][];
@@ -25,9 +30,10 @@ for (const [fa, fb] of pairs) {
   let rounds = 0;
   let early = 0;
   for (let i = 0; i < N; i++) {
-    let s = createMatch(1000 + i, { A: fa, B: fb }, RULES);
+    const first = process.env.FIRST === 'rand' ? (((1000 + i) >> 3) % 2 === 0 ? 'A' : 'B') : (process.env.FIRST as 'A' | 'B' | undefined) ?? 'A';
+    let s = createMatch(1000 + i, { A: fa, B: fb }, RULES, first);
     let g = 0;
-    while (!s.winner && g++ < 3000) s = applyTrusted(s, chooseAction(s));
+    while (!s.winner && g++ < 3000) s = applyTrusted(s, chooseAction(s, { depth: (s.active === 'A' ? Number(process.env.DA ?? 1) : Number(process.env.DB ?? 1)) as 1 | 2 }));
     res[String(s.winner ?? 'draw')]++;
     rounds += s.turn;
     if (s.turn < 22) early++;

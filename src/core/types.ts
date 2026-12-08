@@ -93,7 +93,11 @@ export type Effect =
   | { kind: 'globalEvent'; id: GlobalEventId }
   | { kind: 'healAll'; amount: number; hq: number }
   | { kind: 'damageAll'; amount: number }
-  | { kind: 'hqDamageBoth'; amount: number };
+  | { kind: 'hqDamageBoth'; amount: number }
+  /** Heilt eine eigene Einheit oder (ohne Ziel) das eigene Langhaus. */
+  | { kind: 'healOrHq'; amount: number; hq: number }
+  /** Eigene Einheit erhält (wieder) einen Schild. */
+  | { kind: 'grantShield' };
 
 export interface CardDef {
   id: string;
@@ -143,6 +147,8 @@ export interface DraftOffer {
 export interface MatchState extends BoardState {
   seed: number;
   active: Side;
+  /** Heldenkraft in diesem Zug schon genutzt. */
+  heroUsed?: boolean;
   /** Wer die Partie begonnen hat (Münzwurf); Standard A. */
   first?: Side;
   phase: 'draft' | 'feld' | 'karte' | 'aktion' | 'ende';

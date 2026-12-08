@@ -994,3 +994,40 @@ html, body { height: 100%; overflow: hidden; }
   @keyframes zoomFade { to { opacity: .35; } }
   .layout3d .zoomreset { top: auto; bottom: calc(var(--hand-h) + 112px + env(safe-area-inset-bottom)); left: 10px; right: auto; }
 }
+
+/* ===== Heldenkraft (v8) ===== */
+.sidebtn.left button.heropower { order: -1; flex-direction: column; gap: 3px; padding: 0 !important; background: none !important; border: 0 !important; box-shadow: none !important;
+  animation: none; color: var(--bone); text-shadow: 2px 2px 0 var(--ink-k); }
+.heropower .medal { position: relative; display: grid; place-items: center; width: 72px; height: 72px; border-radius: 50%; border: 4px solid var(--ink-k);
+  background: radial-gradient(circle at 35% 30%, #fff3c4, var(--gold2) 35%, #8a5a12 85%); box-shadow: 4px 4px 0 var(--ink-k), inset 0 0 0 4px rgba(255,255,255,.25);
+  transition: transform .3s cubic-bezier(.34,1.56,.64,1), filter .2s, box-shadow .2s; }
+.heropower .medal i { font-style: normal; font-family: var(--f-num); font-size: 36px; color: #3b2306; text-shadow: 1px 1px 0 rgba(255,255,255,.5); }
+.heropower .medal em { position: absolute; right: -6px; top: -6px; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; border: 3px solid var(--ink-k);
+  background: radial-gradient(circle at 35% 30%, #9fe3ff, #2b7fd6 60%, #13407a); font: 800 15px/1 var(--f-num); font-style: normal; color: #fff; text-shadow: 1px 1px 0 var(--ink-k); }
+.heropower .lbl { font-family: var(--f-title); font-size: 15px; line-height: 1; text-align: center; }
+.heropower .lbl small { display: block; font-family: var(--f-body, inherit); font-size: 11px; color: var(--bone-d); text-shadow: none; margin-top: 2px; }
+.heropower.ready .medal { animation: heroPulse 2.2s ease-in-out infinite; }
+.heropower.ready:hover .medal { transform: scale(1.1) rotate(-8deg); }
+.heropower.sel .medal { transform: scale(1.12); box-shadow: 4px 4px 0 var(--ink-k), 0 0 0 4px var(--gold2), 0 0 34px rgba(255,214,102,.9); animation: none; }
+.heropower:disabled { cursor: default; }
+.heropower:disabled .medal, .heropower.used .medal { filter: grayscale(.85) brightness(.6); animation: none; }
+.heropower.used .medal { transform: rotateY(180deg); }
+.heropower.used .medal i, .heropower.used .medal em { opacity: 0; }
+@keyframes heroPulse { 0%,100% { box-shadow: 4px 4px 0 var(--ink-k), 0 0 0 0 rgba(255,214,102,.0); } 50% { box-shadow: 4px 4px 0 var(--ink-k), 0 0 0 6px rgba(255,214,102,.35), 0 0 26px rgba(255,214,102,.6); } }
+.side .herochip { display: flex; align-items: center; gap: 8px; padding: 5px 8px; }
+.side .herochip .hpic { flex: none; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; border: 2px solid var(--ink-k);
+  background: radial-gradient(circle at 35% 30%, #fff3c4, var(--gold2) 40%, #8a5a12); font-family: var(--f-num); font-size: 16px; color: #3b2306; }
+.side .herochip .hptx { display: flex; flex-direction: column; line-height: 1.15; } .side .herochip b { font-family: var(--f-title); font-weight: 400; font-size: 15px; }
+.side .herochip small { font-size: 11px; color: var(--bone-d); } .side .herochip.used .hpic { filter: grayscale(.9) brightness(.6); }
+@media (max-width: 760px), (max-height: 520px) {
+  .heropower .medal { width: 50px; height: 50px; border-width: 3px; } .heropower .medal i { font-size: 24px; }
+  .heropower .medal em { width: 22px; height: 22px; font-size: 12px; right: -5px; top: -5px; }
+  .heropower .lbl { display: none; }
+}
+.layout3d .side .plate.herochip { display: flex; flex-direction: row; align-items: center; justify-content: flex-start; text-align: left; gap: 10px; padding: 6px 10px; min-height: 0; }
+.layout3d .side .plate.herochip .hptx { align-items: flex-start; }
+@media (max-width: 760px) {
+  .buffbanner { flex-direction: column; align-items: flex-start; gap: 2px; width: calc(100vw - 28px); max-width: 420px; padding: 8px 12px; }
+  .buffbanner span { line-height: 1.25; }
+  .layout3d .sidebtn.left { gap: 6px; }
+}

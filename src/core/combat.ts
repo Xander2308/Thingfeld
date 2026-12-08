@@ -1,6 +1,7 @@
 import { adjacentUnits, canSiege, effectiveAtk, effectiveRange, hasAbility, hasBanner, hasMastery, levelOf, reducedDamage, eventActive } from './abilities';
 import { distance, neighbors } from './map';
 import { SCALE } from './scale';
+import { TUNE } from './tuning';
 import type { BoardState, Level, Side, Unit } from './types';
 
 export type AttackTarget = { kind: 'unit'; uid: string } | { kind: 'hq'; side: Side };
@@ -43,7 +44,7 @@ export function attackTargets(board: BoardState, uid: string): AttackTarget[] {
   }
   const enemySide: Side = u.side === 'A' ? 'B' : 'A';
   const hq = hqOf(board, enemySide);
-  if (neighbors(board.map, u.place).some((n) => n.id === hq.id) || canSiege(board, u, hq.id)) {
+  if (neighbors(board.map, u.place).some((n) => n.id === hq.id) || (TUNE.hqReach > 1 && distance(board.map, u.place, hq.id) <= TUNE.hqReach) || canSiege(board, u, hq.id)) {
     out.push({ kind: 'hq', side: enemySide });
   }
   return out;
@@ -52,7 +53,7 @@ export function attackTargets(board: BoardState, uid: string): AttackTarget[] {
 /** Rohschaden ohne Schild/Reduktion; Langhaus-Angriffe ohne Höhenmodifikator. */
 function rawDamage(board: BoardState, attacker: Unit, targetPlace: string, vsHq = false): number {
   const atk = effectiveAtk(board, attacker);
-  if (vsHq) return Math.max(0, (atk + (hasMastery(attacker, 'belagerung') ? 2 * SCALE : 0)) * (hasAbility(attacker, 'flammenschwert') ? 2 : 1));
+  if (vsHq) return TUNE.hqMult * Math.max(0, (atk + (hasMastery(attacker, 'belagerung') ? 2 * SCALE : 0)) * 1);
   const mod = heightMod(levelOf(board, attacker.place), levelOf(board, targetPlace));
   return Math.max(0, Math.round(atk * (1 + HEIGHT_FACTOR * mod)));
 }

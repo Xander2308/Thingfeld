@@ -159,12 +159,12 @@ describe('neue Zauber & Effekte', () => {
     expect(back?.side).toBe('A');
     expect(back?.hp).toBe(CARDS.berserker.hp);
   });
-  test('Surtr: Ansturm, doppelter Schaden am Langhaus', () => {
+  test('Surtr: Ansturm, Flammenschwert greift das Langhaus aus 3 Feldern an', () => {
     let s = withHand(at([]), ['surtr']);
     s = applyAction(s, { type: 'play', handIndex: 0, place: 'e1_A' });
     // Langhaus B ist nicht in Reichweite – Schaden direkt prüfen
     const su = s.units.find((u) => u.cardId === 'surtr')!;
-    const moved = { ...s, units: s.units.map((u) => (u.uid === su.uid ? { ...u, place: 'e1_B' } : u)) };
+    const moved = { ...s, units: s.units.map((u) => (u.uid === su.uid ? { ...u, place: 'hain_B' } : u)) };
     const hp = moved.players.B.hqHp;
     const after = applyAction(moved, { type: 'attack', uid: su.uid, target: { kind: 'hq', side: 'B' } });
     expect(hp - after.players.B.hqHp).toBe(120);

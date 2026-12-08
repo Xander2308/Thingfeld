@@ -3,6 +3,7 @@ import { runesHeld } from '../core/draft';
 import { HQ_HP } from '../core/match';
 import type { MatchState, Side } from '../core/types';
 import { effectiveAtk } from '../core/abilities';
+import { HERO_POWERS } from '../core/heroes';
 
 /** Pfad zum Kartenbild (public/cards/<id>.webp). */
 export const artUrl = (id: string) => `${import.meta.env.BASE_URL}cards/${id}.webp`;
@@ -19,6 +20,7 @@ export interface HudHandlers {
   onSlot(slot: number): void;
   onDraw(): void;
   onEndTurn(): void;
+  onHero(): void;
 }
 
 export interface HudView {
@@ -38,6 +40,8 @@ export interface HudView {
   drawn?: Map<number, number>;
   /** Index der Karte, die gerade gezogen wird (Drag & Drop). */
   dragIdx?: number | null;
+  /** Heldenkraft des Menschen: nutzbar, gerade gewählt, schon benutzt. */
+  hero?: { usable: boolean; selected: boolean; used: boolean };
 }
 
 /** Einheiten, die schon einmal angezeigt wurden (Einblend-Animation nur beim ersten Mal). */
@@ -121,10 +125,17 @@ export function renderHud(root: HTMLElement, state: MatchState, view: HudView, h
     return `<section class="side ${side === 'A' ? 'a' : 'b'} ${side === view.humanSide ? 'me' : 'opp'}${active ? ' active' : ''}">
       <header class="plate"><span class="who">${who}</span><span class="col">${sideName(side)}</span>
         <span class="cnt"><span title="Handkarten">✋ ${p.hand.length}</span><span title="Deck">🂠 ${p.deck.length}</span><span title="Gehaltene Runen">ᚱ ${runesHeld(state, side)}</span></span>${active ? '<span class="onturn">am Zug</span>' : ''}</header>
+      ${heroChip(side)}
       <div class="units">${units}</div>
       ${evs.length ? `<div class="plate evs">${evs.join('')}</div>` : ''}
     </section>`;
   };
+  function heroChip(side: Side): string {
+    const hp = HERO_POWERS[state.players[side].faction];
+    if (!hp) return '';
+    const used = state.active === side && state.heroUsed;
+    return `<div class="plate herochip${used ? ' used' : ''}" title="${hp.text}"><span class="hpic">${hp.icon}</span><span class="hptx"><b>${hp.name}</b><small>${hp.cost} Mana · ${hp.text}</small></span></div>`;
+  }
   const apBar = state.rules.mode === 'ap' && state.phase === 'aktion' && !state.winner && !view.aiThinking && state.active === view.humanSide
     ? `<div class="apbar"><span class="k">Aktionen</span><span class="pips">${Array.from({ length: state.rules.ap }, (_, i) => `<i class="${i < state.ap ? 'on' : ''}"></i>`).join('')}</span><b>${state.ap}/${state.rules.ap}</b></div>`
     : '';
@@ -180,6 +191,16 @@ export function renderHud(root: HTMLElement, state: MatchState, view: HudView, h
       b.onclick = fn;
       root.querySelector('.sidebtn.' + cls)!.append(b);
     };
+    const hp = HERO_POWERS[me.faction];
+    if (hp && view.hero && state.active === view.humanSide && state.phase === 'aktion') {
+      const b = document.createElement('button');
+      b.className = `heropower${view.hero.usable ? ' ready' : ''}${view.hero.selected ? ' sel' : ''}${view.hero.used ? ' used' : ''}`;
+      b.title = `${hp.name}: ${hp.text}`;
+      b.innerHTML = `<span class="medal"><i>${hp.icon}</i><em>${hp.cost}</em></span><span class="lbl">${hp.name}<small>${view.hero.used ? 'genutzt' : 'Heldenkraft · keine Aktion'}</small></span>`;
+      b.disabled = !view.hero.usable && !view.hero.selected;
+      b.onclick = h.onHero;
+      root.querySelector('.sidebtn.left')!.append(b);
+    }
     if (view.canEndTurn) side('left', '<span class="ic">⏎</span>Zug beenden', h.onEndTurn);
     if (view.canDraw) side('right', '<span class="deck"><i></i><i></i><i></i></span><span class="lbl">Karte ziehen</span><small>kostet 1 Aktion</small>', h.onDraw);
   }

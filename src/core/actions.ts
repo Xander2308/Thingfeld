@@ -4,6 +4,8 @@ import { SCALE } from './scale';
 import { attackTargets, hitUnit, resolveAttack, type AttackTarget } from './combat';
 import { mirrorId, neighbors } from './map';
 import { drawCard } from './match';
+import { TUNE } from './tuning';
+import { HERO_POWERS } from './heroes';
 import { createOffer, DRAFT_EVERY, insertIntoDeck, runeCount } from './draft';
 import { HQ_HP } from './match';
 import { isFlooded, reachablePlaces } from './movement';
@@ -17,6 +19,7 @@ export type Action =
   | { type: 'skipKarte' }
   | { type: 'draftPick'; choice: number; targetUid?: string }
   | { type: 'draw' }
+  | { type: 'hero'; targetUid?: string; place?: string }
   | { type: 'endTurn' };
 
 const MAX_MANA = 6;
@@ -90,6 +93,40 @@ function spellTargets(state: MatchState, side: Side, effect: Effect): Partial<Ac
   }
 }
 
+/** Ziele der Heldenkraft (leer = nicht nutzbar). */
+export function heroTargets(state: MatchState, side: Side): { targetUid?: string; place?: string }[] {
+  const hp = HERO_POWERS[state.players[side].faction];
+  if (!hp) return [];
+  const own = state.units.filter((u) => u.side === side).map((u) => ({ targetUid: u.uid }));
+  const hqOf = (sd: Side) => state.map.places.find((p) => p.kind === 'hq' && p.side === sd)!.id;
+  if (hp.target === 'own') return own;
+  if (hp.target === 'ownOrHq') return [...own, { place: hqOf(side) }];
+  if (hp.target === 'enemy') return state.units.filter((u) => u.side !== side).map((u) => ({ targetUid: u.uid }));
+  return [...state.units.filter((u) => u.side !== side).map((u) => ({ targetUid: u.uid })), { place: hqOf(other(side)) }];
+}
+
+export function canUseHero(state: MatchState): boolean {
+  if (!TUNE.heroPowers || state.phase !== 'aktion' || state.bonus || state.heroUsed) return false;
+  const hp = HERO_POWERS[state.players[state.active].faction];
+  return !!hp && state.players[state.active].mana >= hp.cost;
+}
+
+function useHero(state: MatchState, action: Action & { type: 'hero' }): MatchState {
+  const side = state.active;
+  const hp = HERO_POWERS[state.players[side].faction];
+  const p = state.players[side];
+  const target = action.targetUid ? state.units.find((u) => u.uid === action.targetUid) : undefined;
+  const what = target ? unitName(target) : action.place ? 'Langhaus' : '';
+  let s: MatchState = {
+    ...state,
+    heroUsed: true,
+    players: { ...state.players, [side]: { ...p, mana: p.mana - hp.cost } },
+    log: [...state.log, `${side} nutzt ${hp.name}${what ? ` auf ${what}` : ''}`],
+  };
+  s = processDeaths(s, applyEffect(s, hp.effect, { side, targetUid: action.targetUid, place: action.place }));
+  return checkWinner(s);
+}
+
 export function legalActions(state: MatchState): Action[] {
   if (state.winner || state.phase === 'ende') return [];
   const side = state.active;
@@ -128,6 +165,7 @@ export function legalActions(state: MatchState): Action[] {
     if (canSpend) out.push(...cardPlays(state));
     const p = state.players[side];
     if (apMode && state.ap > 0 && p.deck.length > 0 && p.hand.length < 7) out.push({ type: 'draw' });
+    if (canUseHero(state)) for (const t of heroTargets(state, side)) out.push({ type: 'hero', ...t });
     out.push({ type: 'endTurn' });
   }
   return out;
@@ -224,10 +262,10 @@ function roundEndFatigue(state: MatchState): MatchState {
 function endTurn(state: MatchState): MatchState {
   const quiet = state.log.length === 0 || state.log[state.log.length - 1].startsWith('— Zug');
   let s: MatchState = quiet ? { ...state, log: [...state.log, `${state.active} passt`] } : state;
-  s = { ...s, eventPlayed: false, events: (s.events ?? []).filter((e) => e.until > s.turn) };
+  s = { ...s, eventPlayed: false, heroUsed: false, events: (s.events ?? []).filter((e) => e.until > s.turn) };
   if (s.units.some((u) => u.tempAtk)) s = { ...s, units: s.units.map((u) => (u.tempAtk ? { ...u, tempAtk: 0 } : u)) };
   if (s.rules.endDraw) s = drawCard(s, s.active);
-  s = runePressureOwn(s, s.active);
+  if (!TUNE.runeAtStart) s = runePressureOwn(s, s.active);
   if (s.active !== (s.first ?? 'A')) s = ragnarok(roundEndFatigue(s));
   s = checkWinner(s);
   if (s.winner) return s;
@@ -248,7 +286,11 @@ function endTurn(state: MatchState): MatchState {
     // Münzwurf-Ausgleich: Wer als Zweiter beginnt, hat im ersten Zug ein Mana mehr
     players: { ...s.players, [next]: { ...p, round, maxMana, mana: maxMana + (round === 1 && next !== (s.first ?? 'A') ? 1 : 0) } },
   };
-  const s2 = startOfTurn(started, next);
+  let s2 = startOfTurn(started, next);
+  if (TUNE.runeAtStart) {
+    s2 = checkWinner(runePressureOwn(s2, next));
+    if (s2.winner) return s2;
+  }
   if (round % DRAFT_EVERY === 0) return { ...createOffer(s2, next), phase: 'draft' };
   return s2;
 }
@@ -465,6 +507,16 @@ function applyEffect(
           B: { ...state.players.B, hqHp: state.players.B.hqHp - effect.amount },
         },
       });
+    case 'healOrHq': {
+      if (ctx.targetUid) return { ...state, units: state.units.map((u) => (u.uid === ctx.targetUid ? { ...u, hp: Math.min(u.maxHp, u.hp + effect.amount) } : u)) };
+      const p = state.players[ctx.side];
+      return { ...state, players: { ...state.players, [ctx.side]: { ...p, hqHp: Math.min(HQ_HP, p.hqHp + effect.hq) } } };
+    }
+    case 'grantShield':
+      return {
+        ...state,
+        units: state.units.map((u) => (u.uid === ctx.targetUid ? { ...u, shieldUsed: false, keywords: u.keywords.includes('schild') ? u.keywords : [...u.keywords, 'schild'] } : u)),
+      };
     case 'drawBestOfTop': {
       const p = state.players[ctx.side];
       const top = p.deck.slice(0, effect.count);
@@ -535,6 +587,10 @@ export function applyTrusted(state: MatchState, action: Action): MatchState {
 /** Aktionsphase (Modi ap/frei): Aktionen kosten AP bzw. verbrauchen die Einheit, der Zug endet erst bei endTurn bzw. 0 AP. */
 function applyAktion(state: MatchState, action: Action): MatchState {
   if (action.type === 'endTurn') return endTurn(state);
+  if (action.type === 'hero') {
+    const h = useHero(state, action);
+    return h.winner ? { ...h, phase: 'ende' } : h;
+  }
   const wasBonus = state.bonus !== null;
   const apMode = state.rules.mode === 'ap';
   let s: MatchState;
@@ -636,6 +692,7 @@ function applyCore(state: MatchState, action: Action): MatchState {
     }
     case 'draw':
     case 'endTurn':
+    case 'hero':
       throw new Error(`${action.type} nur in der Aktionsphase`);
   }
 }

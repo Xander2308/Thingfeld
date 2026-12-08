@@ -107,10 +107,10 @@ describe('Banner-Wirkungen', () => {
     expect(s.units.find((u) => u.uid === 'x')!.hp).toBe(20);
   });
 
-  test('Belagerungsturm: eigene Einheiten greifen das Langhaus aus 2 Feldern an', () => {
-    const s = withBanners(at([unit('A', 'bach_B', { uid: 'a' })]), 'A', ['belagerungsturm']);
+  test('Belagerungsturm: eigene Einheiten greifen das Langhaus aus 3 Feldern an', () => {
+    const s = withBanners(at([unit('A', 'hain_B', { uid: 'a' })]), 'A', ['belagerungsturm']);
     expect(attackTargets(s, 'a')).toContainEqual({ kind: 'hq', side: 'B' });
-    expect(attackTargets(at([unit('A', 'bach_B', { uid: 'a' })]), 'a')).not.toContainEqual({ kind: 'hq', side: 'B' });
+    expect(attackTargets(at([unit('A', 'hain_B', { uid: 'a' })]), 'a')).not.toContainEqual({ kind: 'hq', side: 'B' });
   });
 });
 

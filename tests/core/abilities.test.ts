@@ -194,14 +194,14 @@ describe('Jötunn', () => {
     expect(moves.map((a) => (a as { to: string }).to)).toEqual(['bach_B']);
   });
 
-  test('Belagerung: Steinwerfer greift das Langhaus aus 2 Feldern an, Meister +2', () => {
-    const st = unit('B', 'bach_A', { uid: 's', cardId: 'steinwerfer', atk: 20, range: 2, keywords: ['fernkampf'] });
+  test('Belagerung: Steinwerfer greift das Langhaus aus 3 Feldern an, Meister +2', () => {
+    const st = unit('B', 'hain_A', { uid: 's', cardId: 'steinwerfer', atk: 20, range: 2, keywords: ['fernkampf'] });
     const s = at([st], { active: 'B' });
     expect(attackTargets(s, 's')).toContainEqual({ kind: 'hq', side: 'A' });
     const r = applyAction(s, { type: 'attack', uid: 's', target: { kind: 'hq', side: 'A' } });
-    expect(r.players.A.hqHp).toBe(180);
+    expect(r.players.A.hqHp).toBe(160);
     const m = at([{ ...st, level: 3 }], { active: 'B' });
-    expect(applyAction(m, { type: 'attack', uid: 's', target: { kind: 'hq', side: 'A' } }).players.A.hqHp).toBe(160);
+    expect(applyAction(m, { type: 'attack', uid: 's', target: { kind: 'hq', side: 'A' } }).players.A.hqHp).toBe(120);
   });
 
   test('Stampfen: Feinde neben dem Ziel bekommen 1; Frostpanzer (Meister) −1 Schaden', () => {
