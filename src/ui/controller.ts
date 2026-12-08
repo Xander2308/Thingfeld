@@ -7,7 +7,8 @@ import { createMatch } from '../core/match';
 import { runesHeld } from '../core/draft';
 import type { Faction, MatchState, Rules, Side, Unit } from '../core/types';
 import { friendly, renderHud } from './render-hud';
-import { renderMap, type Fx, type Highlight } from './render-map';
+import type { Fx, Highlight } from './render-map';
+import { createBoard3D } from '../three/board3d';
 
 type Selection = { kind: 'unit'; uid: string } | { kind: 'card'; handIndex: number } | null;
 type Inspect = { kind: 'unit'; uid: string } | { kind: 'card'; id: string; owner?: Side } | null;
@@ -65,12 +66,26 @@ export function startMatch(root: HTMLElement, opts: MatchOptions): void {
 
   root.innerHTML = `
     <div class="game">
-      <svg class="map" xmlns="http://www.w3.org/2000/svg"></svg>
+      <div class="board3d"><div class="banners top"></div><div class="banners bottom"></div><div class="loading">Die Welt entsteht …</div></div>
       <div class="hud"></div>
       <div class="overlay" hidden></div>
       <div class="seed">Seed ${opts.seed}</div>
     </div>`;
-  const svg = root.querySelector<SVGSVGElement>('svg.map')!;
+  const stage = root.querySelector<HTMLDivElement>('.board3d')!;
+  const bannersTop = stage.querySelector<HTMLDivElement>('.banners.top')!;
+  const bannersBottom = stage.querySelector<HTMLDivElement>('.banners.bottom')!;
+  // Aufbau der 3D-Welt kurz verzögern, damit der Ladehinweis erscheint
+  let board: ReturnType<typeof createBoard3D> | null = null;
+  requestAnimationFrame(() => setTimeout(() => {
+    if (disposed) return;
+    const q = new URLSearchParams(location.search).get('q');
+    board = createBoard3D(stage, state, { quality: q === 'low' || q === 'mid' || q === 'high' ? q : undefined });
+    stage.querySelector('.loading')?.remove();
+    if (location.search.includes('debug')) (window as unknown as Record<string, unknown>).__tf = { screenOf: (id: string) => board!.screenOf(id), state: () => state };
+    render();
+  }, 30));
+  const ro = new ResizeObserver(() => board?.resize());
+  ro.observe(stage);
   const hud = root.querySelector<HTMLDivElement>('.hud')!;
   const overlay = root.querySelector<HTMLDivElement>('.overlay')!;
 
@@ -226,20 +241,23 @@ export function startMatch(root: HTMLElement, opts: MatchOptions): void {
     draftUpgrade = false;
     render();
   });
-  svg.addEventListener('click', (ev) => {
-    const b = (ev.target as Element).closest('[data-banner]');
-    if (b) {
-      const [side, slot] = b.getAttribute('data-banner')!.split(':');
+  stage.addEventListener('click', (ev) => {
+    const chip = (ev.target as Element).closest('[data-banner]');
+    if (chip) {
+      const [side, slot] = chip.getAttribute('data-banner')!.split(':');
       const id = state.banners[side as Side][Number(slot)];
       if (id) { inspect = { kind: 'card', id, owner: side as Side }; render(); }
       return;
     }
-    const g = (ev.target as Element).closest('[data-place]');
-    if (g) onPlace(g.getAttribute('data-place')!);
+    const id = board?.pick(ev.clientX, ev.clientY);
+    if (id) onPlace(id);
   });
-  svg.addEventListener('mouseover', (ev) => {
-    const g = (ev.target as Element).closest('[data-place]');
-    const u = g && unitAt(g.getAttribute('data-place')!);
+  let hoverAt = 0;
+  stage.addEventListener('pointermove', (ev) => {
+    if (ev.pointerType !== 'mouse' || performance.now() - hoverAt < 120) return;
+    hoverAt = performance.now();
+    const id = board?.pick(ev.clientX, ev.clientY);
+    const u = id && unitAt(id);
     if (u && !(inspect?.kind === 'unit' && inspect.uid === u.uid)) {
       inspect = { kind: 'unit', uid: u.uid };
       render();
@@ -357,7 +375,18 @@ export function startMatch(root: HTMLElement, opts: MatchOptions): void {
     const slotActs = selection?.kind === 'card' ? actionsForSelection().filter((a): a is Extract<Action, { type: 'play' }> => a.type === 'play' && a.slot !== undefined) : [];
     const slotChoices = slotActs.map((a) => ({ slot: a.slot!, label: `Ersetzt ${CARDS[state.banners[state.active][a.slot!]].name}` }));
 
-    renderMap(svg, state, highlight(), fx);
+    const hl = highlight();
+    board?.update(state, { selected: hl.selected, highlight: hl.places, targets: hl.targets, pending: hl.pending, fx });
+    const chips = (side: Side) =>
+      [0, 1]
+        .map((slot) => {
+          const id = state.banners[side][slot];
+          return `<button class="bchip ${side}${id ? '' : ' empty'}" data-banner="${side}:${slot}">${id ? `⚑ ${CARDS[id].name}` : 'Banner frei'}</button>`;
+        })
+        .join('');
+    const topSide: Side = humanSide() === 'A' ? 'B' : 'A';
+    bannersTop.innerHTML = chips('B' === topSide ? 'B' : 'A');
+    bannersBottom.innerHTML = chips(topSide === 'B' ? 'A' : 'B');
     renderHud(
       hud,
       state,
@@ -388,7 +417,7 @@ export function startMatch(root: HTMLElement, opts: MatchOptions): void {
         onDraw: () => act({ type: 'draw' }),
         onEndTurn: () => act({ type: 'endTurn' }),
         onPlayUntargeted: () => untargeted && act(untargeted),
-        onNewGame: () => { disposed = true; clearTimeout(aiTimer); clearTimeout(fxTimer); opts.onExit(); },
+        onNewGame: () => { disposed = true; clearTimeout(aiTimer); clearTimeout(fxTimer); ro.disconnect(); board?.dispose(); opts.onExit(); },
         onConfirmAttack: () => pending && act(pending),
         onHelp: () => { help = true; render(); },
         onHistory: () => { history = true; render(); },

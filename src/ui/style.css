@@ -1,19 +1,21 @@
+@import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&display=swap');
 :root {
   font-family: system-ui, -apple-system, sans-serif;
-  color: #e8e4da;
-  background: #1d2124;
+  color: #e8dfcc;
+  background: #07090b;
   -webkit-tap-highlight-color: transparent;
 }
 * { box-sizing: border-box; }
 body { margin: 0; touch-action: manipulation; overscroll-behavior: none; }
 svg.map { touch-action: manipulation; }
 button {
-  font: inherit; color: inherit; background: #34393d; border: 1px solid #50565b;
-  border-radius: 10px; min-height: 44px; padding: 8px 12px; cursor: pointer;
+  font: inherit; color: inherit; background: linear-gradient(#2a2e32, #15181a); border: 1.5px solid #5b6064;
+  border-radius: 6px; min-height: 44px; padding: 8px 12px; cursor: pointer;
 }
-button.primary { background: #8a6d2f; border-color: #c49a45; }
+button.primary { background: linear-gradient(#8a2b17, #4a130a); border-color: #d9b45c; color: #ffe2c8; font-family: Cinzel, serif; font-weight: 700; }
+.start h1, .buttons button, .status { font-family: Cinzel, serif; }
 .start { display: flex; flex-direction: column; gap: 14px; max-width: 420px; margin: 0 auto; padding: 32px 20px; }
-.start h1 { margin: 0; font-size: 40px; letter-spacing: 2px; }
+.start h1 { margin: 0; font-size: 44px; letter-spacing: 3px; color: #d9b45c; }
 .start p { margin: 0 0 12px; opacity: 0.7; }
 .start button { padding: 14px; font-size: 18px; }
 .start small { opacity: 0.75; font-size: 13px; }
@@ -76,3 +78,19 @@ svg.map { width: 100%; height: auto; display: block; user-select: none; }
 .rules { display: flex; flex-direction: column; gap: 6px; font-size: 14px; }
 .rules select { font: inherit; padding: 10px; border-radius: 10px; background: #34393d; color: inherit; border: 1px solid #50565b; min-height: 44px; }
 .tribe { font-size: 11px; padding: 1px 6px; border-radius: 8px; background: rgba(216, 207, 184, 0.18); color: #d8cfb8; margin-left: 4px; }
+
+/* 3D-Spielfeld */
+.board3d { position: relative; width: 100%; height: min(68vh, 128vw); background: #07090b; overflow: hidden; touch-action: manipulation; }
+.board3d canvas { display: block; }
+.board3d::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse at 50% 50%, transparent 60%, rgba(0,0,0,.55) 100%); }
+.board3d .loading { position: absolute; inset: 0; display: grid; place-items: center; font-family: Cinzel, serif; color: #c9a85c; letter-spacing: 1px; }
+.banners { position: absolute; left: 0; right: 0; display: flex; justify-content: center; gap: 6px; z-index: 2; pointer-events: none; }
+.banners.top { top: 6px; } .banners.bottom { bottom: 6px; }
+.bchip { pointer-events: auto; min-height: 28px; padding: 3px 10px; font-size: 12px; font-family: Cinzel, serif; border-radius: 4px; background: rgba(10,10,12,.78); }
+.bchip.A { border-color: #4aa8ff; color: #b9dcff; } .bchip.B { border-color: #ff5a2e; color: #ffc0a8; }
+.bchip.empty { opacity: .45; border-style: dashed; }
+.info { background: linear-gradient(#15181b, #0f1113); border-color: #3a3f44; }
+.card { background: linear-gradient(#22262a, #121416); border-color: #6b6f73; }
+.card.selten { border-color: #5c8fb0; } .card.episch { border-color: #8b6cc4; } .card.legendaer { border-color: #d9b45c; }
+.card.selected { border-color: #ffd27a; box-shadow: 0 0 0 2px #ffd27a, 0 0 14px rgba(255,210,122,.4); }
+.hq.a { color: #9fd0ff; } .hq.b { color: #ffab8f; }

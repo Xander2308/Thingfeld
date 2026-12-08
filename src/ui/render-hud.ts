@@ -100,7 +100,7 @@ export function renderHud(root: HTMLElement, state: MatchState, view: HudView, h
   me.hand.forEach((id, i) => {
     const c = CARDS[id];
     const d = document.createElement('button');
-    d.className = 'card';
+    d.className = `card ${c.rarity}`;
     if ((state.phase === 'karte' || state.phase === 'aktion') && !view.playable.has(i)) d.classList.add('disabled');
     if (view.selectedCard === i) d.classList.add('selected');
     d.innerHTML = `<span class="cost">${c.cost}</span><strong>${c.name}</strong><small>${cardText(id)}</small>`;

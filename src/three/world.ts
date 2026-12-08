@@ -337,7 +337,7 @@ export function waterNormals(): THREE.CanvasTexture {
   return waterN;
 }
 
-export function buildWater(scene: THREE.Scene, L: Layout, anim: Anim) {
+export function buildWater(scene: THREE.Scene, L: Layout, anim: Anim): { river: THREE.Mesh } {
   const normals = waterNormals();
   const seaN = normals.clone();
   seaN.repeat.set(36, 36);
@@ -412,7 +412,7 @@ export function buildWater(scene: THREE.Scene, L: Layout, anim: Anim) {
       const z = ((p.z0 + 7 + t * p.sp) % 14) - 7;
       p.m.position.set(valleyX(z) + Math.sin(t * 0.3 + p.ph) * 0.35, p.y, z);
     }
-  });
+  });  return { river };
 }
 
 let mistTex: THREE.CanvasTexture | null = null;

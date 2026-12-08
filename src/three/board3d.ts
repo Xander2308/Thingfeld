@@ -21,11 +21,28 @@ const HALF_W = 11;
 const HALF_D = 11.5;
 export { toWorld };
 
+export interface BoardFx {
+  arrow?: { from: string; to: string };
+  pops: { place: string; text: string }[];
+}
+export interface BoardView {
+  selected?: string;
+  /** Felder für Zug/Einsatz (golden). */
+  highlight?: string[];
+  /** Angriffsziele (rot). */
+  targets?: string[];
+  /** vorgemerktes Ziel (pulsiert). */
+  pending?: string;
+  fx?: BoardFx;
+}
+
 export interface Board3D {
   renderer: THREE.WebGLRenderer;
-  update(state: MatchState, opts?: { selected?: string; highlight?: string[] }): void;
+  update(state: MatchState, opts?: BoardView): void;
   /** Ort unter einem Bildschirmpunkt (für Klicks). */
   pick(clientX: number, clientY: number): string | null;
+  /** Bildschirmposition eines Orts (für Tests und spätere Tutorials). */
+  screenOf(placeId: string): { x: number; y: number };
   resize(): void;
   dispose(): void;
 }
@@ -75,71 +92,253 @@ export function createBoard3D(container: HTMLElement, state: MatchState, opts: {
   const layout = makeLayout(state);
   buildSky(scene, anim);
   buildTerrain(scene, layout);
-  buildWater(scene, layout, anim);
+  const { river } = buildWater(scene, layout, anim);
   buildProps(scene, layout, anim);
   buildVegetation(scene, layout);
   const { pickables, markers } = buildPlaces(scene, state, P);
   buildPathLines(scene, state, layout);
   buildParticles(scene, anim);
 
-  const dynamic = new THREE.Group();
-  scene.add(dynamic);
-  const textures: THREE.Texture[] = [];
 
-  function update(s: MatchState, opts: { selected?: string; highlight?: string[] } = {}) {
-    for (const t of textures.splice(0)) t.dispose();
-    dynamic.clear();
-    const hl = new Set(opts.highlight ?? []);
-    for (const [id, m] of markers) {
-      const mat = m.material as THREE.MeshBasicMaterial;
-      mat.opacity = hl.has(id) ? 1 : 0.66;
-      mat.color.set(hl.has(id) ? 0xffd27a : 0xe8eef4);
+  // Einheiten bleiben zwischen Updates bestehen und werden animiert
+  interface Piece {
+    g: THREE.Group;
+    token: THREE.Sprite;
+    ring: THREE.Mesh;
+    key: string;
+    from: THREE.Vector3;
+    to: THREE.Vector3;
+    t0: number;
+    born: number;
+    dying: number;
+    lunge?: { dir: THREE.Vector3; t0: number };
+    hit?: number;
+  }
+  const pieces = new Map<string, Piece>();
+  const hpSprites: THREE.Sprite[] = [];
+  const effects: { obj: THREE.Object3D; t0: number; dur: number; step(k: number): void }[] = [];
+  let lastFx: BoardFx | undefined;
+  let now = 0;
+  let flooded = false;
+  let view: BoardView = {};
+  const unitKey = (st: MatchState, u: Unit) => `${u.side}|${u.cardId}|${effectiveAtk(st, u)}|${u.hp}|${u.maxHp}|${u.level}|${st.turn < u.frozenUntilTurn}|${u.keywords.join()}`;
+
+  function makePiece(st: MatchState, u: Unit): Piece {
+    const g = new THREE.Group();
+    const circle = new THREE.Mesh(
+      new THREE.PlaneGeometry(1.05, 1.05),
+      new THREE.MeshBasicMaterial({ map: circleTexture(), color: FIRE[u.side], transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }),
+    );
+    circle.rotation.x = -Math.PI / 2;
+    circle.position.y = 0.02;
+    g.add(circle);
+    const ring = new THREE.Mesh(new THREE.RingGeometry(0.5, 0.57, 48), new THREE.MeshBasicMaterial({ color: 0xffd27a, transparent: true, opacity: 0.95, side: THREE.DoubleSide }));
+    ring.rotation.x = -Math.PI / 2;
+    ring.position.y = 0.04;
+    ring.visible = false;
+    g.add(ring);
+    const token = new THREE.Sprite(new THREE.SpriteMaterial({ map: unitTexture(st, u), depthTest: false, depthWrite: false, transparent: true }));
+    token.scale.set(1.3, 1.52, 1);
+    token.center.set(0.5, 0.2);
+    token.position.y = 0.15;
+    g.add(token);
+    const caster = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.4, 1.1, 10), new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false }));
+    caster.position.y = 0.8;
+    caster.castShadow = true;
+    g.add(caster);
+    const at = P(u.place).add(new THREE.Vector3(0, 0.03, 0));
+    g.position.copy(at);
+    scene.add(g);
+    return { g, token, ring, key: unitKey(st, u), from: at.clone(), to: at.clone(), t0: -1, born: now, dying: -1 };
+  }
+
+  function popText(place: string, text: string) {
+    const tex = canvasTex(256, 128, (c) => {
+      c.font = 'bold 84px Georgia, serif';
+      c.textAlign = 'center';
+      c.lineWidth = 10;
+      c.strokeStyle = 'rgba(0,0,0,0.85)';
+      c.strokeText(text, 128, 92);
+      c.fillStyle = text === '✝' ? '#e8e0cc' : '#ff6a3c';
+      c.fillText(text, 128, 92);
+    });
+    const spr = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthTest: false, transparent: true }));
+    spr.renderOrder = 400;
+    spr.scale.set(1.1, 0.55, 1);
+    const base = P(place).add(new THREE.Vector3(0.35, 1.6, 0));
+    spr.position.copy(base);
+    scene.add(spr);
+    effects.push({
+      obj: spr, t0: now, dur: 1.4,
+      step: (k) => {
+        spr.position.set(base.x, base.y + k * 0.8, base.z);
+        spr.material.opacity = k < 0.7 ? 1 : 1 - (k - 0.7) / 0.3;
+      },
+    });
+  }
+
+  function flash(place: string, color: number) {
+    const spr = new THREE.Sprite(new THREE.SpriteMaterial({ map: circleTexture(), color, blending: THREE.AdditiveBlending, transparent: true, depthTest: false }));
+    spr.renderOrder = 350;
+    const base = P(place).add(new THREE.Vector3(0, 0.8, 0));
+    spr.position.copy(base);
+    scene.add(spr);
+    effects.push({
+      obj: spr, t0: now, dur: 0.45,
+      step: (k) => {
+        spr.scale.setScalar(0.4 + k * 2.2);
+        spr.material.opacity = 1 - k;
+      },
+    });
+  }
+
+  function update(s: MatchState, opts: BoardView = {}) {
+    view = opts;
+    // Langhaus-Leben
+    for (const sp of hpSprites.splice(0)) {
+      sp.material.map?.dispose();
+      scene.remove(sp);
     }
     for (const side of ['A', 'B'] as const) {
       const hq = s.map.places.find((p) => p.kind === 'hq' && p.side === side)!;
-      const tex = hpTexture(Math.max(0, s.players[side].hqHp), side);
-      textures.push(tex);
-      const spr = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthTest: false }));
-      spr.scale.set(1.5, 0.75, 1);
-      spr.position.copy(P(hq.id)).add(new THREE.Vector3(0, 2.4, 0));
-      spr.renderOrder = 10;
-      dynamic.add(spr);
+      const spr = new THREE.Sprite(new THREE.SpriteMaterial({ map: hpTexture(Math.max(0, s.players[side].hqHp), side), depthTest: false }));
+      spr.scale.set(1.3, 0.65, 1);
+      spr.position.copy(P(hq.id)).add(new THREE.Vector3(1.9, 1.5, side === 'A' ? 0.9 : -0.6));
+      spr.renderOrder = 300;
+      scene.add(spr);
+      hpSprites.push(spr);
     }
+    // Ortsmarken
+    const hl = new Set(opts.highlight ?? []);
+    const tg = new Set(opts.targets ?? []);
+    for (const [id, m] of markers) {
+      const mat = m.material as THREE.MeshBasicMaterial;
+      const isHq = id.startsWith('hq_');
+      const broken = s.collapsed.includes(id);
+      mat.color.set(tg.has(id) ? 0xff5a3c : hl.has(id) ? 0xffd27a : broken ? 0x8a2a20 : 0xe8eef4);
+      mat.opacity = tg.has(id) || hl.has(id) ? 1 : isHq ? 0 : broken ? 0.9 : 0.66;
+      m.userData.pulse = opts.pending === id;
+    }
+    flooded = !!s.flood && s.flood.untilTurn > s.turn;
+    // Einheiten abgleichen
+    const alive = new Set(s.units.map((u) => u.uid));
+    for (const [uid, pc] of pieces) if (!alive.has(uid) && pc.dying < 0) pc.dying = now;
     for (const u of s.units) {
-      const g = new THREE.Group();
-      g.position.copy(P(u.place)).add(new THREE.Vector3(0, 0.03, 0));
-      // Runenkreis in Seitenfarbe statt Spielfigur-Sockel
-      const circle = new THREE.Mesh(
-        new THREE.PlaneGeometry(1.05, 1.05),
-        new THREE.MeshBasicMaterial({ map: circleTexture(), color: FIRE[u.side], transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }),
-      );
-      circle.rotation.x = -Math.PI / 2;
-      circle.position.y = 0.02;
-      g.add(circle);
-      if (opts.selected === u.uid) {
-        const ring = new THREE.Mesh(
-          new THREE.RingGeometry(0.5, 0.57, 48),
-          new THREE.MeshBasicMaterial({ color: 0xffd27a, transparent: true, opacity: 0.95, side: THREE.DoubleSide }),
-        );
-        ring.rotation.x = -Math.PI / 2;
-        ring.position.y = 0.04;
-        g.add(ring);
+      let pc = pieces.get(u.uid);
+      if (!pc) {
+        pc = makePiece(s, u);
+        pieces.set(u.uid, pc);
       }
-      const tex = unitTexture(s, u);
-      textures.push(tex);
-      const token = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthTest: false, depthWrite: false }));
-      // immer vor Deko; weiter vorne stehende Einheiten zuletzt zeichnen
-      token.renderOrder = 100 + Math.round((g.position.z + 30) * 10);
-      token.scale.set(1.3, 1.52, 1);
-      token.center.set(0.5, 0.2);
-      token.position.y = 0.15;
-      g.add(token);
-      const caster = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.4, 1.1, 10), new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false }));
-      caster.position.y = 0.8;
-      caster.castShadow = true;
-      g.add(caster);
-      dynamic.add(g);
+      const key = unitKey(s, u);
+      if (key !== pc.key) {
+        pc.token.material.map?.dispose();
+        pc.token.material.map = unitTexture(s, u);
+        pc.token.material.needsUpdate = true;
+        pc.key = key;
+      }
+      const to = P(u.place).add(new THREE.Vector3(0, 0.03, 0));
+      if (to.distanceToSquared(pc.to) > 1e-4) {
+        pc.from.copy(pc.g.position);
+        pc.to.copy(to);
+        pc.t0 = now;
+      }
+      pc.ring.visible = opts.selected === u.uid;
     }
+    // Effekte nur einmal je neuem Ereignis
+    if (opts.fx && opts.fx !== lastFx) {
+      lastFx = opts.fx;
+      if (opts.fx.arrow) {
+        const attacker = s.units.find((u) => u.place === opts.fx!.arrow!.from) ?? null;
+        const pc = attacker ? pieces.get(attacker.uid) : undefined;
+        const dir = P(opts.fx.arrow.to).sub(P(opts.fx.arrow.from));
+        const far = dir.length() > 3.2;
+        if (pc && !far) pc.lunge = { dir: dir.clone().setY(0).normalize(), t0: now };
+        if (far) projectile(opts.fx.arrow.from, opts.fx.arrow.to);
+        flash(opts.fx.arrow.to, 0xff7040);
+        for (const [, p2] of pieces) if (p2.to.distanceTo(P(opts.fx.arrow.to).add(new THREE.Vector3(0, 0.03, 0))) < 0.05) p2.hit = now;
+      }
+      opts.fx.pops.forEach((pp, i) => setTimeout(() => popText(pp.place, pp.text), 120 + i * 90));
+    }
+  }
+
+  function projectile(from: string, to: string) {
+    const a = P(from).add(new THREE.Vector3(0, 1.0, 0));
+    const b = P(to).add(new THREE.Vector3(0, 0.8, 0));
+    const spr = new THREE.Sprite(new THREE.SpriteMaterial({ map: circleTexture(), color: 0xffd090, blending: THREE.AdditiveBlending, transparent: true, depthTest: false }));
+    spr.renderOrder = 360;
+    spr.scale.setScalar(0.35);
+    scene.add(spr);
+    effects.push({
+      obj: spr, t0: now, dur: 0.4,
+      step: (k) => {
+        spr.position.lerpVectors(a, b, k);
+        spr.position.y += Math.sin(k * Math.PI) * 1.2;
+      },
+    });
+  }
+
+  function animate(t: number) {
+    now = t;
+    for (const [uid, pc] of pieces) {
+      // Bewegung mit kleinem Sprung
+      let pos = pc.to.clone();
+      if (pc.t0 >= 0) {
+        const k = Math.min(1, (t - pc.t0) / 0.45);
+        const e = k * k * (3 - 2 * k);
+        pos = pc.from.clone().lerp(pc.to, e);
+        pos.y += Math.sin(k * Math.PI) * 0.45;
+        if (k >= 1) pc.t0 = -1;
+      }
+      if (pc.lunge) {
+        const k = (t - pc.lunge.t0) / 0.38;
+        if (k >= 1) pc.lunge = undefined;
+        else pos.add(pc.lunge.dir.clone().multiplyScalar(Math.sin(k * Math.PI) * 0.7));
+      }
+      if (pc.hit !== undefined) {
+        const k = (t - pc.hit) / 0.35;
+        if (k >= 1) pc.hit = undefined;
+        else pos.x += Math.sin(k * 40) * 0.06 * (1 - k);
+      }
+      pc.g.position.copy(pos);
+      // Erscheinen
+      const kb = Math.min(1, (t - pc.born) / 0.4);
+      let sc = 0.4 + 0.6 * (1 - Math.pow(1 - kb, 3));
+      let op = kb;
+      // Sterben: einsinken und verblassen
+      if (pc.dying >= 0) {
+        const kd = (t - pc.dying - 0.25) / 0.7;
+        if (kd >= 1) {
+          scene.remove(pc.g);
+          pc.token.material.map?.dispose();
+          pieces.delete(uid);
+          continue;
+        }
+        if (kd > 0) {
+          sc *= 1 - kd * 0.4;
+          op = 1 - kd;
+          pc.g.position.y -= kd * 0.5;
+        }
+      }
+      pc.token.scale.set(1.3 * sc, 1.52 * sc, 1);
+      pc.token.material.opacity = op;
+      pc.token.renderOrder = 100 + Math.round((pc.g.position.z + 30) * 10);
+      pc.ring.rotation.z = t * 0.8;
+    }
+    for (let i = effects.length - 1; i >= 0; i--) {
+      const ef = effects[i];
+      const k = (t - ef.t0) / ef.dur;
+      if (k >= 1) {
+        scene.remove(ef.obj);
+        effects.splice(i, 1);
+        continue;
+      }
+      ef.step(Math.max(0, k));
+    }
+    for (const [, m] of markers) {
+      if (m.userData.pulse) (m.material as THREE.MeshBasicMaterial).opacity = 0.6 + Math.sin(t * 8) * 0.4;
+    }
+    river.position.y += ((flooded ? -0.32 : -1.0) - river.position.y) * 0.04;
+    void view;
   }
 
   // Leichte Parallaxe
@@ -173,7 +372,7 @@ export function createBoard3D(container: HTMLElement, state: MatchState, opts: {
     camera.aspect = w / h;
     const vfov = THREE.MathUtils.degToRad(camera.fov);
     const hfov = 2 * Math.atan(Math.tan(vfov / 2) * camera.aspect);
-    camDist = Math.max(9.2 / Math.tan(vfov / 2), 7.6 / Math.tan(hfov / 2));
+    camDist = Math.max(8.9 / Math.tan(vfov / 2), 7.15 / Math.tan(hfov / 2));
     camera.updateProjectionMatrix();
     composer.setSize(w, h);
     bloom.setSize(w, h);
@@ -192,6 +391,7 @@ export function createBoard3D(container: HTMLElement, state: MatchState, opts: {
     camera.position.set(tilt.x * 0.8, Math.sin(pitch) * camDist, Math.cos(pitch) * camDist + 0.9 + tilt.y * 0.4);
     camera.lookAt(0, -0.3, 0.9);
     for (const f of anim) f(t);
+    animate(t);
     composer.render();
     if (opts.still && frames > 2) return;
     raf = requestAnimationFrame(loop);
@@ -206,11 +406,18 @@ export function createBoard3D(container: HTMLElement, state: MatchState, opts: {
     return (hit?.object.userData.place as string) ?? null;
   }
 
+  function screenOf(id: string) {
+    const v = P(id).add(new THREE.Vector3(0, 0.1, 0)).project(camera);
+    const r = renderer.domElement.getBoundingClientRect();
+    return { x: r.left + ((v.x + 1) / 2) * r.width, y: r.top + ((1 - v.y) / 2) * r.height };
+  }
+
   update(state);
   return {
     renderer,
     update,
     pick,
+    screenOf,
     resize,
     dispose() {
       cancelAnimationFrame(raf);
@@ -303,9 +510,8 @@ function buildPlaces(scene: THREE.Scene, state: MatchState, P: (id: string) => T
     hit.userData.place = p.id;
     scene.add(hit);
     pickables.push(hit);
-    if (p.kind === 'hq') continue;
     const ring = new THREE.Mesh(
-      new THREE.PlaneGeometry(1.12, 1.12),
+      new THREE.PlaneGeometry(p.kind === 'hq' ? 3.4 : 1.12, p.kind === 'hq' ? 3.4 : 1.12),
       new THREE.MeshBasicMaterial({ map: markerTexture(), color: 0xe8eef4, transparent: true, opacity: 0.66, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }),
     );
     ring.rotation.x = -Math.PI / 2;
@@ -502,6 +708,15 @@ function unitTexture(s: MatchState, u: Unit) {
       c.strokeText(text, x, 249);
       c.fillText(text, x, 249);
     };
+    if (s.turn < u.frozenUntilTurn) {
+      c.fillStyle = 'rgba(160,220,255,0.35)';
+      c.beginPath();
+      c.ellipse(cx, cy, 86, 104, 0, 0, Math.PI * 2);
+      c.fill();
+      c.fillStyle = '#e6f6ff';
+      c.font = 'bold 44px serif';
+      c.fillText('❄', cx + 62, cy - 70);
+    }
     badge(46, '#d99a1e', String(atk), false);
     badge(210, u.hp < u.maxHp ? '#e0402f' : '#a8261c', String(u.hp), true);
   });
