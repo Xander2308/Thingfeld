@@ -73,7 +73,7 @@ export function startMatch(root: HTMLElement, opts: MatchOptions): void {
   let cryPlace: string | null = null;
 
   root.innerHTML = `
-    <div class="game layout3d">
+    <div class="game layout3d intro">
       <div class="board3d"><div class="banners top"></div><div class="banners bottom"></div><div class="loading"><div class="ldr"><span class="ring"></span><span class="rune">ᚦ</span></div><div class="ltxt">Die Welt entsteht …</div></div><button class="zoomreset" aria-label="Gesamtansicht" title="Gesamtansicht">⤢</button><div class="toast" role="status"></div><div class="hqhud" data-side="A"></div><div class="hqhud" data-side="B"></div><div class="announce" aria-live="polite"></div><div class="buffbanner" hidden></div></div>
       <div class="hud"></div>
       <div class="overlay" hidden></div>
@@ -158,7 +158,7 @@ export function startMatch(root: HTMLElement, opts: MatchOptions): void {
     ld?.classList.add('out');
     setTimeout(() => ld?.remove(), 900);
     root.querySelector('.game')!.classList.add('intro');
-    board.intro(() => { root.querySelector('.game')!.classList.remove('intro'); coinFlip(); });
+    board.intro(() => coinFlip());
     if (location.search.includes('debug')) (window as unknown as Record<string, unknown>).__tf = { screenOf: (id: string, h?: number) => board!.screenOf(id, h), state: () => state, mutate: (f: (s: MatchState) => MatchState) => { state = f(state); render(); } };
     render();
   }, 30));
@@ -341,7 +341,7 @@ export function startMatch(root: HTMLElement, opts: MatchOptions): void {
   /** Wie viel Fläche die schwebenden Anzeigen über der Karte belegen. */
   function updateInsets() {
     if (!board) return;
-    const sr = stage.getBoundingClientRect();
+    // (Maße fest – siehe CSS)
     const desktop = window.matchMedia('(min-width: 900px) and (orientation: landscape)').matches;
     let top = 0;
     let bottom = 0;
@@ -354,8 +354,9 @@ export function startMatch(root: HTMLElement, opts: MatchOptions): void {
       return;
     }
     // Handy: oben Leiste + Langhaus-Anzeige des Gegners, unten Hand + Knöpfe + eigene Langhaus-Anzeige
-    top = 112;
-    bottom = Math.round(Math.min(300, Math.max(240, sr.height * 0.3)));
+    const handH = parseFloat(getComputedStyle(root.querySelector('.game')!).getPropertyValue('--hand-h')) || 172;
+    top = 92;
+    bottom = Math.round(handH + 96);
     void desktop;
     stage.style.setProperty('--inset-top', `${top}px`);
     stage.style.setProperty('--inset-bottom', `${bottom}px`);
@@ -679,7 +680,8 @@ export function startMatch(root: HTMLElement, opts: MatchOptions): void {
       <div class="dcards2">${cards}</div>${up}</div>`;
   }
 
-  let lastHand: string[] = [];
+  /** Startet mit der aktuellen Hand – ausgeteilt wird erst nach dem Münzwurf. */
+  let lastHand: string[] = [...state.players[humanSide()].hand];
   const drawn = new Map<number, number>();
   function trackDraws() {
     const hand = state.players[humanSide()].hand;
@@ -739,6 +741,8 @@ export function startMatch(root: HTMLElement, opts: MatchOptions): void {
       el.classList.add('out');
       setTimeout(() => el.remove(), 500);
       introDone = true;
+      lastHand = [];
+      root.querySelector('.game')!.classList.remove('intro');
       announce(youStart ? 'Du bist am Zug' : 'Gegner ist am Zug', '', firstSide);
       render();
       scheduleAi();
