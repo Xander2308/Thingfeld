@@ -11,6 +11,7 @@ export interface HudHandlers {
   onConfirmAttack(): void;
   onHelp(): void;
   onHistory(): void;
+  onSlot(slot: number): void;
 }
 
 export interface HudView {
@@ -23,6 +24,7 @@ export interface HudView {
   canSkipKarte: boolean;
   infoHtml: string;
   attackPending: boolean;
+  slotChoices: { label: string; slot: number }[];
 }
 
 const sideName = (s: 'A' | 'B') => (s === 'A' ? 'Blau' : 'Rot');
@@ -31,6 +33,7 @@ export const friendly = (line: string) => line.replace(/\bA\b/g, 'Blau').replace
 function cardText(id: string): string {
   const c = CARDS[id];
   const kw = c.keywords?.length ? c.keywords.join(', ') : '';
+  if (c.type === 'banner') return `⚑ ${c.text ?? ''}`;
   if (c.type === 'unit') return `${c.atk}/${c.hp}${kw ? ' · ' + kw : ''}<br>${c.abilityText ?? ''}`;
   return c.text ?? '';
 }
@@ -81,6 +84,7 @@ export function renderHud(root: HTMLElement, state: MatchState, view: HudView, h
     if (view.attackPending) add('Angreifen!', h.onConfirmAttack, true);
     if (view.canSkipFeld) add('Bewegung überspringen', h.onSkipFeld);
     if (view.untargetedReady) add('Ausspielen', h.onPlayUntargeted, true);
+    for (const c of view.slotChoices) add(c.label, () => h.onSlot(c.slot), true);
     if (view.canSkipKarte) add('Keine Karte – Zug beenden', h.onSkipKarte);
   }
 

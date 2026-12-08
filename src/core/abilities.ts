@@ -24,12 +24,15 @@ export function adjacentUnits(board: BoardState, placeId: string): Unit[] {
 const adjacentAllies = (board: BoardState, u: Unit) => adjacentUnits(board, u.place).filter((x) => x.side === u.side);
 const adjacentEnemies = (board: BoardState, u: Unit) => adjacentUnits(board, u.place).filter((x) => x.side !== u.side);
 
+export const hasBanner = (board: BoardState, side: Side, id: string) => board.banners?.[side]?.includes(id) ?? false;
+
 export function effectiveAtk(board: BoardState, u: Unit): number {
   let atk = u.atk;
   if (u.keywords.includes('wut') && u.hp < u.maxHp) atk += (hasMastery(u, 'raserei') ? 2 : 1) * SCALE;
   const allies = adjacentAllies(board, u);
   atk += allies.filter((a) => hasAbility(a, 'heldenlied')).length * SCALE;
-  if (hasAbility(u, 'rudel')) atk += allies.length * SCALE;
+  if (hasAbility(u, 'rudel') || hasBanner(board, u.side, 'rudelhorn')) atk += allies.length * SCALE;
+  if (hasBanner(board, u.side, 'kriegsbanner')) atk = Math.round(atk * 1.15);
   return atk;
 }
 
@@ -41,7 +44,7 @@ export function effectiveRange(board: BoardState, u: Unit, targetPlace: string):
   if (!u.keywords.includes('fernkampf')) return u.range;
   void targetPlace;
   const scout = adjacentAllies(board, u).some((a) => hasAbility(a, 'spaeher'));
-  return u.range + (scout ? 1 : 0);
+  return u.range + (scout ? 1 : 0) + (hasBanner(board, u.side, 'odinsauge') ? 1 : 0);
 }
 
 export function damageReduction(board: BoardState, u: Unit): number {
@@ -54,10 +57,16 @@ export function canMove(board: BoardState, u: Unit): boolean {
 }
 
 export function canSiege(board: BoardState, u: Unit, hqPlace: string): boolean {
-  return hasAbility(u, 'belagerung') && distance(board.map, u.place, hqPlace) <= 2;
+  return (hasAbility(u, 'belagerung') || hasBanner(board, u.side, 'belagerungsturm')) && distance(board.map, u.place, hqPlace) <= 2;
 }
 
 export function cardCost(board: BoardState, side: Side, card: CardDef): number {
   const eye = board.units.some((u) => u.side === side && hasMastery(u, 'auge'));
   return eye ? Math.max(1, card.cost - 1) : card.cost;
+}
+
+/** Schaden nach fester Reduktion und Schildstandarte (ohne Schild). */
+export function reducedDamage(board: BoardState, u: Unit, dmg: number): number {
+  const d = Math.max(0, dmg - damageReduction(board, u));
+  return hasBanner(board, u.side, 'schildstandarte') ? Math.round(d * 0.85) : d;
 }

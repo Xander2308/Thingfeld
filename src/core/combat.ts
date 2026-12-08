@@ -1,4 +1,4 @@
-import { adjacentUnits, canSiege, damageReduction, effectiveAtk, effectiveRange, hasAbility, hasMastery, levelOf } from './abilities';
+import { adjacentUnits, canSiege, effectiveAtk, effectiveRange, hasAbility, hasBanner, hasMastery, levelOf, reducedDamage } from './abilities';
 import { distance, neighbors } from './map';
 import { SCALE } from './scale';
 import type { BoardState, Level, Side, Unit } from './types';
@@ -51,7 +51,7 @@ function rawDamage(board: BoardState, attacker: Unit, targetPlace: string, vsHq 
 
 /** Schaden nach Reduktion und Schild, ohne Zustand zu ändern. */
 function landed(board: BoardState, u: Unit, dmg: number): number {
-  const d = Math.max(0, dmg - damageReduction(board, u));
+  const d = reducedDamage(board, u, dmg);
   if (d > 0 && u.keywords.includes('schild') && !u.shieldUsed) return 0;
   return d;
 }
@@ -64,7 +64,7 @@ export function takeDamage(u: Unit, dmg: number): Unit {
 
 /** Trifft eine Einheit mit Reduktion (Schildwall, Frostpanzer) und Schild. */
 export function hitUnit(board: BoardState, u: Unit, dmg: number): Unit {
-  return takeDamage(u, Math.max(0, dmg - damageReduction(board, u)));
+  return takeDamage(u, reducedDamage(board, u, dmg));
 }
 
 export function resolveAttack(
@@ -83,7 +83,8 @@ export function resolveAttack(
 
   let a = hitUnit(board, attacker, toAttacker);
   let d = hitUnit(board, defender, toDefender);
-  if (hasAbility(attacker, 'frostbiss')) d = { ...d, frozenUntilTurn: board.turn + 2 };
+  const inValley = levelOf(board, attacker.place) === 'tal' || levelOf(board, defender.place) === 'tal';
+  if (hasAbility(attacker, 'frostbiss') || (inValley && hasBanner(board, attacker.side, 'frostaltar'))) d = { ...d, frozenUntilTurn: board.turn + 2 };
   if (retaliates && hasMastery(defender, 'frostbiss')) a = { ...a, frozenUntilTurn: board.turn + 3 };
 
   const killed = d.hp <= 0;

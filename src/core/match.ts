@@ -3,7 +3,7 @@ import { REFERENZ_V2 } from './maps/referenz-v2';
 import { shuffle } from './rng';
 import type { Faction, MatchState, PlayerState, Side } from './types';
 
-const HQ_HP = 200;
+export const HQ_HP = 200;
 const START_HAND = 4;
 export const HAND_LIMIT = 7;
 
@@ -21,6 +21,7 @@ export function createMatch(seed: number, factions: Record<Side, Faction>): Matc
     flood: null,
     collapsed: [],
     turn: 1,
+    banners: { A: [], B: [] },
     seed: s2,
     active: 'A',
     phase: 'feld',

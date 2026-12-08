@@ -14,8 +14,10 @@ describe('Karten', () => {
       if (c.type === 'unit') {
         expect(c.atk, c.id).toBeTypeOf('number');
         expect(c.hp, c.id).toBeTypeOf('number');
-      } else {
+      } else if (c.type === 'spell') {
         expect(c.onPlay, c.id).toBeDefined();
+      } else {
+        expect(c.text, c.id).toBeTruthy();
       }
     }
   });

@@ -1,10 +1,11 @@
-import { adjacentUnits as adjUnits, cardCost, hasAbility, hasMastery } from './abilities';
+import { adjacentUnits as adjUnits, cardCost, hasAbility, hasBanner, hasMastery } from './abilities';
 import { CARDS } from './cards';
 import { SCALE } from './scale';
 import { attackTargets, hitUnit, resolveAttack, type AttackTarget } from './combat';
 import { neighbors } from './map';
 import { drawCard } from './match';
-import { createOffer, DRAFT_EVERY, insertIntoDeck } from './draft';
+import { createOffer, DRAFT_EVERY, insertIntoDeck, runeCount } from './draft';
+import { HQ_HP } from './match';
 import { reachablePlaces } from './movement';
 import type { CardDef, Effect, MatchState, Side, Unit } from './types';
 
@@ -12,7 +13,7 @@ export type Action =
   | { type: 'move'; uid: string; to: string }
   | { type: 'attack'; uid: string; target: AttackTarget }
   | { type: 'skipFeld' }
-  | { type: 'play'; handIndex: number; place?: string; targetUid?: string }
+  | { type: 'play'; handIndex: number; place?: string; targetUid?: string; slot?: number }
   | { type: 'skipKarte' }
   | { type: 'draftPick'; choice: number; targetUid?: string };
 
@@ -21,6 +22,7 @@ const MAX_MANA = 6;
 export const START_MANA = 2;
 export const UNIT_LIMIT = 5;
 export const OFFER_UPGRADE = 3;
+export const BANNER_SLOTS = 2;
 const other = (s: Side): Side => (s === 'A' ? 'B' : 'A');
 
 function place(state: MatchState, id: string) {
@@ -97,7 +99,11 @@ export function legalActions(state: MatchState): Action[] {
       const card = CARDS[cardId];
       if (cardCost(state, side, card) > p.mana) return;
       if (card.condition === 'holdsRune' && !holdsRune(state, side)) return;
-      if (card.type === 'unit') {
+      if (card.type === 'banner') {
+        const own = state.banners[side];
+        if (own.length < BANNER_SLOTS) out.push({ type: 'play', handIndex });
+        else for (let slot = 0; slot < BANNER_SLOTS; slot++) out.push({ type: 'play', handIndex, slot });
+      } else if (card.type === 'unit') {
         if (state.units.filter((u) => u.side === side).length >= UNIT_LIMIT) return;
         for (const pl of deployPlaces(state, side, card)) out.push({ type: 'play', handIndex, place: pl });
       } else if (card.onPlay) {
@@ -116,7 +122,24 @@ function checkWinner(state: MatchState): MatchState {
   const b = state.players.B.hqHp;
   if (a > 0 && b > 0) return state;
   const winner: MatchState['winner'] = a <= 0 && b <= 0 ? (a === b ? 'draw' : a > b ? 'A' : 'B') : a <= 0 ? 'B' : 'A';
-  return { ...state, winner, phase: 'ende', log: [...state.log, winner === 'draw' ? 'Unentschieden!' : `${winner} gewinnt!`] };
+  const both = a <= 0 && b <= 0;
+  const reason = both ? [winner === 'draw' ? 'Beide Langhäuser fallen gleichzeitig' : `Beide Langhäuser fallen – ${winner} hat mehr übrig`] : [];
+  return { ...state, winner, phase: 'ende', log: [...state.log, ...reason, winner === 'draw' ? 'Unentschieden!' : `${winner} gewinnt!`] };
+}
+
+/** Runen-Druck: am Rundenende macht jede gehaltene Rune 10 Schaden am gegnerischen Langhaus. */
+function runePressure(state: MatchState): MatchState {
+  const dmg = { A: runeCount(state, 'B') * SCALE, B: runeCount(state, 'A') * SCALE };
+  let s = state;
+  for (const side of ['A', 'B'] as const) {
+    if (!dmg[side]) continue;
+    s = {
+      ...s,
+      players: { ...s.players, [side]: { ...s.players[side], hqHp: s.players[side].hqHp - dmg[side] } },
+      log: [...s.log, `Runen von ${other(side)} treffen das Langhaus von ${side} (${dmg[side]})`],
+    };
+  }
+  return s;
 }
 
 /** Ermüdung: am Ende jeder Runde (nach Zug von B) gleichzeitig für alle mit leerem Deck. */
@@ -139,7 +162,7 @@ function endTurn(state: MatchState): MatchState {
   const quiet = state.log.length === 0 || state.log[state.log.length - 1].startsWith('— Zug');
   let s = quiet ? { ...state, log: [...state.log, `${state.active} passt`] } : state;
   s = drawCard(s, s.active);
-  if (s.active === 'B') s = roundEndFatigue(s);
+  if (s.active === 'B') s = runePressure(roundEndFatigue(s));
   s = checkWinner(s);
   if (s.winner) return s;
   const next = other(s.active);
@@ -163,6 +186,9 @@ function endTurn(state: MatchState): MatchState {
 /** Zugbeginn-Fähigkeiten: Regeneration, Sumpfgift. */
 function startOfTurn(state: MatchState, side: Side): MatchState {
   let s = state;
+  if (hasBanner(s, side, 'yggdrasil')) {
+    s = { ...s, units: s.units.map((x) => (x.side === side ? { ...x, hp: Math.min(x.maxHp, x.hp + SCALE) } : x)) };
+  }
   for (const u of state.units.filter((x) => x.side === side)) {
     if (hasAbility(u, 'regeneration')) {
       const master = hasMastery(u, 'regeneration');
@@ -278,6 +304,12 @@ function playCard(state: MatchState, action: Extract<Action, { type: 'play' }>):
     players: { ...state.players, [side]: { ...p, hand, mana: p.mana - cardCost(state, side, card) } },
     log: [...state.log, `${side} spielt ${card.name}${playSuffix(state, action)}`],
   };
+  if (card.type === 'banner') {
+    const own = [...s.banners[side]];
+    if (action.slot !== undefined) own[action.slot] = card.id;
+    else own.push(card.id);
+    s = { ...s, banners: { ...s.banners, [side]: own } };
+  }
   if (card.type === 'unit') {
     const u: Unit = {
       uid: `u${s.nextUid}`,
@@ -353,6 +385,9 @@ export function applyTrusted(state: MatchState, action: Action): MatchState {
       s = processDeaths(state, s);
       const att = s.units.find((u) => u.uid === action.uid);
       if (att && killed && hasMastery(att, 'seelenfang')) s = drawCard(s, side);
+      if (killed && hasBanner(s, side, 'walhallsruf')) {
+        s = { ...s, players: { ...s.players, [side]: { ...s.players[side], hqHp: Math.min(HQ_HP, s.players[side].hqHp + SCALE) } } };
+      }
       if (att && !wasBonus && killed && hasAbility(att, 'blutrausch') && attackTargets(s, att.uid).length) {
         s = { ...s, phase: 'feld', bonus: { uid: att.uid, kind: 'attack' } };
       } else if (att && !wasBonus && hasMastery(att, 'hetzjagd') && reachablePlaces(s, att.uid, 1).length) {

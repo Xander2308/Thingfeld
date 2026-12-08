@@ -10,6 +10,11 @@ export function runesHeld(state: MatchState, side: Side): number {
   return state.units.filter((u) => u.side === side && state.map.places.find((p) => p.id === u.place)?.rune).length;
 }
 
+/** Gehaltene Runen, mit Runenmeister doppelt gezählt. */
+export function runeCount(state: MatchState, side: Side): number {
+  return runesHeld(state, side) * (state.banners?.[side]?.includes('runenmeister') ? 2 : 1);
+}
+
 export function rarityWeights(runes: number): Record<Rarity, number> {
   return {
     gewoehnlich: Math.max(0, 60 - 10 * runes),
@@ -33,7 +38,7 @@ function rollRarity(weights: Record<Rarity, number>, seed: number): [Rarity, num
 /** Erzeugt ein Draft-Angebot für `side` (setzt draftOffer und schreitet den Seed fort). */
 export function createOffer(state: MatchState, side: Side): MatchState {
   const pool = draftPool(state.players[side].faction);
-  const weights = rarityWeights(runesHeld(state, side));
+  const weights = rarityWeights(runeCount(state, side));
   let seed = state.seed;
   const cards: string[] = [];
   while (cards.length < OFFER_SIZE) {

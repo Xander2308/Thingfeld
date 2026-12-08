@@ -53,6 +53,7 @@ export interface BoardState {
   flood: { untilTurn: number } | null;
   collapsed: string[];
   turn: number;
+  banners: Record<Side, string[]>;
 }
 
 export type Rarity = 'gewoehnlich' | 'selten' | 'episch' | 'legendaer';
@@ -74,7 +75,7 @@ export interface CardDef {
   faction: Faction | 'neutral';
   rarity: Rarity;
   cost: number;
-  type: 'unit' | 'spell';
+  type: 'unit' | 'spell' | 'banner';
   atk?: number;
   hp?: number;
   move?: number;

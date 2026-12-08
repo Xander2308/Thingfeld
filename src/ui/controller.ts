@@ -10,7 +10,7 @@ import { friendly, renderHud } from './render-hud';
 import { renderMap, type Fx, type Highlight } from './render-map';
 
 type Selection = { kind: 'unit'; uid: string } | { kind: 'card'; handIndex: number } | null;
-type Inspect = { kind: 'unit'; uid: string } | { kind: 'card'; id: string } | null;
+type Inspect = { kind: 'unit'; uid: string } | { kind: 'card'; id: string; owner?: Side } | null;
 
 export interface MatchOptions {
   seed: number;
@@ -36,6 +36,7 @@ const HELP = `
   <p>Nahkämpfer greifen benachbarte Feinde an, Fernkämpfer bis 2 Felder weit. Im Nahkampf schlägt der Verteidiger gleichzeitig zurück.
   Von der Höhe +15 % Schaden, von unten −15 % (gerundet). Wer tötet, steigt eine Stufe auf (+10/+10). Auf <b>Stufe 3</b> wird die Meisterschaft der Einheit freigeschaltet (goldener Rand).</p>
   <p>Jede Einheit hat eine eigene Fähigkeit – tippe sie an, um sie zu lesen. Du darfst höchstens <b>5 Einheiten</b> gleichzeitig auf dem Feld haben.</p>
+  <p><b>Banner</b> legst du neben dein Langhaus (2 Plätze); sie wirken dauerhaft. <b>Runen:</b> Jede Rune, auf der deine Einheit steht, macht am Rundenende 10 Schaden am gegnerischen Langhaus.</p>
   <p>Steht deine Einheit auf einem Einstieg des Gegners, kann sie sein <b>Langhaus</b> angreifen. Fällt es auf 0, hast du gewonnen.</p>
   <p>Frisch eingesetzte Einheiten handeln erst im nächsten Zug. Halte die Rune auf einem Plateau, dann darfst du auf dem Ausguck daneben einsetzen.</p>
   <button class="primary close">Verstanden</button>`;
@@ -190,6 +191,13 @@ export function startMatch(root: HTMLElement, opts: MatchOptions): void {
   }
 
   svg.addEventListener('click', (ev) => {
+    const b = (ev.target as Element).closest('[data-banner]');
+    if (b) {
+      const [side, slot] = b.getAttribute('data-banner')!.split(':');
+      const id = state.banners[side as Side][Number(slot)];
+      if (id) { inspect = { kind: 'card', id, owner: side as Side }; render(); }
+      return;
+    }
     const g = (ev.target as Element).closest('[data-place]');
     if (g) onPlace(g.getAttribute('data-place')!);
   });
@@ -238,7 +246,7 @@ export function startMatch(root: HTMLElement, opts: MatchOptions): void {
 
   function cardInfo(id: string): string {
     const c = CARDS[id];
-    const stats = c.type === 'unit' ? `⚔ ${c.atk} · ♥ ${c.hp} · Bewegung ${c.move ?? 1} · Reichweite ${c.range ?? 1}` : 'Zauber';
+    const stats = c.type === 'unit' ? `⚔ ${c.atk} · ♥ ${c.hp} · Bewegung ${c.move ?? 1} · Reichweite ${c.range ?? 1}` : c.type === 'banner' ? 'Banner – bleibt neben deinem Langhaus liegen (max. 2)' : 'Zauber';
     return `<div class="title"><b>${c.name}</b> · ${c.cost} Mana</div><div>${stats}</div>${abilityLines(id, 1)}`;
   }
 
@@ -304,7 +312,9 @@ export function startMatch(root: HTMLElement, opts: MatchOptions): void {
         if (acts.some((a) => a.type === 'play' && a.handIndex === firstIndexOf(i))) playable.add(i);
       });
     }
-    const untargeted = selection?.kind === 'card' ? actionsForSelection().find((a) => a.type === 'play' && !a.place && !a.targetUid) : undefined;
+    const untargeted = selection?.kind === 'card' ? actionsForSelection().find((a) => a.type === 'play' && !a.place && !a.targetUid && a.slot === undefined) : undefined;
+    const slotActs = selection?.kind === 'card' ? actionsForSelection().filter((a): a is Extract<Action, { type: 'play' }> => a.type === 'play' && a.slot !== undefined) : [];
+    const slotChoices = slotActs.map((a) => ({ slot: a.slot!, label: `Ersetzt ${CARDS[state.banners[state.active][a.slot!]].name}` }));
 
     renderMap(svg, state, highlight(), fx);
     renderHud(
@@ -320,6 +330,7 @@ export function startMatch(root: HTMLElement, opts: MatchOptions): void {
         canSkipKarte: acts.some((a) => a.type === 'skipKarte'),
         infoHtml: info(),
         attackPending: pending?.type === 'attack',
+        slotChoices,
       },
       {
         onCard: (i) => {
@@ -335,17 +346,19 @@ export function startMatch(root: HTMLElement, opts: MatchOptions): void {
         onConfirmAttack: () => pending && act(pending),
         onHelp: () => { help = true; render(); },
         onHistory: () => { history = true; render(); },
+        onSlot: (slot) => { const a = slotActs.find((x) => x.slot === slot); if (a) act(a); },
       },
     );
     overlay.hidden = !handover && !help && !history && !draftOpen();
-    if (draftOpen()) overlay.innerHTML = draftHtml();
+    const setOverlay = (html: string) => { if (overlay.dataset.html !== html) { overlay.innerHTML = html; overlay.dataset.html = html; } };
+    if (draftOpen()) setOverlay(draftHtml());
     else if (history) {
       const rows = state.log.map((l) => (l.startsWith('— Zug') ? `<h3>${friendly(l).replace(/—/g, '').trim()}</h3>` : `<div>${friendly(l)}</div>`)).join('');
-      overlay.innerHTML = `<div class="helpbox history"><h2>Verlauf</h2>${rows || '<div>Noch nichts passiert.</div>'}<button class="primary close">Schließen</button></div>`;
+      setOverlay(`<div class="helpbox history"><h2>Verlauf</h2>${rows || '<div>Noch nichts passiert.</div>'}<button class="primary close">Schließen</button></div>`);
       const box = overlay.querySelector('.history');
       if (box) box.scrollTop = box.scrollHeight;
-    } else if (help) overlay.innerHTML = `<div class="helpbox">${HELP}</div>`;
-    else if (handover) overlay.innerHTML = `<div class="handover"><strong>${sideName(state.active)} ist dran</strong><span>Gerät übergeben und tippen</span></div>`;
+    } else if (help) setOverlay(`<div class="helpbox">${HELP}</div>`);
+    else if (handover) setOverlay(`<div class="handover"><strong>${sideName(state.active)} ist dran</strong><span>Gerät übergeben und tippen</span></div>`);
   }
 
   render();

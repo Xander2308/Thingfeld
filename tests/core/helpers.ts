@@ -25,5 +25,5 @@ export function unit(side: 'A' | 'B', place: string, over: Partial<Unit> = {}): 
 }
 
 export function boardWith(units: Unit[], opts: Partial<BoardState> = {}): BoardState {
-  return { map: REFERENZ_V2, units, flood: null, collapsed: [], turn: 5, ...opts };
+  return { map: REFERENZ_V2, units, flood: null, collapsed: [], turn: 5, banners: { A: [], B: [] }, ...opts };
 }

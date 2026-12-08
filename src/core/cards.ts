@@ -22,6 +22,15 @@ const list: CardDef[] = [
   { id: 'joermungandr', name: 'Jörmungandr', faction: 'joetunn', rarity: 'legendaer', cost: 6, type: 'unit', atk: 50, hp: 160, move: 1, keywords: ['schwimmen'], onPlay: { kind: 'flood', rounds: 2 }, mastery: 'wuergegriff', abilityText: 'Weltenschlange: Schwimmen. Beim Ausspielen wird das Tal für 2 Runden geflutet.', masteryText: 'Würgegriff: Benachbarte Feinde können sich nicht bewegen.' },
   { id: 'flut', name: 'Flut', faction: 'neutral', rarity: 'selten', cost: 4, type: 'spell', onPlay: { kind: 'flood', rounds: 2 }, text: 'Flutet das Tal für 2 Runden' },
   { id: 'brueckensturz', name: 'Brückensturz', faction: 'neutral', rarity: 'gewoehnlich', cost: 2, type: 'spell', onPlay: { kind: 'collapseBridge' }, text: 'Eine Brücke stürzt dauerhaft ein' },
+  { id: 'kriegsbanner', name: 'Kriegsbanner', faction: 'neutral', rarity: 'gewoehnlich', cost: 2, type: 'banner', text: 'Banner: Eigene Einheiten +15 % Angriff.' },
+  { id: 'schildstandarte', name: 'Schildstandarte', faction: 'neutral', rarity: 'gewoehnlich', cost: 2, type: 'banner', text: 'Banner: Eigene Einheiten erleiden 15 % weniger Schaden.' },
+  { id: 'rudelhorn', name: 'Rudelhorn', faction: 'neutral', rarity: 'selten', cost: 3, type: 'banner', text: 'Banner: Alle eigenen Einheiten haben Rudel (+10 Angriff je benachbartem Verbündeten).' },
+  { id: 'odinsauge', name: 'Odins Auge', faction: 'neutral', rarity: 'selten', cost: 3, type: 'banner', text: 'Banner: Eigene Fernkämpfer +1 Reichweite.' },
+  { id: 'walhallsruf', name: 'Walhalls Ruf', faction: 'neutral', rarity: 'selten', cost: 3, type: 'banner', text: 'Banner: Jeder eigene Kill heilt dein Langhaus um 10.' },
+  { id: 'frostaltar', name: 'Frostaltar', faction: 'neutral', rarity: 'selten', cost: 3, type: 'banner', text: 'Banner: Eigene Angriffe im oder aus dem Tal frieren das Ziel ein.' },
+  { id: 'yggdrasil', name: 'Yggdrasils Wurzel', faction: 'neutral', rarity: 'episch', cost: 4, type: 'banner', text: 'Banner: Zu Beginn deines Zuges heilen alle eigenen Einheiten 10.' },
+  { id: 'belagerungsturm', name: 'Belagerungsturm', faction: 'neutral', rarity: 'episch', cost: 4, type: 'banner', text: 'Banner: Eigene Einheiten greifen das Langhaus aus 2 Feldern an.' },
+  { id: 'runenmeister', name: 'Runenmeister', faction: 'neutral', rarity: 'legendaer', cost: 5, type: 'banner', text: 'Banner: Jede gehaltene Rune zählt doppelt (Draft und Runen-Druck).' },
   { id: 'seher', name: 'Seherin', faction: 'neutral', rarity: 'episch', cost: 3, type: 'spell', onPlay: { kind: 'draw', count: 2 }, text: 'Ziehe 2 Karten' },
 ];
 
@@ -32,10 +41,10 @@ const rep = (id: string, n: number) => Array<string>(n).fill(id);
 export const STARTDECK: Record<Faction, string[]> = {
   asen: [
     ...rep('schildmaid', 3), ...rep('bogenschuetze', 3), ...rep('berserker', 2), ...rep('einherjar', 2),
-    ...rep('speerwurf', 2), 'skalde', 'iduns_apfel', 'walkuere',
+    'speerwurf', 'kriegsbanner', 'skalde', 'iduns_apfel', 'walkuere',
   ],
   joetunn: [
-    ...rep('frostling', 3), ...rep('trollwaechter', 3), ...rep('nebelwolf', 2), ...rep('steinwerfer', 2),
+    ...rep('frostling', 2), 'schildstandarte', ...rep('trollwaechter', 3), ...rep('nebelwolf', 2), ...rep('steinwerfer', 2),
     ...rep('reifriese', 2), ...rep('eisatem', 2), 'moorhexe',
   ],
 };

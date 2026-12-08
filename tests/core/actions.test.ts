@@ -169,6 +169,7 @@ describe('Sieg', () => {
     expect(both(5, 8).winner).toBe('B');
     expect(both(8, 5).winner).toBe('A');
     expect(both(5, 5).winner).toBe('draw');
+    expect(both(5, 8).log).toContain('Beide Langhäuser fallen – B hat mehr übrig');
   });
 });
 

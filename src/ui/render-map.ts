@@ -102,6 +102,18 @@ export function renderMap(svg: SVGSVGElement, state: MatchState, highlight: High
     svg.append(g);
   }
 
+  for (const side of ['A', 'B'] as const) {
+    const hq = places.find((p) => p.kind === 'hq' && p.side === side)!;
+    [-1, 1].forEach((dir, slot) => {
+      const id = state.banners[side][slot];
+      const x = hq.x + dir * 95;
+      const g = el('g', { 'data-banner': `${side}:${slot}`, class: 'place' });
+      g.append(el('rect', { x: x - 38, y: hq.y - 16, width: 76, height: 32, rx: 6, fill: id ? (side === 'A' ? '#2b5a8f' : '#8f2f2b') : 'rgba(0,0,0,0.25)', stroke: '#d8cfb8', 'stroke-width': 1.5, 'stroke-dasharray': id ? '' : '4 4' }));
+      g.append(el('text', { x, y: hq.y + 5, 'text-anchor': 'middle', 'font-size': 11, fill: '#f2ecdc', class: 'label' }, id ? `⚑ ${(CARDS[id]?.name ?? '').slice(0, 9)}` : 'Banner'));
+      svg.append(g);
+    });
+  }
+
   if (fx.arrow) {
     const a = byId.get(fx.arrow.from)!;
     const b = byId.get(fx.arrow.to)!;

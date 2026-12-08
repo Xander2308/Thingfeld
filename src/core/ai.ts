@@ -10,6 +10,8 @@ const other = (s: Side): Side => (s === 'A' ? 'B' : 'A');
 /** Wert einer Karte im Deck für die KI (Draft-Entscheidung gegen Upgrade). */
 /** Gewicht für das Vorrücken jeder eigenen Einheit Richtung gegnerisches Langhaus. */
 export const AGGRESSION = 1.2;
+/** Zug zur nächsten Rune (je Einheit, ab 3 Feldern Nähe). */
+export const RUNE_PULL = 0.8;
 const RARITY_VALUE = { gewoehnlich: 0.5, selten: 1.2, episch: 1.8, legendaer: 3 } as const;
 
 export function evaluate(state: MatchState, side: Side): number {
@@ -21,8 +23,15 @@ export function evaluate(state: MatchState, side: Side): number {
   let score = (3 * (me.hqHp - foe.hqHp)) / SCALE;
   for (const u of state.units) score += (u.side === side ? 1 : -1) * ((effectiveAtk(state, u) + u.hp) / SCALE + (u.level - 1) * 2);
   score += 4 * (runesHeld(state, side) - runesHeld(state, other(side)));
+  score += 3 * ((state.banners?.[side]?.length ?? 0) - (state.banners?.[other(side)]?.length ?? 0));
   score += me.deck.reduce((n, id) => n + (RARITY_VALUE[CARDS[id]?.rarity ?? 'gewoehnlich']), 0);
   const enemyHq = state.map.places.find((p) => p.kind === 'hq' && p.side === other(side))!;
+  const runes = state.map.places.filter((p) => p.rune).map((p) => p.id);
+  for (const u of state.units) {
+    if (u.side !== side) continue;
+    const toRune = Math.min(...runes.map((r) => distance(state.map, u.place, r)));
+    score += RUNE_PULL * Math.max(0, 3 - toRune);
+  }
   for (const u of state.units) {
     if (u.side === side) score += AGGRESSION * (10 - distance(state.map, u.place, enemyHq.id));
   }
