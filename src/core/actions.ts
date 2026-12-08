@@ -79,7 +79,11 @@ function spellTargets(state: MatchState, side: Side, effect: Effect): Partial<Ac
     case 'damage':
       return state.units.filter((u) => u.side !== side).map((u) => ({ targetUid: u.uid }));
     case 'heal':
+    case 'buffTarget':
+    case 'grantShield':
       return state.units.filter((u) => u.side === side).map((u) => ({ targetUid: u.uid }));
+    case 'damageFreeze':
+      return state.units.filter((u) => u.side !== side).map((u) => ({ targetUid: u.uid }));
     case 'damageOrHq': {
       const hq = state.map.places.find((p) => p.kind === 'hq' && p.side === other(side))!;
       return [...state.units.filter((u) => u.side !== side).map((u) => ({ targetUid: u.uid })), { place: hq.id }];
@@ -512,6 +516,15 @@ function applyEffect(
       const p = state.players[ctx.side];
       return { ...state, players: { ...state.players, [ctx.side]: { ...p, hqHp: Math.min(HQ_HP, p.hqHp + effect.hq) } } };
     }
+    case 'damageFreeze': {
+      const s = { ...state, units: state.units.map((u) => (u.uid === ctx.targetUid ? { ...u, frozenUntilTurn: state.turn + 2 } : u)) };
+      return damageUnit(s, ctx.targetUid!, effect.amount);
+    }
+    case 'shieldAll':
+      return {
+        ...state,
+        units: state.units.map((u) => (u.side === ctx.side ? { ...u, shieldUsed: false, keywords: u.keywords.includes('schild') ? u.keywords : [...u.keywords, 'schild'] } : u)),
+      };
     case 'grantShield':
       return {
         ...state,

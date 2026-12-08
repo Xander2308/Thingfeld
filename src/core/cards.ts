@@ -70,6 +70,31 @@ const list: CardDef[] = [
   { id: 'trollblut', name: 'Trollblut', faction: 'joetunn', rarity: 'gewoehnlich', cost: 2, type: 'spell', onPlay: { kind: 'healAll', amount: 20, hq: 0 }, text: 'Alle eigenen Einheiten heilen 20' },
   { id: 'heilquelle', name: 'Heilquelle', faction: 'neutral', rarity: 'gewoehnlich', cost: 1, type: 'spell', onPlay: { kind: 'heal', amount: 30 }, text: 'Eigene Einheit heilt 30' },
   { id: 'loki', name: 'Loki', faction: 'neutral', rarity: 'legendaer', cost: 5, type: 'unit', atk: 30, hp: 50, tribe: 'gott', onPlay: { kind: 'swapWithTarget' }, abilityText: 'Kampfschrei: Tauscht den Platz mit einer beliebigen Einheit.' },
+  // — Vanen: Natur, Heilung, Meer —
+  { id: 'hainhueterin', name: 'Hainhüterin', faction: 'vanen', rarity: 'gewoehnlich', cost: 1, type: 'unit', atk: 10, hp: 60, tribe: 'krieger', keywords: ['waechter'], mastery: 'schildwall', abilityText: 'Wächter: Feinde neben ihr müssen zuerst sie angreifen.', masteryText: 'Schildwall: Benachbarte Verbündete erleiden 10 Schaden weniger.' },
+  { id: 'seidkona', name: 'Seiðkona', faction: 'vanen', rarity: 'gewoehnlich', cost: 2, type: 'unit', atk: 20, hp: 30, range: 2, tribe: 'krieger', keywords: ['fernkampf'], onPlay: { kind: 'healAll', amount: 20, hq: 0 }, abilityText: 'Fernkampf. Kampfschrei: Alle eigenen Einheiten heilen 20.' },
+  { id: 'fjordrobbe', name: 'Fjordrobbe', faction: 'vanen', rarity: 'gewoehnlich', cost: 2, type: 'unit', atk: 20, hp: 50, tribe: 'bestie', keywords: ['schwimmen'], ability: 'regeneration', mastery: 'regeneration', abilityText: 'Schwimmen. Regeneration: Heilt zu Beginn deines Zuges 10.', masteryText: 'Heilt 20 und benachbarte Verbündete je 10.' },
+  { id: 'freyjas_katze', name: 'Freyjas Katze', faction: 'vanen', rarity: 'gewoehnlich', cost: 2, type: 'unit', atk: 20, hp: 40, move: 2, tribe: 'bestie', keywords: ['sprung'], mastery: 'hetzjagd', abilityText: 'Sprung: Darf auf jedem freien Ort deiner Hälfte eingesetzt werden – außer auf Runen.', masteryText: 'Hetzjagd: Darf nach einem Angriff noch 1 Feld ziehen.' },
+  { id: 'vanenkrieger', name: 'Vanenkrieger', faction: 'vanen', rarity: 'gewoehnlich', cost: 3, type: 'unit', atk: 30, hp: 80, tribe: 'krieger', mastery: 'schildwall', abilityText: 'Treuer Speerträger der Vanen.', masteryText: 'Schildwall: Benachbarte Verbündete erleiden 10 Schaden weniger.' },
+  { id: 'gullinborsti', name: 'Gullinborsti', faction: 'vanen', rarity: 'selten', cost: 3, type: 'unit', atk: 30, hp: 50, move: 2, tribe: 'bestie', keywords: ['ansturm'], ability: 'blutrausch', abilityText: 'Ansturm. Blutrausch: Nach einem Kill darf er sofort noch einmal angreifen.' },
+  { id: 'njoerd', name: 'Njörd', faction: 'vanen', rarity: 'episch', cost: 4, type: 'unit', atk: 30, hp: 80, tribe: 'gott', keywords: ['schwimmen'], onPlay: { kind: 'flood', rounds: 1 }, abilityText: 'Schwimmen. Kampfschrei: Flutet das Tal für 1 Runde.' },
+  { id: 'freyja', name: 'Freyja', faction: 'vanen', rarity: 'episch', cost: 5, type: 'unit', atk: 40, hp: 70, tribe: 'gott', keywords: ['sprung'], onPlay: { kind: 'healAll', amount: 20, hq: 10 }, mastery: 'seelenfang', abilityText: 'Sprung. Kampfschrei: Alle eigenen Einheiten heilen 20, dein Langhaus 10.', masteryText: 'Seelenfang: Jeder Kill bringt dir eine Karte.' },
+  { id: 'freyr', name: 'Freyr', faction: 'vanen', rarity: 'legendaer', cost: 6, type: 'unit', atk: 50, hp: 110, tribe: 'gott', onPlay: { kind: 'buffAdjacent', atk: 20 }, mastery: 'marschlied', abilityText: 'Kampfschrei: Benachbarte Verbündete erhalten dauerhaft +20 Angriff.', masteryText: 'Marschlied: Benachbarte Verbündete haben +1 Bewegung.' },
+  { id: 'wachstum', name: 'Wachstum', faction: 'vanen', rarity: 'gewoehnlich', cost: 1, type: 'spell', onPlay: { kind: 'buffTarget', atk: 10, hp: 10 }, text: 'Eigene Einheit erhält dauerhaft +10/+10' },
+  { id: 'seidr_fluch', name: 'Seiðr-Fluch', faction: 'vanen', rarity: 'gewoehnlich', cost: 2, type: 'spell', onPlay: { kind: 'damageFreeze', amount: 20 }, text: '20 Schaden an einer feindlichen Einheit; sie ist im nächsten Zug eingefroren' },
+  { id: 'lebensbaum', name: 'Lebensbaum', faction: 'vanen', rarity: 'selten', cost: 3, type: 'spell', onPlay: { kind: 'healAll', amount: 30, hq: 20 }, text: 'Alle eigenen Einheiten heilen 30, dein Langhaus 20' },
+  // — Zwerge: Schmiede, Runen, Stein —
+  { id: 'schildzwerg', name: 'Schildzwerg', faction: 'zwerge', rarity: 'gewoehnlich', cost: 1, type: 'unit', atk: 10, hp: 40, tribe: 'zwerg', keywords: ['waechter'], mastery: 'frostpanzer', abilityText: 'Wächter: Feinde neben ihm müssen zuerst ihn angreifen.', masteryText: 'Steinhaut: Erleidet 10 Schaden weniger.' },
+  { id: 'armbrustzwerg', name: 'Armbrustzwerg', faction: 'zwerge', rarity: 'gewoehnlich', cost: 2, type: 'unit', atk: 20, hp: 30, range: 2, tribe: 'zwerg', keywords: ['fernkampf'], mastery: 'salve', abilityText: 'Fernkampf: greift bis 2 Felder weit an.', masteryText: 'Salve: Jeder Angriff trifft zusätzlich einen zweiten Feind in Reichweite mit 10 Schaden.' },
+  { id: 'axtzwerg', name: 'Axtzwerg', faction: 'zwerge', rarity: 'gewoehnlich', cost: 3, type: 'unit', atk: 30, hp: 60, tribe: 'zwerg', keywords: ['wut'], mastery: 'raserei', abilityText: 'Wut: +10 Angriff, solange verletzt.', masteryText: 'Raserei: Wut gibt +20 statt +10.' },
+  { id: 'bergwacht', name: 'Bergwacht', faction: 'zwerge', rarity: 'gewoehnlich', cost: 3, type: 'unit', atk: 20, hp: 70, tribe: 'zwerg', keywords: ['waechter'], mastery: 'schildwall', abilityText: 'Wächter: Feinde neben ihr müssen zuerst sie angreifen.', masteryText: 'Schildwall: Benachbarte Verbündete erleiden 10 Schaden weniger.' },
+  { id: 'runenschmied', name: 'Runenschmied', faction: 'zwerge', rarity: 'selten', cost: 2, type: 'unit', atk: 10, hp: 40, tribe: 'zwerg', onPlay: { kind: 'buffTarget', atk: 10, hp: 10 }, abilityText: 'Kampfschrei: Eine benachbarte eigene Einheit erhält dauerhaft +10/+10.' },
+  { id: 'ballista', name: 'Ballista', faction: 'zwerge', rarity: 'selten', cost: 4, type: 'unit', atk: 30, hp: 40, range: 2, move: 1, tribe: 'zwerg', keywords: ['fernkampf'], ability: 'belagerung', mastery: 'belagerung', abilityText: 'Belagerung: Fernkampf; greift das Langhaus aus bis zu 3 Feldern Entfernung an.', masteryText: '+20 Schaden gegen Langhäuser.' },
+  { id: 'brokk', name: 'Brokk & Sindri', faction: 'zwerge', rarity: 'episch', cost: 5, type: 'unit', atk: 30, hp: 80, tribe: 'zwerg', onPlay: { kind: 'buffAdjacent', atk: 10 }, mastery: 'schildwall', abilityText: 'Kampfschrei: Benachbarte Verbündete erhalten dauerhaft +10 Angriff.', masteryText: 'Schildwall: Benachbarte Verbündete erleiden 10 Schaden weniger.' },
+  { id: 'durin', name: 'Durin', faction: 'zwerge', rarity: 'legendaer', cost: 6, type: 'unit', atk: 50, hp: 130, tribe: 'zwerg', keywords: ['waechter'], onPlay: { kind: 'shieldAll' }, abilityText: 'Wächter. Kampfschrei: Alle eigenen Einheiten erhalten einen Schild.' },
+  { id: 'schmiedefeuer', name: 'Schmiedefeuer', faction: 'zwerge', rarity: 'gewoehnlich', cost: 2, type: 'spell', onPlay: { kind: 'buffTarget', atk: 20, hp: 0 }, text: 'Eigene Einheit erhält dauerhaft +20 Angriff' },
+  { id: 'runenschild', name: 'Runenschild', faction: 'zwerge', rarity: 'gewoehnlich', cost: 1, type: 'spell', onPlay: { kind: 'grantShield' }, text: 'Eigene Einheit erhält einen Schild' },
+  { id: 'steinschlag', name: 'Steinschlag', faction: 'zwerge', rarity: 'selten', cost: 3, type: 'spell', onPlay: { kind: 'damage', amount: 40 }, text: '40 Schaden an einer feindlichen Einheit' },
 ];
 
 /** Sippen der Karten aus Etappe 1–5. */
@@ -93,6 +118,14 @@ export const STARTDECK: Record<Faction, string[]> = {
   joetunn: [
     'frostling', 'draugr', 'schildstandarte', 'trollwaechter', 'angrboda', ...rep('nebelwolf', 2), 'trollblut', 'garm', ...rep('steinwerfer', 2),
     ...rep('reifriese', 2), 'eisatem', 'moorhexe',
+  ],
+  vanen: [
+    ...rep('hainhueterin', 2), ...rep('seidkona', 2), ...rep('fjordrobbe', 2), 'freyjas_katze', ...rep('vanenkrieger', 2),
+    'gullinborsti', 'wachstum', 'seidr_fluch', 'lebensbaum', 'njoerd', 'heilquelle', 'kriegsbanner',
+  ],
+  zwerge: [
+    ...rep('schildzwerg', 2), ...rep('armbrustzwerg', 2), 'kriegsbanner', ...rep('axtzwerg', 2), ...rep('bergwacht', 2),
+    'runenschmied', 'ballista', 'schmiedefeuer', 'runenschild', 'steinschlag', 'brokk', 'schildstandarte',
   ],
 };
 

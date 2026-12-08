@@ -28,7 +28,7 @@ export interface MapDef {
 }
 
 export type Keyword = 'schild' | 'fernkampf' | 'schwimmen' | 'wut' | 'sprung' | 'waechter' | 'ansturm';
-export type Tribe = 'krieger' | 'bestie' | 'riese' | 'gott' | 'untoter';
+export type Tribe = 'krieger' | 'bestie' | 'riese' | 'gott' | 'untoter' | 'zwerg';
 
 export interface Unit {
   uid: string;
@@ -69,7 +69,7 @@ export interface ActiveEvent {
 }
 
 export type Rarity = 'gewoehnlich' | 'selten' | 'episch' | 'legendaer';
-export type Faction = 'asen' | 'joetunn';
+export type Faction = 'asen' | 'joetunn' | 'vanen' | 'zwerge';
 
 export type Effect =
   | { kind: 'damage'; amount: number }
@@ -97,7 +97,11 @@ export type Effect =
   /** Heilt eine eigene Einheit oder (ohne Ziel) das eigene Langhaus. */
   | { kind: 'healOrHq'; amount: number; hq: number }
   /** Eigene Einheit erhält (wieder) einen Schild. */
-  | { kind: 'grantShield' };
+  | { kind: 'grantShield' }
+  /** Schaden an einer feindlichen Einheit, die danach eingefroren ist. */
+  | { kind: 'damageFreeze'; amount: number }
+  /** Alle eigenen Einheiten erhalten einen Schild. */
+  | { kind: 'shieldAll' };
 
 export interface CardDef {
   id: string;
