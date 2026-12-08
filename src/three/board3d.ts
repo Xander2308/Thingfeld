@@ -1,51 +1,23 @@
 import * as THREE from 'three';
 import { effectiveAtk } from '../core/abilities';
 import { CARDS } from '../core/cards';
-import type { MatchState, Place, Side, Unit } from '../core/types';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import type { MatchState, Side, Unit } from '../core/types';
+import { rng } from './noise';
+import { type Anim, buildWorld, canvasTex, LEVEL_Y, toWorld } from './world';
 
 /**
  * 2,5D-Spielfeld, düster-mythisch: modelliertes Gelände (Low-Poly-Facetten), Mondlicht, Nebel,
  * Feuerschalen in Seitenfarbe, glühende Runensteine. Zeichnet einen Spielzustand mit three.js.
  */
 
-const S = 40; // Kartenpixel pro Welteinheit
-const LEVEL_Y: Record<Place['level'], number> = { tal: -0.5, ebene: 0, hoehe: 1.15 };
-const WATER_Y = -0.62;
 const FIRE: Record<Side, number> = { A: 0x4aa8ff, B: 0xff5a2e };
 const HALF_W = 11;
 const HALF_D = 11.5;
-type Anim = ((t: number) => void)[];
-
-/** Kartenkoordinate → Welt (um 180° gedreht, damit Blau unten/vorne steht). */
-export function toWorld(x: number, y: number): THREE.Vector2 {
-  return new THREE.Vector2(-(x - 340) / S, (360 - y) / S);
-}
-
-function rng(seed: number) {
-  let s = seed >>> 0;
-  return () => {
-    s = (s + 0x6d2b79f5) >>> 0;
-    let t = s;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
-
-const smooth = (e0: number, e1: number, x: number) => {
-  const t = Math.min(1, Math.max(0, (x - e0) / (e1 - e0)));
-  return t * t * (3 - 2 * t);
-};
-const noise = (x: number, z: number) =>
-  Math.sin(x * 1.31 + Math.sin(z * 0.73) * 1.7) * 0.5 + Math.sin(z * 1.67 + x * 0.41) * 0.35 + Math.sin((x + z) * 3.1) * 0.15;
-const valleyX = (z: number) => Math.sin(z * 0.55) * 0.45;
-
-function segDist(px: number, pz: number, a: THREE.Vector2, b: THREE.Vector2): number {
-  const abx = b.x - a.x;
-  const abz = b.y - a.y;
-  const t = Math.max(0, Math.min(1, ((px - a.x) * abx + (pz - a.y) * abz) / (abx * abx + abz * abz || 1)));
-  return Math.hypot(px - (a.x + abx * t), pz - (a.y + abz * t));
-}
+export { toWorld };
 
 export interface Board3D {
   renderer: THREE.WebGLRenderer;
@@ -62,23 +34,14 @@ export function createBoard3D(container: HTMLElement, state: MatchState): Board3
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.35;
+  renderer.toneMappingExposure = 1.6;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   container.append(renderer.domElement);
 
   const scene = new THREE.Scene();
-  scene.background = canvasTex(4, 256, (c) => {
-    const g = c.createLinearGradient(0, 0, 0, 256);
-    g.addColorStop(0, '#05080c');
-    g.addColorStop(0.6, '#142029');
-    g.addColorStop(1, '#2a3a44');
-    c.fillStyle = g;
-    c.fillRect(0, 0, 4, 256);
-  });
-  const fog = new THREE.Fog(0x16222b, 24, 50);
-  scene.fog = fog;
+  scene.fog = new THREE.FogExp2(0x1d2b36, 0.012);
 
-  const camera = new THREE.PerspectiveCamera(38, 1, 0.1, 120);
+  const camera = new THREE.PerspectiveCamera(38, 1, 0.1, 220);
   scene.add(new THREE.HemisphereLight(0x7f97b8, 0x2a2018, 1.15));
   const moon = new THREE.DirectionalLight(0xb4c8ff, 2.6);
   moon.position.set(-7, 13, 7);
@@ -99,10 +62,7 @@ export function createBoard3D(container: HTMLElement, state: MatchState): Board3
   };
 
   const anim: Anim = [];
-  buildTerrain(scene, state);
-  buildWater(scene, anim);
-  buildMountains(scene);
-  buildDecor(scene, state);
+  buildWorld(scene, state, anim);
   const { pickables, markers } = buildPlaces(scene, state, P, anim);
   buildParticles(scene, anim);
 
@@ -173,6 +133,12 @@ export function createBoard3D(container: HTMLElement, state: MatchState): Board3
   };
   window.addEventListener('pointermove', onMove);
 
+  const composer = new EffectComposer(renderer);
+  composer.addPass(new RenderPass(scene, camera));
+  const bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.55, 0.6, 0.82);
+  composer.addPass(bloom);
+  composer.addPass(new OutputPass());
+
   let camDist = 20;
   function resize() {
     const w = container.clientWidth || 1;
@@ -182,9 +148,9 @@ export function createBoard3D(container: HTMLElement, state: MatchState): Board3
     const vfov = THREE.MathUtils.degToRad(camera.fov);
     const hfov = 2 * Math.atan(Math.tan(vfov / 2) * camera.aspect);
     camDist = Math.max(9.2 / Math.tan(vfov / 2), 7.6 / Math.tan(hfov / 2));
-    fog.near = camDist * 0.95;
-    fog.far = camDist * 1.8;
     camera.updateProjectionMatrix();
+    composer.setSize(w, h);
+    bloom.setSize(w, h);
   }
   resize();
 
@@ -193,11 +159,11 @@ export function createBoard3D(container: HTMLElement, state: MatchState): Board3
   const loop = () => {
     const t = clock.getElapsedTime();
     tilt.lerp(target, 0.05);
-    const pitch = THREE.MathUtils.degToRad(61);
-    camera.position.set(tilt.x * 0.8, Math.sin(pitch) * camDist, Math.cos(pitch) * camDist + 0.6 + tilt.y * 0.4);
-    camera.lookAt(0, 0, 0.6);
+    const pitch = THREE.MathUtils.degToRad(50);
+    camera.position.set(tilt.x * 0.8, Math.sin(pitch) * camDist, Math.cos(pitch) * camDist + 0.9 + tilt.y * 0.4);
+    camera.lookAt(0, -0.3, 0.9);
     for (const f of anim) f(t);
-    renderer.render(scene, camera);
+    composer.render();
     raf = requestAnimationFrame(loop);
   };
   loop();
@@ -223,210 +189,6 @@ export function createBoard3D(container: HTMLElement, state: MatchState): Board3
       renderer.domElement.remove();
     },
   };
-}
-
-/* ---------- Gelände: modellierte Höhen, facettiert ---------- */
-
-function buildTerrain(scene: THREE.Scene, state: MatchState) {
-  const rand = rng(7);
-  const placeW = state.map.places.map((p) => ({ w: toWorld(p.x, p.y), lvl: p.level, hq: p.kind === 'hq' }));
-  const byId = new Map(state.map.places.map((p) => [p.id, toWorld(p.x, p.y)]));
-  const trails = state.map.edges.map((e) => [byId.get(e.a)!, byId.get(e.b)!] as const);
-  const lvlOf = new Map(state.map.places.map((p) => [p.id, p.level]));
-  // Plateaus: Kapseln zwischen Ausguck und Runenstein derselben Höhe
-  const plateaus = state.map.edges
-    .filter((e) => lvlOf.get(e.a) === 'hoehe' && lvlOf.get(e.b) === 'hoehe')
-    .map((e) => [byId.get(e.a)!, byId.get(e.b)!] as const);
-
-  const height = (x: number, z: number): number => {
-    let h = noise(x, z) * 0.07;
-    const dv = Math.abs(x - valleyX(z));
-    if (Math.abs(z) < 7.6) {
-      const carve = smooth(1.7, 0.95, dv) * smooth(7.6, 6.6, Math.abs(z));
-      h = h * (1 - carve) + (-0.95 + noise(z, x) * 0.05) * carve;
-    }
-    for (const [a, b] of plateaus) {
-      const d = segDist(x, z, a, b) + noise(x * 2, z * 2) * 0.18;
-      const up = smooth(1.85, 1.2, d);
-      h = h * (1 - up) + (LEVEL_Y.hoehe + noise(x * 3, z) * 0.06) * up;
-    }
-    const e = Math.max(Math.abs(x) - (HALF_W - 2.3), Math.abs(z) - (HALF_D - 1.9));
-    if (e > 0) h += e * 1.5 + (noise(x * 0.8, z * 0.8) + 1) * e * 0.5;
-    for (const p of placeW) {
-      const d = Math.hypot(x - p.w.x, z - p.w.y);
-      const r = p.hq ? 1.5 : 0.7;
-      const f = smooth(r + 0.45, r, d);
-      h = h * (1 - f) + LEVEL_Y[p.lvl] * f;
-    }
-    return h;
-  };
-
-  const geo = new THREE.PlaneGeometry(HALF_W * 2 + 6, HALF_D * 2 + 6, 150, 160);
-  geo.rotateX(-Math.PI / 2);
-  const pos = geo.attributes.position as THREE.BufferAttribute;
-  for (let i = 0; i < pos.count; i++) pos.setY(i, height(pos.getX(i), pos.getZ(i)));
-  const flat = geo.toNonIndexed();
-  flat.computeVertexNormals();
-  const fp = flat.attributes.position as THREE.BufferAttribute;
-  const fn = flat.attributes.normal as THREE.BufferAttribute;
-  const colors = new Float32Array(fp.count * 3);
-  const c = new THREE.Color();
-  const grass = [new THREE.Color(0x3c4a33), new THREE.Color(0x435138), new THREE.Color(0x384530)];
-  const mud = new THREE.Color(0x5a4a37);
-  const rock = new THREE.Color(0x585e63);
-  const darkRock = new THREE.Color(0x33373b);
-  const snow = new THREE.Color(0x7d8992);
-  const bed = new THREE.Color(0x2b3133);
-  for (let i = 0; i < fp.count; i += 3) {
-    // Farbe pro Dreieck (Facetten-Look)
-    const x = (fp.getX(i) + fp.getX(i + 1) + fp.getX(i + 2)) / 3;
-    const y = (fp.getY(i) + fp.getY(i + 1) + fp.getY(i + 2)) / 3;
-    const z = (fp.getZ(i) + fp.getZ(i + 1) + fp.getZ(i + 2)) / 3;
-    const ny = fn.getY(i);
-    c.copy(grass[Math.floor(rand() * grass.length)]);
-    if (y < -0.35) c.copy(bed);
-    if (ny < 0.8) c.copy(rock).lerp(darkRock, rand() * 0.6);
-    if (y > 0.9 && ny > 0.75) c.copy(snow).lerp(rock, smooth(-0.2, 0.6, noise(x * 1.7, z * 1.7)) * 0.7);
-    if (y > 1.8) c.copy(ny > 0.7 ? snow : darkRock);
-    let trail = Infinity;
-    for (const [a, b] of trails) trail = Math.min(trail, segDist(x, z, a, b));
-    if (trail < 0.2 && y > -0.4 && ny > 0.7) c.lerp(mud, 0.75);
-    c.offsetHSL(0, 0, (rand() - 0.5) * 0.02);
-    for (let k = 0; k < 3; k++) colors.set([c.r, c.g, c.b], (i + k) * 3);
-  }
-  flat.setAttribute('color', new THREE.BufferAttribute(colors, 3));
-  const mesh = new THREE.Mesh(flat, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, flatShading: true }));
-  mesh.receiveShadow = true;
-  mesh.castShadow = true;
-  scene.add(mesh);
-}
-
-function buildWater(scene: THREE.Scene, anim: Anim) {
-  const geo = new THREE.PlaneGeometry(3.2, 15, 1, 40);
-  const pos = geo.attributes.position as THREE.BufferAttribute;
-  for (let i = 0; i < pos.count; i++) pos.setX(i, pos.getX(i) + valleyX(-pos.getY(i)));
-  const water = new THREE.Mesh(
-    geo,
-    new THREE.MeshStandardMaterial({ color: 0x14303d, emissive: 0x0a2a3a, emissiveIntensity: 0.35, transparent: true, opacity: 0.9, roughness: 0.12, metalness: 0.4 }),
-  );
-  water.rotation.x = -Math.PI / 2;
-  water.position.y = WATER_Y;
-  water.receiveShadow = true;
-  scene.add(water);
-  // Nebelschwaden über dem Bach
-  const mistTex = canvasTex(128, 128, (c) => {
-    const g = c.createRadialGradient(64, 64, 4, 64, 64, 64);
-    g.addColorStop(0, 'rgba(190,210,225,0.55)');
-    g.addColorStop(1, 'rgba(190,210,225,0)');
-    c.fillStyle = g;
-    c.fillRect(0, 0, 128, 128);
-  });
-  const rand = rng(3);
-  for (let i = 0; i < 16; i++) {
-    const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: mistTex, color: 0x8fa3b3, transparent: true, depthWrite: false, opacity: 0.2 }));
-    const z0 = -7 + rand() * 14;
-    m.position.set(valleyX(z0) + (rand() - 0.5) * 1.5, WATER_Y + 0.35, z0);
-    m.scale.set(3 + rand() * 2, 1.6, 1);
-    scene.add(m);
-    const speed = 0.15 + rand() * 0.2;
-    anim.push((t) => {
-      const z = ((z0 + 7 + t * speed) % 14) - 7;
-      m.position.z = z;
-      m.position.x = valleyX(z) + Math.sin(t * 0.3 + i) * 0.4;
-    });
-  }
-}
-
-function buildMountains(scene: THREE.Scene) {
-  const rand = rng(11);
-  const rock = new THREE.MeshStandardMaterial({ color: 0x252c33, flatShading: true });
-  const snow = new THREE.MeshStandardMaterial({ color: 0x8794a0, flatShading: true });
-  for (let i = 0; i < 16; i++) {
-    const h = 7 + rand() * 8;
-    const r = 3.5 + rand() * 3;
-    const seg = 5 + Math.floor(rand() * 3);
-    const m = new THREE.Mesh(new THREE.ConeGeometry(r, h, seg), rock);
-    m.position.set(-28 + i * 3.8 + rand() * 2, h / 2 - 1.5, -17 - rand() * 7);
-    m.rotation.y = rand() * 3;
-    const cap = new THREE.Mesh(new THREE.ConeGeometry(r * 0.3, h * 0.3, seg), snow);
-    cap.position.y = h * 0.35;
-    m.add(cap);
-    scene.add(m);
-  }
-}
-
-/* ---------- Bäume, Steine, Ruinen ---------- */
-
-function buildDecor(scene: THREE.Scene, state: MatchState) {
-  const rand = rng(5);
-  const placeW = state.map.places.map((p) => toWorld(p.x, p.y));
-  const byId = new Map(state.map.places.map((p) => [p.id, toWorld(p.x, p.y)]));
-  const trails = state.map.edges.map((e) => [byId.get(e.a)!, byId.get(e.b)!] as const);
-  const highs = state.map.places.filter((p) => p.level === 'hoehe').map((p) => toWorld(p.x, p.y));
-  const trunkMat = new THREE.MeshStandardMaterial({ color: 0x2b2018, flatShading: true });
-  const pineMat = new THREE.MeshStandardMaterial({ color: 0x1b2a22, flatShading: true });
-  const deadMat = new THREE.MeshStandardMaterial({ color: 0x3a342e, flatShading: true });
-  const stoneMat = new THREE.MeshStandardMaterial({ color: 0x4c5156, flatShading: true });
-  const crown = new THREE.ConeGeometry(0.34, 1.2, 6);
-  const crown2 = new THREE.ConeGeometry(0.26, 0.8, 6);
-  const trunk = new THREE.CylinderGeometry(0.05, 0.08, 0.5, 5);
-  for (let i = 0; i < 340; i++) {
-    const x = (rand() * 2 - 1) * (HALF_W - 2.2);
-    const z = (rand() * 2 - 1) * (HALF_D - 1.8);
-    if (Math.abs(x - valleyX(z)) < 1.9 && Math.abs(z) < 7.6) continue;
-    if (placeW.some((o) => Math.hypot(o.x - x, o.y - z) < 1.05)) continue;
-    if (highs.some((o) => Math.hypot(o.x - x, o.y - z) < 1.9)) continue;
-    if (trails.some(([a, b]) => segDist(x, z, a, b) < 0.4)) continue;
-    const r = rand();
-    const s = 0.7 + rand() * 0.7;
-    if (r < 0.62) {
-      const g = new THREE.Group();
-      const t = new THREE.Mesh(trunk, trunkMat);
-      t.position.y = 0.25;
-      const c1 = new THREE.Mesh(crown, pineMat);
-      c1.position.y = 0.95;
-      const c2 = new THREE.Mesh(crown2, pineMat);
-      c2.position.y = 1.4;
-      for (const o of [t, c1, c2]) o.castShadow = true;
-      g.add(t, c1, c2);
-      g.position.set(x, 0, z);
-      g.scale.setScalar(s);
-      g.rotation.y = rand() * 3;
-      scene.add(g);
-    } else if (r < 0.75) {
-      // toter Baum
-      const g = new THREE.Group();
-      const t = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.08, 1.2, 5), deadMat);
-      t.position.y = 0.6;
-      const br = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.04, 0.6, 4), deadMat);
-      br.position.set(0.15, 0.85, 0);
-      br.rotation.z = -0.9;
-      const br2 = br.clone();
-      br2.position.set(-0.12, 1.0, 0);
-      br2.rotation.z = 0.8;
-      for (const o of [t, br, br2]) o.castShadow = true;
-      g.add(t, br, br2);
-      g.position.set(x, 0, z);
-      g.rotation.y = rand() * 3;
-      g.scale.setScalar(s);
-      scene.add(g);
-    } else if (r < 0.88) {
-      const st = new THREE.Mesh(new THREE.DodecahedronGeometry(0.25, 0), stoneMat);
-      st.position.set(x, 0.1, z);
-      st.rotation.set(rand() * 3, rand() * 3, rand() * 3);
-      st.scale.set(s, s * 0.7, s);
-      st.castShadow = st.receiveShadow = true;
-      scene.add(st);
-    } else {
-      // Ruinen: zerbrochene Säule oder Menhir
-      const h = 0.4 + rand() * 0.9;
-      const st = new THREE.Mesh(new THREE.BoxGeometry(0.22, h, 0.22), stoneMat);
-      st.position.set(x, h / 2 - 0.05, z);
-      st.rotation.set((rand() - 0.5) * 0.3, rand() * 3, (rand() - 0.5) * 0.3);
-      st.castShadow = true;
-      scene.add(st);
-    }
-  }
 }
 
 /* ---------- Orte: Runenkreise, Feuerschalen, Runensteine, Langhäuser ---------- */
@@ -555,8 +317,8 @@ function addFire(parent: THREE.Object3D, at: THREE.Vector3, color: number, size:
 
 function longhouse(side: Side, anim: Anim): THREE.Group {
   const g = new THREE.Group();
-  const wall = new THREE.MeshStandardMaterial({ color: 0x5a412b, roughness: 0.95, flatShading: true });
-  const roofMat = new THREE.MeshStandardMaterial({ color: 0x4a3a2c, roughness: 1, flatShading: true });
+  const wall = new THREE.MeshStandardMaterial({ color: 0x7a5a3e, roughness: 0.95, flatShading: true });
+  const roofMat = new THREE.MeshStandardMaterial({ color: 0x5e4a36, roughness: 1, flatShading: true });
   const gold = new THREE.MeshStandardMaterial({ color: 0xb98a3a, metalness: 0.8, roughness: 0.35, flatShading: true });
   const body = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.75, 1.3), wall);
   body.position.y = 0.38;
@@ -591,6 +353,16 @@ function longhouse(side: Side, anim: Anim): THREE.Group {
     g.add(o);
   }
   g.add(door);
+  // warmes Licht aus dem Langhaus
+  const hearth = new THREE.PointLight(0xff9a48, 4, 4.5, 1.5);
+  hearth.position.set(-0.6, 0.6, front * 1.2);
+  g.add(hearth);
+  const back = new THREE.PointLight(0xffb36a, 2.5, 4, 1.5);
+  back.position.set(0, 1.2, -front * 1.3);
+  g.add(back);
+  anim.push((t) => {
+    hearth.intensity = 3.6 + Math.sin(t * 7 + front) * 0.5;
+  });
   addFire(g, new THREE.Vector3(1.6, 0.4, front * 0.9), FIRE[side], 0.7, anim);
   return g;
 }
@@ -637,17 +409,6 @@ function buildParticles(scene: THREE.Scene, anim: Anim) {
 }
 
 /* ---------- Texturen (Canvas) ---------- */
-
-function canvasTex(w: number, h: number, draw: (c: CanvasRenderingContext2D) => void): THREE.CanvasTexture {
-  const cv = document.createElement('canvas');
-  cv.width = w;
-  cv.height = h;
-  draw(cv.getContext('2d')!);
-  const t = new THREE.CanvasTexture(cv);
-  t.colorSpace = THREE.SRGBColorSpace;
-  t.anisotropy = 4;
-  return t;
-}
 
 const RUNES = 'ᚠᚢᚦᚨᚱᚲᚷᚹᚺᚾᛁᛃᛇᛈᛉᛊᛏᛒᛖᛗᛚᛜᛞᛟ';
 
