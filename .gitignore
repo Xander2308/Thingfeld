@@ -4,3 +4,4 @@ dist
 *.log
 art/atlas
 art-preview
+__pycache__
