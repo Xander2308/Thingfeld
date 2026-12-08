@@ -14,8 +14,8 @@ describe('Match-Aufbau', () => {
     expect(s.active).toBe('A');
     expect(s.phase).toBe('feld');
     expect(s.players.A.round).toBe(1);
-    expect(s.players.A.maxMana).toBe(1);
-    expect(s.players.A.mana).toBe(1);
+    expect(s.players.A.maxMana).toBe(2);
+    expect(s.players.A.mana).toBe(2);
     expect(s.units).toEqual([]);
     expect(s.winner).toBeNull();
   });

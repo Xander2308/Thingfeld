@@ -9,7 +9,8 @@ const START_HAND = 4;
 export const HAND_LIMIT = 7;
 
 function newPlayer(faction: Faction, deck: string[], round: number): PlayerState {
-  return { faction, deck, hand: [], mana: round, maxMana: round, hqHp: HQ_HP, fatigue: 0, round };
+  const mana = round === 0 ? 0 : round + 1;
+  return { faction, deck, hand: [], mana, maxMana: mana, hqHp: HQ_HP, fatigue: 0, round };
 }
 
 export function createMatch(seed: number, factions: Record<Side, Faction>): MatchState {

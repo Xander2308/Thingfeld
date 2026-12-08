@@ -16,6 +16,8 @@ export type Action =
   | { type: 'draftPick'; choice: number; targetUid?: string };
 
 const MAX_MANA = 6;
+/** Mana in Runde r = min(6, r + START_MANA - 1). */
+export const START_MANA = 2;
 export const UNIT_LIMIT = 5;
 const other = (s: Side): Side => (s === 'A' ? 'B' : 'A');
 
@@ -117,7 +119,7 @@ function endTurn(state: MatchState): MatchState {
   const next = other(s.active);
   const p = s.players[next];
   const round = p.round + 1;
-  const maxMana = Math.min(MAX_MANA, round);
+  const maxMana = Math.min(MAX_MANA, round + START_MANA - 1);
   const started: MatchState = {
     ...s,
     log: [...s.log, `— Zug ${s.turn + 1}: ${next} —`],

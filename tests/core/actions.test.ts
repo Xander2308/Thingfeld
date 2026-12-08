@@ -52,9 +52,9 @@ describe('Mana und Zugwechsel', () => {
     expect(s.active).toBe('B');
     expect(s.players.A.hand).toHaveLength(handA + 1);
     expect(s.players.B.round).toBe(1);
-    expect(s.players.B.mana).toBe(1);
+    expect(s.players.B.mana).toBe(2);
     s = applyAction(applyAction(s, { type: 'skipFeld' }), { type: 'skipKarte' });
-    expect(s.players.A.maxMana).toBe(2);
+    expect(s.players.A.maxMana).toBe(3);
     for (let i = 0; i < 20; i++) s = applyAction(applyAction(s, { type: 'skipFeld' }), { type: 'skipKarte' });
     expect(s.players.A.maxMana).toBe(6);
   });
