@@ -24,7 +24,11 @@ export { toWorld };
 export interface BoardFx {
   arrow?: { from: string; to: string };
   pops: { place: string; text: string }[];
+  /** Neu erschienene Einheiten (Beschwörung). */
+  summons?: { place: string; rarity: string }[];
 }
+
+const RARITY_GLOW: Record<string, number> = { gewoehnlich: 0xdfe8f0, selten: 0x6fc0ff, episch: 0xb98cff, legendaer: 0xffc65a };
 export interface BoardView {
   selected?: string;
   /** Felder für Zug/Einsatz (golden). */
@@ -146,6 +150,8 @@ export function createBoard3D(container: HTMLElement, state: MatchState, opts: {
   const effects: { obj: THREE.Object3D; t0: number; dur: number; step(k: number): void }[] = [];
   let lastFx: BoardFx | undefined;
   let now = 0;
+  let shakeT0 = -9;
+  let shakeAmp = 0;
   let flooded = false;
   let view: BoardView = {};
   const unitKey = (st: MatchState, u: Unit) => `${u.side}|${u.cardId}|${effectiveAtk(st, u)}|${u.hp}|${u.maxHp}|${u.level}|${st.turn < u.frozenUntilTurn}|${u.keywords.join()}`;
@@ -288,7 +294,55 @@ export function createBoard3D(container: HTMLElement, state: MatchState, opts: {
         for (const [, p2] of pieces) if (p2.to.distanceTo(P(opts.fx.arrow.to).add(new THREE.Vector3(0, 0.03, 0))) < 0.05) p2.hit = now;
       }
       opts.fx.pops.forEach((pp, i) => setTimeout(() => popText(pp.place, pp.text), 120 + i * 90));
+      for (const sm of opts.fx.summons ?? []) setTimeout(() => summon(sm.place, sm.rarity), 260);
     }
+  }
+
+  /** Beschwörung: Runenkreis, Lichtsäule, Staub – legendär mit Kamerawackeln. */
+  function summon(place: string, rarity: string) {
+    const color = RARITY_GLOW[rarity] ?? 0xdfe8f0;
+    const base = P(place);
+    const big = rarity === 'legendaer' ? 1.5 : rarity === 'episch' ? 1.2 : 1;
+    // Runenkreis, der sich ausdehnt und dreht
+    const ring = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: markerTexture(), color, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false }));
+    ring.rotation.x = -Math.PI / 2;
+    ring.position.copy(base).add(new THREE.Vector3(0, 0.06, 0));
+    ring.renderOrder = 340;
+    scene.add(ring);
+    effects.push({ obj: ring, t0: now, dur: 0.9, step: (k) => {
+      ring.scale.setScalar((0.6 + 2.4 * Math.sqrt(k)) * big);
+      ring.rotation.z = k * 2.2;
+      (ring.material as THREE.MeshBasicMaterial).opacity = k < 0.25 ? k / 0.25 : 1 - (k - 0.25) / 0.75;
+    } });
+    // Lichtsäule
+    const pillar = new THREE.Mesh(new THREE.CylinderGeometry(0.38 * big, 0.5 * big, 5, 20, 1, true), new THREE.MeshBasicMaterial({ map: pillarTexture(), color, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
+    pillar.position.copy(base).add(new THREE.Vector3(0, 2.5, 0));
+    pillar.renderOrder = 330;
+    scene.add(pillar);
+    effects.push({ obj: pillar, t0: now, dur: 0.85, step: (k) => {
+      pillar.scale.set(1 - k * 0.5, Math.min(1, k * 4), 1 - k * 0.5);
+      pillar.position.y = base.y + 2.5 * Math.min(1, k * 4);
+      (pillar.material as THREE.MeshBasicMaterial).opacity = k < 0.2 ? 1 : 1 - (k - 0.2) / 0.8;
+    } });
+    // Staub
+    const n = Math.round(14 * big);
+    for (let i = 0; i < n; i++) {
+      const ang = (i / n) * Math.PI * 2 + Math.random() * 0.4;
+      const spr = new THREE.Sprite(new THREE.SpriteMaterial({ map: circleTexture(), color: 0xb9a888, transparent: true, depthWrite: false }));
+      spr.renderOrder = 320;
+      const sp = 0.6 + Math.random() * 0.8;
+      spr.position.copy(base).add(new THREE.Vector3(0, 0.15, 0));
+      scene.add(spr);
+      effects.push({ obj: spr, t0: now, dur: 0.7 + Math.random() * 0.4, step: (k) => {
+        const e = 1 - (1 - k) * (1 - k);
+        spr.position.set(base.x + Math.cos(ang) * e * sp * big, base.y + 0.15 + e * 0.45 + Math.sin(k * 3) * 0.1, base.z + Math.sin(ang) * e * sp * big);
+        spr.scale.setScalar(0.18 + k * 0.35);
+        spr.material.opacity = 0.55 * (1 - k);
+      } });
+    }
+    flash(place, color);
+    if (rarity === 'legendaer') { shakeT0 = clock.getElapsedTime(); shakeAmp = 0.16; }
+    else if (rarity === 'episch') { shakeT0 = clock.getElapsedTime(); shakeAmp = 0.05; }
   }
 
   function projectile(from: string, to: string) {
@@ -550,6 +604,12 @@ export function createBoard3D(container: HTMLElement, state: MatchState, opts: {
     const pitch = THREE.MathUtils.degToRad(basePitch + (zoom - 1) * 4);
     const dist = camDist / zoom;
     camera.position.set(pan.x + tilt.x * 0.8, Math.sin(pitch) * dist, pan.y + Math.cos(pitch) * dist + 0.9 / zoom + tilt.y * 0.4);
+    const sk = t - shakeT0;
+    if (sk < 0.6) {
+      const a = shakeAmp * (1 - sk / 0.6);
+      camera.position.x += Math.sin(t * 61) * a;
+      camera.position.y += Math.sin(t * 47 + 1) * a * 0.6;
+    }
     camera.lookAt(pan.x, -0.3 / zoom, pan.y + 0.9 / zoom);
     for (const f of anim) f(t);
     animate(t);
@@ -786,6 +846,21 @@ function markerTexture() {
 }
 
 let circleTex: THREE.Texture | null = null;
+let pillarTex: THREE.Texture | null = null;
+function pillarTexture() {
+  if (pillarTex) return pillarTex;
+  const c = document.createElement('canvas');
+  c.width = 4; c.height = 128;
+  const g = c.getContext('2d')!;
+  const gr = g.createLinearGradient(0, 0, 0, 128);
+  gr.addColorStop(0, 'rgba(255,255,255,0)');
+  gr.addColorStop(0.6, 'rgba(255,255,255,0.35)');
+  gr.addColorStop(1, 'rgba(255,255,255,0.95)');
+  g.fillStyle = gr; g.fillRect(0, 0, 4, 128);
+  pillarTex = new THREE.CanvasTexture(c);
+  return pillarTex;
+}
+
 function circleTexture() {
   circleTex ??= canvasTex(256, 256, (c) => {
     const g = c.createRadialGradient(128, 128, 40, 128, 128, 128);

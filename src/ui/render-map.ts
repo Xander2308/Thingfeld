@@ -15,6 +15,7 @@ export interface Highlight {
 export interface Fx {
   arrow?: { from: string; to: string };
   pops: { place: string; text: string }[];
+  summons?: { place: string; rarity: string }[];
 }
 
 function el<K extends keyof SVGElementTagNameMap>(tag: K, attrs: Record<string, string | number>, text?: string) {

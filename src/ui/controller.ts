@@ -6,7 +6,7 @@ import { previewAttack } from '../core/combat';
 import { createMatch } from '../core/match';
 import { runesHeld } from '../core/draft';
 import type { Faction, MatchState, Rules, Side, Unit } from '../core/types';
-import { friendly, renderHud } from './render-hud';
+import { artUrl, friendly, renderHud } from './render-hud';
 import type { Fx, Highlight } from './render-map';
 import { createBoard3D } from '../three/board3d';
 
@@ -169,7 +169,8 @@ export function startMatch(root: HTMLElement, opts: MatchOptions): void {
       const to = placeOfAction(a, before);
       if (from && to) arrow = { from, to };
     }
-    return { arrow, pops };
+    const summons = after.units.filter((u) => !before.units.some((b) => b.uid === u.uid)).map((u) => ({ place: u.place, rarity: CARDS[u.cardId].rarity }));
+    return { arrow, pops, summons };
   }
 
   function apply(a: Action) {
@@ -177,11 +178,16 @@ export function startMatch(root: HTMLElement, opts: MatchOptions): void {
     state = applyAction(state, a);
     fx = effectsOf(before, a, state);
     clearTimeout(fxTimer);
-    if (fx.pops.length || fx.arrow) fxTimer = window.setTimeout(() => { fx = { pops: [] }; render(); }, FX_TIME);
+    if (fx.pops.length || fx.arrow || fx.summons?.length) fxTimer = window.setTimeout(() => { fx = { pops: [] }; render(); }, FX_TIME);
   }
 
   function act(a: Action) {
     const before = state.active;
+    if (a.type === 'play') {
+      const cardEl = hud.querySelector<HTMLElement>(`.card[data-idx="${selection?.kind === 'card' ? selection.handIndex : a.handIndex}"]`);
+      flyCard(state.players[state.active].hand[a.handIndex], cardEl?.getBoundingClientRect() ?? null, placeOfAction(a));
+      lastHand = state.players[humanSide()].hand.filter((_, i) => i !== a.handIndex);
+    }
     cryPlace = null;
     apply(a);
     selection = state.bonus && isHumanTurn() ? { kind: 'unit', uid: state.bonus.uid } : null;
@@ -216,6 +222,7 @@ export function startMatch(root: HTMLElement, opts: MatchOptions): void {
       aiTimer = window.setTimeout(() => {
         if (disposed) return;
         aiIntent = null;
+        if (a.type === 'play') flyCard(state.players[state.active].hand[a.handIndex], null, placeOfAction(a));
         const logBefore = state.log.length;
         apply(a);
         const lines = state.log.slice(logBefore).filter((l) => !l.startsWith('— Zug'));
@@ -241,7 +248,8 @@ export function startMatch(root: HTMLElement, opts: MatchOptions): void {
       // Topbar oben, Handfächer ragt unten ins Brett
       stage.style.setProperty('--inset-top', '60px');
       stage.style.setProperty('--inset-bottom', '160px');
-      board.setInsets({ top: 60, bottom: 160, left: 0, right: 0 });
+      const pw = parseFloat(getComputedStyle(root.querySelector('.game')!).getPropertyValue('--pw')) || 300;
+      board.setInsets({ top: 60, bottom: 160, left: pw, right: pw });
       return;
     }
     for (const sel of ['.status', '.bar']) {
@@ -445,8 +453,46 @@ export function startMatch(root: HTMLElement, opts: MatchOptions): void {
       <div class="dcards">${cards}</div>${up}</div>`;
   }
 
+  let lastHand: string[] = [];
+  const drawn = new Map<number, number>();
+  function trackDraws() {
+    const hand = state.players[humanSide()].hand;
+    const nowT = performance.now();
+    for (const [i, t] of drawn) if (nowT - t > 900 || i >= hand.length) drawn.delete(i);
+    if (hand.length > lastHand.length && hand.slice(0, lastHand.length).every((c, i) => c === lastHand[i])) {
+      for (let i = lastHand.length; i < hand.length; i++) drawn.set(i, nowT + (i - lastHand.length) * 140);
+    }
+    lastHand = [...hand];
+  }
+
+  /** Karte fliegt aus der Hand (oder vom Gegner oben) auf ihr Feld. */
+  function flyCard(cardId: string, from: DOMRect | null, place: string | undefined) {
+    if (!board) return;
+    const sr = stage.getBoundingClientRect();
+    const to = place ? board.screenOf(place, 0.6) : { x: sr.left + sr.width / 2, y: sr.top + sr.height / 2 };
+    const start = from ?? new DOMRect(sr.left + sr.width / 2 - 60, sr.top - 120, 120, 168);
+    const c = CARDS[cardId];
+    const g = document.createElement('div');
+    g.className = `card flying ${c.rarity}`;
+    g.innerHTML = `<span class="art" style="background-image:url('${artUrl(cardId)}')"></span><strong>${c.name}</strong>`;
+    Object.assign(g.style, { left: `${start.left}px`, top: `${start.top}px`, width: `${start.width}px`, height: `${start.height}px` });
+    root.querySelector('.game')!.append(g);
+    const dx = to.x - (start.left + start.width / 2);
+    const dy = to.y - (start.top + start.height / 2);
+    const anim = g.animate(
+      [
+        { transform: 'translate(0,0) scale(1) rotate(0deg)', opacity: 1 },
+        { transform: `translate(${dx * 0.55}px, ${dy * 0.55 - 60}px) scale(.85) rotate(${dx > 0 ? 8 : -8}deg)`, opacity: 1, offset: 0.55 },
+        { transform: `translate(${dx}px, ${dy}px) scale(.2) rotate(0deg)`, opacity: 0 },
+      ],
+      { duration: 420, easing: 'cubic-bezier(.3,.1,.3,1)' },
+    );
+    anim.onfinish = () => g.remove();
+  }
+
   function render() {
     autoSkipFeld();
+    trackDraws();
     const acts = legal();
     const playable = new Set<number>();
     if (state.phase === 'karte' || state.phase === 'aktion') {
@@ -487,6 +533,7 @@ export function startMatch(root: HTMLElement, opts: MatchOptions): void {
         infoHtml: info(),
         attackPending: pending?.type === 'attack',
         slotChoices,
+        drawn,
       },
       {
         onCard: (i) => {

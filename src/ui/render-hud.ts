@@ -34,6 +34,8 @@ export interface HudView {
   slotChoices: { label: string; slot: number }[];
   canDraw: boolean;
   canEndTurn: boolean;
+  /** Frisch gezogene Handkarten: Index → Startzeit der Flug-Animation (performance.now). */
+  drawn?: Map<number, number>;
 }
 
 const sideName = (s: 'A' | 'B') => (s === 'A' ? 'Blau' : 'Rot');
@@ -104,14 +106,16 @@ export function renderHud(root: HTMLElement, state: MatchState, view: HudView, h
       .map((e) => `<span class="evchip">${e.id === 'fjordfrost' ? '❄ Fjordfrost' : '☁ Bergnebel'} · noch ${e.until - state.turn + 1}</span>`);
     if (side === view.humanSide && state.flood && state.turn <= state.flood.untilTurn) evs.push(`<span class="evchip">🌊 Flut · noch ${state.flood.untilTurn - state.turn + 1}</span>`);
     return `<section class="side ${side === 'A' ? 'a' : 'b'} ${side === view.humanSide ? 'me' : 'opp'}${active ? ' active' : ''}">
-      <header><span class="who">${who}</span><span class="col">${sideName(side)}</span>${active ? '<span class="onturn">am Zug</span>' : ''}</header>
-      <div class="bighp"><span class="hpbar"><i style="width:${pct}%"></i></span><b>${hp}</b><span class="k">Langhaus</span></div>
-      <div class="srow"><span class="k">Mana</span><span class="crystals">${cry}</span><b>${p.mana}/${p.maxMana}</b></div>
-      ${ap}
-      <div class="srow small"><span>✋ ${p.hand.length}/7</span><span>🂠 ${p.deck.length}</span><span>ᚱ ${runesHeld(state, side)}</span><span>⚔ ${state.units.filter((u) => u.side === side).length}/5</span></div>
-      <h4>Banner</h4><div class="minis">${banners}</div>
-      <h4>Auf dem Feld</h4><div class="minis units">${units}</div>
-      ${evs.length ? `<h4>Effekte</h4><div class="evs">${evs.join('')}</div>` : ''}
+      <div class="plate main">
+        <header><span class="who">${who}</span><span class="col">${sideName(side)}</span>${active ? '<span class="onturn">am Zug</span>' : ''}</header>
+        <div class="bighp"><span class="hpbar"><i style="width:${pct}%"></i></span><b>${hp}</b><span class="k">Langhaus</span></div>
+        <div class="srow"><span class="k">Mana</span><span class="crystals">${cry}</span><b>${p.mana}/${p.maxMana}</b></div>
+        ${ap}
+        <div class="srow small"><span title="Handkarten">✋ ${p.hand.length}/7</span><span title="Deck">🂠 ${p.deck.length}</span><span title="Runen">ᚱ ${runesHeld(state, side)}</span><span title="Einheiten">⚔ ${state.units.filter((u) => u.side === side).length}/5</span></div>
+      </div>
+      <div class="plate"><h4>Banner</h4><div class="minis">${banners}</div></div>
+      <div class="plate"><h4>Auf dem Feld</h4><div class="minis units">${units}</div></div>
+      ${evs.length ? `<div class="plate"><h4>Effekte</h4><div class="evs">${evs.join('')}</div></div>` : ''}
     </section>`;
   };
 
@@ -172,6 +176,12 @@ export function renderHud(root: HTMLElement, state: MatchState, view: HudView, h
     d.style.setProperty('--y', `${Math.abs(i - mid) ** 1.4 * 4}px`);
     d.style.setProperty('--i', String(i));
     d.innerHTML = `<span class="cost">${c.cost}</span><span class="art ${c.event ? 'event' : c.type}" style="background-image:url('${artUrl(id)}')"></span><strong>${c.name}</strong><small>${cardText(id)}</small>${c.type === 'unit' ? `<span class="atk">${c.atk}</span><span class="hpv">${c.hp}</span>` : ''}`;
+    const t0 = view.drawn?.get(i);
+    if (t0 !== undefined) {
+      d.classList.add('drawn');
+      d.style.animationDelay = `${Math.round(t0 - performance.now())}ms`;
+    }
+    d.dataset.idx = String(i);
     d.onclick = () => h.onCard(i);
     hand.append(d);
   });

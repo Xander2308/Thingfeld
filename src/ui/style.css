@@ -345,3 +345,45 @@ html, body { height: 100%; overflow: hidden; }
 @media (min-width: 900px) and (orientation: landscape) {
   .layout3d .info .title .tag, .layout3d .info .title .tribe { background: var(--teal); color: var(--bone); border: 1px solid var(--ink-k); }
 }
+
+/* ---------- Animationen: Karte ziehen / ausspielen ---------- */
+.card.flying { position: fixed; z-index: 60; pointer-events: none; display: flex; flex-direction: column; align-items: center; margin: 0;
+  border-radius: 10px; border: 2px solid var(--ink-k); background: var(--teal-d); box-shadow: 0 0 0 2px var(--bone-d), 0 14px 30px rgba(0,0,0,.7); overflow: hidden; }
+.card.flying .art { width: calc(100% - 10px); height: 62%; margin-top: 5px; border: 2px solid var(--ink-k); border-radius: 6px; background-size: cover; background-position: center 25%; }
+.card.flying strong { width: 100%; text-align: center; padding: 3px 0; font-family: var(--f-title); background: var(--bone); color: var(--ink-k); border-block: 2px solid var(--ink-k); }
+.card.flying.legendaer { box-shadow: 0 0 0 2px var(--gold2), 0 0 30px rgba(226,181,82,.8); }
+.layout3d .card.drawn { animation: drawIn .62s cubic-bezier(.2,.8,.25,1) both; }
+@keyframes drawIn {
+  0% { translate: 38vw -30vh; rotate: 28deg; scale: .45; opacity: 0; }
+  35% { opacity: 1; }
+  75% { translate: 0 -40px; rotate: -4deg; scale: 1.15; }
+  100% { translate: 0 0; rotate: 0deg; scale: 1; }
+}
+@media (prefers-reduced-motion: reduce) { .layout3d .card.drawn { animation: none; } .card.flying { display: none; } }
+
+/* ---------- Gestaltung v4: schwebende Tafeln über dem Wald ---------- */
+@media (min-width: 900px) and (orientation: landscape) {
+  .layout3d .board3d { left: 0; right: 0; width: auto; }
+  .layout3d .board3d::after { background: radial-gradient(ellipse 60% 75% at 50% 48%, transparent 55%, rgba(0,0,0,.6) 100%); }
+  .layout3d .hud::before, .layout3d .hud::after { display: none; }
+  .side { gap: 12px; padding: 14px 14px 8px; overflow: visible; }
+  .plate { position: relative; display: flex; flex-direction: column; gap: 8px; padding: 10px 12px 11px;
+    background: var(--tex-dots), linear-gradient(160deg, rgba(29,77,85,.9), rgba(11,34,38,.9));
+    border: 2px solid var(--ink-k); border-radius: 8px; box-shadow: 4px 4px 0 rgba(7,9,10,.85), 0 10px 26px rgba(0,0,0,.45);
+    backdrop-filter: blur(5px); }
+  .plate::before { content: ''; position: absolute; inset: 3px; border: 1px solid rgba(226,181,82,.35); border-radius: 5px; pointer-events: none; }
+  .plate.main { padding-top: 0; }
+  .plate.main header { margin: -2px -14px 2px; border-radius: 8px 8px 0 0; box-shadow: none; border-width: 0 0 2px; padding: 7px 14px; }
+  .side h4 { margin: 0; font-size: 16px; }
+  .side .mini { background: rgba(7,20,23,.55); box-shadow: 2px 2px 0 var(--ink-k); }
+  .side .mini.empty { min-height: 32px; box-shadow: none; }
+  .side .mini.empty .th { display: none; }
+  .side .mini.empty { grid-template-columns: 1fr; padding: 4px 10px; }
+  .side .srow.small { border: 0; padding: 4px 0 0; border-top: 1px dashed rgba(239,228,204,.2); }
+  .side.active .plate.main { box-shadow: 4px 4px 0 rgba(7,9,10,.85), 0 0 0 2px var(--gold2), 0 0 26px rgba(226,181,82,.35); }
+  .layout3d .info, .layout3d .log { backdrop-filter: blur(5px); }
+  .layout3d .log { margin: 0 14px 14px; padding: 10px 12px; border: 2px solid var(--ink-k); border-radius: 8px;
+    background: var(--tex-dots), rgba(11,34,38,.86); box-shadow: 4px 4px 0 rgba(7,9,10,.85); }
+  .layout3d .info { background: var(--tex-dots), linear-gradient(160deg, rgba(29,77,85,.92), rgba(11,34,38,.92)); }
+}
+@media (min-width: 900px) and (orientation: landscape) { .layout3d .log { align-self: end; max-height: 26vh; } }
