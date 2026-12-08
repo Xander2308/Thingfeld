@@ -83,46 +83,52 @@ export function renderHud(root: HTMLElement, state: MatchState, view: HudView, h
   const turnLabel = state.winner ? phaseText : view.aiThinking ? 'Gegner am Zug' : state.phase === 'aktion' ? 'Dein Zug' : phaseText;
 
   const opp: Side = view.humanSide === 'A' ? 'B' : 'A';
+  const desktop = typeof window !== 'undefined' && window.matchMedia('(min-width: 900px) and (orientation: landscape)').matches;
   const sidePanel = (side: Side, who: string) => {
     const p = state.players[side];
-    const hp = Math.max(0, p.hqHp);
-    const pct = Math.max(0, Math.min(100, (hp / HQ_HP) * 100));
     const active = state.active === side && !state.winner;
-    const cry = Array.from({ length: Math.max(p.maxMana, 1) }, (_, i) => `<i class="${i < p.mana ? 'on' : ''}"></i>`).join('');
-    const ap = active && state.rules.mode === 'ap' && state.phase === 'aktion'
-      ? `<div class="srow"><span class="k">Aktionen</span><span class="pips">${Array.from({ length: state.rules.ap }, (_, i) => `<i class="${i < state.ap ? 'on' : ''}"></i>`).join('')}</span><b>${state.ap}/${state.rules.ap}</b></div>` : '';
-    const banners = [0, 1].map((slot) => {
-      const id = state.banners[side][slot];
-      return id
-        ? `<div class="mini banner" title="${CARDS[id].text ?? ''}"><span class="th" style="background-image:url('${artUrl(id)}')"></span><span class="nm">${CARDS[id].name}</span></div>`
-        : `<div class="mini empty"><span class="th"></span><span class="nm">Banner frei</span></div>`;
-    }).join('');
     const units = state.units.filter((u) => u.side === side).map((u) => {
       const c = CARDS[u.cardId];
       const frozen = u.frozenUntilTurn >= state.turn;
-      return `<div class="mini unit${frozen ? ' frozen' : ''}"><span class="th" style="background-image:url('${artUrl(u.cardId)}')"></span><span class="nm">${c.name}${u.level > 1 ? ' ★' : ''}${frozen ? ' ❄' : ''}</span><span class="st"><i class="a">${effectiveAtk(state, u)}</i><i class="h${u.hp < u.maxHp ? ' hurt' : ''}">${u.hp}</i></span></div>`;
-    }).join('') || '<div class="none">Keine Einheiten</div>';
+      const atk = effectiveAtk(state, u);
+      const chips = [
+        frozen ? '<span class="uchip ice">❄ eingefroren</span>' : '',
+        u.keywords.includes('schild') && !u.shieldUsed ? '<span class="uchip">🛡 Schild</span>' : '',
+        u.keywords.includes('waechter') ? '<span class="uchip">Wächter</span>' : '',
+        u.summonedOnTurn === state.turn && !u.keywords.includes('ansturm') ? '<span class="uchip dim">frisch</span>' : '',
+      ].join('');
+      const stars = '★'.repeat(Math.max(0, u.level - 1));
+      return `<div class="ucard${frozen ? ' frozen' : ''}${c.rarity === 'legendaer' ? ' leg' : ''}" data-uid="${u.uid}">
+        <span class="th" style="background-image:url('${artUrl(u.cardId)}')"></span>
+        <div class="ub">
+          <div class="un">${c.name}${stars ? ` <span class="lv">${stars}</span>` : ''}</div>
+          <div class="us">👣 ${u.move}${u.range > 1 ? ` · ◎ ${u.range}` : ''} · Stufe ${u.level}</div>
+          ${c.abilityText ? `<div class="ua">${c.abilityText}</div>` : ''}
+          ${chips ? `<div class="uk">${chips}</div>` : ''}
+        </div>
+        <div class="ust"><i class="a${atk > u.atk ? ' up' : atk < u.atk ? ' down' : ''}">${atk}</i><i class="h${u.hp < u.maxHp ? ' hurt' : ''}">${u.hp}</i></div>
+      </div>`;
+    }).join('') || '<div class="none">Keine Einheiten auf dem Feld</div>';
     const evs = (state.events ?? []).filter((e) => e.side === side && state.turn <= e.until)
       .map((e) => `<span class="evchip">${e.id === 'fjordfrost' ? '❄ Fjordfrost' : '☁ Bergnebel'} · noch ${e.until - state.turn + 1}</span>`);
     if (side === view.humanSide && state.flood && state.turn <= state.flood.untilTurn) evs.push(`<span class="evchip">🌊 Flut · noch ${state.flood.untilTurn - state.turn + 1}</span>`);
     return `<section class="side ${side === 'A' ? 'a' : 'b'} ${side === view.humanSide ? 'me' : 'opp'}${active ? ' active' : ''}">
-      <div class="plate main">
-        <header><span class="who">${who}</span><span class="col">${sideName(side)}</span>${active ? '<span class="onturn">am Zug</span>' : ''}</header>
-        <div class="bighp"><span class="hpbar"><i style="width:${pct}%"></i></span><b>${hp}</b><span class="k">Langhaus</span></div>
-        <div class="srow"><span class="k">Mana</span><span class="crystals">${cry}</span><b>${p.mana}/${p.maxMana}</b></div>
-        ${ap}
-        <div class="srow small"><span title="Handkarten">✋ ${p.hand.length}/7</span><span title="Deck">🂠 ${p.deck.length}</span><span title="Runen">ᚱ ${runesHeld(state, side)}</span><span title="Einheiten">⚔ ${state.units.filter((u) => u.side === side).length}/5</span></div>
-      </div>
-      <div class="plate"><h4>Banner</h4><div class="minis">${banners}</div></div>
-      <div class="plate"><h4>Auf dem Feld</h4><div class="minis units">${units}</div></div>
-      ${evs.length ? `<div class="plate"><h4>Effekte</h4><div class="evs">${evs.join('')}</div></div>` : ''}
+      <header class="plate"><span class="who">${who}</span><span class="col">${sideName(side)}</span>
+        <span class="cnt"><span title="Handkarten">✋ ${p.hand.length}</span><span title="Deck">🂠 ${p.deck.length}</span><span title="Gehaltene Runen">ᚱ ${runesHeld(state, side)}</span></span>${active ? '<span class="onturn">am Zug</span>' : ''}</header>
+      <div class="units">${units}</div>
+      ${evs.length ? `<div class="plate evs">${evs.join('')}</div>` : ''}
     </section>`;
   };
+  const apBar = state.rules.mode === 'ap' && state.phase === 'aktion' && !state.winner && !view.aiThinking && state.active === view.humanSide
+    ? `<div class="apbar"><span class="k">Aktionen</span><span class="pips">${Array.from({ length: state.rules.ap }, (_, i) => `<i class="${i < state.ap ? 'on' : ''}"></i>`).join('')}</span><b>${state.ap}/${state.rules.ap}</b></div>`
+    : '';
 
   root.innerHTML = `
     ${sidePanel(opp, 'Gegner')}
     ${sidePanel(view.humanSide, 'Du')}
-    <div class="topbar"><span class="turn">${turnLabel}</span><span class="rnd">Runde ${state.players[state.active].round}${state.players[state.active].round % 3 === 2 ? ' · Draft bald' : ''}</span><button class="help hist" aria-label="Verlauf">☰</button><button class="help" aria-label="Regeln">?</button></div>
+    <div class="dtools"><span class="rnd">Runde ${state.players[state.active].round}${state.players[state.active].round % 3 === 2 ? ' · Draft bald' : ''}</span><button class="help hist" aria-label="Verlauf">☰</button><button class="help" aria-label="Regeln">?</button></div>
+    ${apBar}
+    <div class="sidebtn left"></div><div class="sidebtn right"></div>
     <div class="status">
       ${hpBox('A')}
       <span class="phase"><span class="turn">${turnLabel}</span>${pips}</span>
@@ -140,7 +146,7 @@ export function renderHud(root: HTMLElement, state: MatchState, view: HudView, h
     <div class="buttons"></div>
     <div class="handhead"><span>Hand</span><span>${me.hand.length}/7 · Deck ${me.deck.length}</span></div>
     <div class="hand"></div>
-    <details class="log" open><summary>Letzter Zug</summary>${lastTurn(state.log)}</details>
+    <details class="log" open><summary>Letzte Züge</summary>${lastTurn(state.log)}</details>
   `;
   const buttons = root.querySelector<HTMLDivElement>('.buttons')!;
   const add = (label: string, fn: () => void, primary = false) => {
@@ -160,8 +166,15 @@ export function renderHud(root: HTMLElement, state: MatchState, view: HudView, h
     if (view.untargetedReady) add('Ausspielen', h.onPlayUntargeted, true);
     for (const c of view.slotChoices) add(c.label, () => h.onSlot(c.slot), true);
     if (view.canSkipKarte) add('Keine Karte – Zug beenden', h.onSkipKarte);
-    if (view.canDraw) add('Karte ziehen (1 Aktion)', h.onDraw);
-    if (view.canEndTurn) add('Zug beenden', h.onEndTurn);
+    const side = (cls: 'left' | 'right', label: string, fn: () => void) => {
+      if (!desktop) return add(label, fn);
+      const b = document.createElement('button');
+      b.innerHTML = label;
+      b.onclick = fn;
+      root.querySelector('.sidebtn.' + cls)!.append(b);
+    };
+    if (view.canEndTurn) side('left', desktop ? 'Zug<br>beenden' : 'Zug beenden', h.onEndTurn);
+    if (view.canDraw) side('right', desktop ? 'Karte<br>ziehen<small>1 Aktion</small>' : 'Karte ziehen (1 Aktion)', h.onDraw);
   }
 
   const hand = root.querySelector<HTMLDivElement>('.hand')!;

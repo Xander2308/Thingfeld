@@ -57,7 +57,10 @@ export function deployPlaces(state: MatchState, side: Side, card: CardDef): stri
   const occupied = new Set(state.units.map((u) => u.place));
   const free = (id: string) => !occupied.has(id) && !state.collapsed.includes(id);
   if (card.keywords?.includes('sprung')) {
-    return state.map.places.filter((p) => p.kind !== 'hq' && !p.rune && free(p.id) && !isFlooded(state, p.id)).map((p) => p.id);
+    // Sprung: frei wählbar, aber nur in der eigenen Hälfte (keine Runen)
+    return state.map.places
+      .filter((p) => p.kind !== 'hq' && !p.rune && p.id.endsWith(`_${side}`) && free(p.id) && !isFlooded(state, p.id))
+      .map((p) => p.id);
   }
   return state.map.places
     .filter((p) => {

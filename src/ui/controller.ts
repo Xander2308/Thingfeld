@@ -7,6 +7,7 @@ import { createMatch } from '../core/match';
 import { runesHeld } from '../core/draft';
 import type { Faction, MatchState, Rules, Side, Unit } from '../core/types';
 import { artUrl, friendly, renderHud } from './render-hud';
+import { HQ_HP } from '../core/match';
 import type { Fx, Highlight } from './render-map';
 import { createBoard3D } from '../three/board3d';
 
@@ -69,7 +70,7 @@ export function startMatch(root: HTMLElement, opts: MatchOptions): void {
 
   root.innerHTML = `
     <div class="game layout3d">
-      <div class="board3d"><div class="banners top"></div><div class="banners bottom"></div><div class="loading">Die Welt entsteht …</div><button class="zoomreset" aria-label="Gesamtansicht" title="Gesamtansicht">⤢</button><div class="toast" role="status"></div></div>
+      <div class="board3d"><div class="banners top"></div><div class="banners bottom"></div><div class="loading">Die Welt entsteht …</div><button class="zoomreset" aria-label="Gesamtansicht" title="Gesamtansicht">⤢</button><div class="toast" role="status"></div><div class="hqhud" data-side="A"></div><div class="hqhud" data-side="B"></div><div class="announce" aria-live="polite"></div></div>
       <div class="hud"></div>
       <div class="overlay" hidden></div>
       <div class="seed">Seed ${opts.seed}</div>
@@ -78,6 +79,50 @@ export function startMatch(root: HTMLElement, opts: MatchOptions): void {
   const bannersTop = stage.querySelector<HTMLDivElement>('.banners.top')!;
   const bannersBottom = stage.querySelector<HTMLDivElement>('.banners.bottom')!;
   const toastEl = stage.querySelector<HTMLDivElement>('.toast')!;
+  const announceEl = stage.querySelector<HTMLDivElement>('.announce')!;
+  const hqHuds = [...stage.querySelectorAll<HTMLDivElement>('.hqhud')];
+  const isDesktop = () => window.matchMedia('(min-width: 900px) and (orientation: landscape)').matches;
+  /** Großer Schriftzug in der Bildmitte für jede Aktion. */
+  let announceTimer = 0;
+  function announce(main: string, sub = '', side?: Side) {
+    announceEl.innerHTML = `<span class="big">${main}</span>${sub ? `<span class="sub">${sub}</span>` : ''}`;
+    announceEl.className = `announce ${side ?? ''}`;
+    void announceEl.offsetWidth;
+    announceEl.classList.add('on');
+    clearTimeout(announceTimer);
+    announceTimer = window.setTimeout(() => announceEl.classList.remove('on'), 1700);
+  }
+  /** Lebensleiste, Mana und Banner direkt am Langhaus – folgt der Kamera. */
+  function hqHudHtml(side: Side) {
+    const p = state.players[side];
+    const hp = Math.max(0, p.hqHp);
+    const pct = Math.max(0, Math.min(100, (hp / HQ_HP) * 100));
+    const cry = Array.from({ length: Math.max(p.maxMana, 1) }, (_, i) => `<i class="${i < p.mana ? 'on' : ''}"></i>`).join('');
+    const banners = [0, 1].map((slot) => {
+      const id = state.banners[side][slot];
+      return id
+        ? `<button class="bchip ${side}" data-banner="${side}:${slot}" title="${CARDS[id].text ?? ''}"><span class="th" style="background-image:url('${artUrl(id)}')"></span>${CARDS[id].name}</button>`
+        : `<span class="bchip empty">Banner frei</span>`;
+    }).join('');
+    return `<div class="hqhp ${side}${state.active === side && !state.winner ? ' active' : ''}"><span class="hpbar"><i style="width:${pct}%"></i></span><b>${hp}</b></div>
+      <div class="hqmana"><span class="crystals">${cry}</span><b>${p.mana}/${p.maxMana}</b></div>
+      <div class="hqban">${banners}</div>`;
+  }
+  function placeHqHuds() {
+    if (!board || !isDesktop()) return;
+    const sr = stage.getBoundingClientRect();
+    for (const el of hqHuds) {
+      const side = el.dataset.side as Side;
+      const pt = board.screenOf(hqPlace(side), 0);
+      const near = side === humanSide();
+      el.style.left = `${pt.x - sr.left}px`;
+      if (near) { el.style.top = `${pt.y - sr.top + 30}px`; el.style.bottom = ''; }
+      else { el.style.top = ''; el.style.bottom = `${sr.bottom - pt.y + 64}px`; }
+      el.classList.toggle('near', near);
+    }
+  }
+  const hudLoop = () => { if (disposed) return; placeHqHuds(); requestAnimationFrame(hudLoop); };
+  requestAnimationFrame(hudLoop);
   // Aufbau der 3D-Welt kurz verzögern, damit der Ladehinweis erscheint
   let board: ReturnType<typeof createBoard3D> | null = null;
   requestAnimationFrame(() => setTimeout(() => {
@@ -181,6 +226,21 @@ export function startMatch(root: HTMLElement, opts: MatchOptions): void {
     if (fx.pops.length || fx.arrow || fx.summons?.length) fxTimer = window.setTimeout(() => { fx = { pops: [] }; render(); }, FX_TIME);
   }
 
+  /** Was gerade passiert ist, als großer Schriftzug. */
+  function announceAction(a: Action, actor: Side, lines: string[]) {
+    const who = actor === humanSide() ? 'Du' : 'Gegner';
+    const rest = lines.filter((l) => !l.startsWith('— Zug')).map(friendlyLine);
+    const sub = rest.slice(0, 2).join(' · ');
+    if (a.type === 'play') {
+      const id = state.log.length ? (lines.find((l) => / spielt /.test(l))?.match(/spielt (.+?)( auf| an|$)/)?.[1] ?? '') : '';
+      announce(id || 'Karte gespielt', who === 'Du' ? 'ausgespielt' : 'vom Gegner', actor);
+    } else if (a.type === 'attack') announce('Angriff!', sub, actor);
+    else if (a.type === 'move') announce('Vorrücken', sub, actor);
+    else if (a.type === 'draw') announce('Karte gezogen', who === 'Du' ? '' : 'vom Gegner', actor);
+    else if (a.type === 'endTurn') announce(actor === humanSide() ? 'Gegner ist am Zug' : 'Du bist am Zug', '', actor === 'A' ? 'B' : 'A');
+    if (state.winner) announce(state.winner === 'draw' ? 'Unentschieden' : state.winner === humanSide() ? 'Sieg!' : 'Niederlage', '', state.winner === 'draw' ? undefined : state.winner);
+  }
+
   function act(a: Action) {
     const before = state.active;
     if (a.type === 'play') {
@@ -189,7 +249,10 @@ export function startMatch(root: HTMLElement, opts: MatchOptions): void {
       lastHand = state.players[humanSide()].hand.filter((_, i) => i !== a.handIndex);
     }
     cryPlace = null;
+    const logBefore = state.log.length;
+    const actor = state.active;
     apply(a);
+    announceAction(a, actor, state.log.slice(logBefore));
     selection = state.bonus && isHumanTurn() ? { kind: 'unit', uid: state.bonus.uid } : null;
     pending = null;
     if (!opts.ai && !state.winner && state.active !== before) handover = true;
@@ -216,7 +279,7 @@ export function startMatch(root: HTMLElement, opts: MatchOptions): void {
           selected: who,
           pending: a.type === 'attack' ? where : undefined,
         };
-        if (a.type === 'play') toast(`${sideName(state.active)} spielt ${CARDS[state.players[state.active].hand[a.handIndex]].name}`);
+        if (a.type === 'play' && !isDesktop()) toast(`${sideName(state.active)} spielt ${CARDS[state.players[state.active].hand[a.handIndex]].name}`);
         render();
       }
       aiTimer = window.setTimeout(() => {
@@ -224,9 +287,11 @@ export function startMatch(root: HTMLElement, opts: MatchOptions): void {
         aiIntent = null;
         if (a.type === 'play') flyCard(state.players[state.active].hand[a.handIndex], null, placeOfAction(a));
         const logBefore = state.log.length;
+        const actor = state.active;
         apply(a);
         const lines = state.log.slice(logBefore).filter((l) => !l.startsWith('— Zug'));
-        if (lines.length) toast(lines.slice(0, 2).map(friendlyLine).join(' · '));
+        announceAction(a, actor, lines);
+        if (lines.length && !isDesktop()) toast(lines.slice(0, 2).map(friendlyLine).join(' · '));
         render();
         aiTimer = window.setTimeout(() => {
           aiThinking = false;
@@ -246,10 +311,10 @@ export function startMatch(root: HTMLElement, opts: MatchOptions): void {
     let bottom = 0;
     if (desktop) {
       // Topbar oben, Handfächer ragt unten ins Brett
-      stage.style.setProperty('--inset-top', '60px');
-      stage.style.setProperty('--inset-bottom', '160px');
+      stage.style.setProperty('--inset-top', '96px');
+      stage.style.setProperty('--inset-bottom', '190px');
       const pw = parseFloat(getComputedStyle(root.querySelector('.game')!).getPropertyValue('--pw')) || 300;
-      board.setInsets({ top: 60, bottom: 160, left: pw, right: pw });
+      board.setInsets({ top: 96, bottom: 190, left: pw * 0.8, right: pw * 0.8 });
       return;
     }
     for (const sel of ['.status', '.bar']) {
@@ -332,7 +397,18 @@ export function startMatch(root: HTMLElement, opts: MatchOptions): void {
       return;
     }
     const hl = highlight();
-    const id = board?.pick(ev.clientX, ev.clientY, new Set([...hl.places, ...hl.targets]));
+    const cands = [...hl.places, ...hl.targets];
+    let id: string | null | undefined = null;
+    if (board && cands.length) {
+      // Großzügig: der nächste hervorgehobene Ort im Umkreis gewinnt
+      let best = 56;
+      for (const c of cands) {
+        const pt = board.screenOf(c, 0.2);
+        const d = Math.hypot(pt.x - ev.clientX, pt.y - ev.clientY);
+        if (d < best) { best = d; id = c; }
+      }
+    }
+    id = id ?? board?.pick(ev.clientX, ev.clientY, new Set(cands));
     if (id) onPlace(id);
   });
   let hoverAt = 0;
@@ -505,7 +581,8 @@ export function startMatch(root: HTMLElement, opts: MatchOptions): void {
     const slotChoices = slotActs.map((a) => ({ slot: a.slot!, label: `Ersetzt ${CARDS[state.banners[state.active][a.slot!]].name}` }));
 
     const hl = aiIntent ?? highlight();
-    board?.update(state, { selected: hl.selected, highlight: hl.places, targets: hl.targets, pending: hl.pending, fx });
+    board?.update(state, { selected: hl.selected, highlight: hl.places, targets: hl.targets, pending: hl.pending, fx, hideHqHp: isDesktop() });
+    for (const el of hqHuds) el.innerHTML = hqHudHtml(el.dataset.side as Side);
     const chips = (side: Side) =>
       [0, 1]
         .map((slot) => {

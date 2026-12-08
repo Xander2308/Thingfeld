@@ -38,6 +38,8 @@ export interface BoardView {
   /** vorgemerktes Ziel (pulsiert). */
   pending?: string;
   fx?: BoardFx;
+  /** Lebensanzeige der Langhäuser ausblenden (Desktop zeigt sie im HUD). */
+  hideHqHp?: boolean;
 }
 
 export interface Board3D {
@@ -232,7 +234,7 @@ export function createBoard3D(container: HTMLElement, state: MatchState, opts: {
       sp.material.map?.dispose();
       scene.remove(sp);
     }
-    for (const side of ['A', 'B'] as const) {
+    for (const side of opts.hideHqHp ? [] : (['A', 'B'] as const)) {
       const hq = s.map.places.find((p) => p.kind === 'hq' && p.side === side)!;
       const spr = new THREE.Sprite(new THREE.SpriteMaterial({ map: hpTexture(Math.max(0, s.players[side].hqHp), side), depthTest: false }));
       spr.scale.set(1.3, 0.65, 1);

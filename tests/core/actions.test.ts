@@ -69,12 +69,17 @@ describe('Einsetzen', () => {
     expect(deployPlaces(s, 'A', CARDS.schildmaid).sort()).toEqual(['e2_A', 'e3_A']);
   });
 
-  test('Sprung: jeder freie Nicht-HQ-Ort', () => {
+  test('Sprung: freie Orte der eigenen Hälfte (auch der eigene Ausguck), keine Runen', () => {
     const s = base();
     const places = deployPlaces(s, 'A', CARDS.walkuere);
-    expect(places).toContain('furt');
-    expect(places).toContain('e2_B');
-    expect(places).not.toContain('hq_B');
+    expect(places).toContain('hof_A');
+    expect(places).toContain('bach_A');
+    expect(places).not.toContain('furt');
+    expect(places).not.toContain('e2_B');
+    expect(places).toContain('ausguck_A');
+    expect(places).not.toContain('ausguck_B');
+    expect(places).not.toContain('rune_A');
+    expect(places).not.toContain('hq_A');
   });
 
   test('Ausguck nur mit besetzter Plateau-Rune, Furt nie', () => {
