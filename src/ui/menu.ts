@@ -3,6 +3,7 @@ import { HERO_POWERS } from '../core/heroes';
 import { STARTDECK } from '../core/cards';
 import { startMatch } from './controller';
 import { artUrl } from './render-hud';
+import { MAPS } from '../core/maps';
 
 /** Festgelegtes Zug-System: 3 Aktionen; Ziehen kostet eine Aktion; Bewegung beliebig oft, Angriff 1× je Einheit. */
 export const RULES_3AP: Rules = { mode: 'ap', ap: 3, endDraw: false, multiMove: true };
@@ -21,7 +22,7 @@ const MODES: { id: Mode; label: string; sub: string }[] = [
   { id: 'hot', label: 'Zu zweit', sub: 'an einem Gerät' },
 ];
 
-let last: { fa: Faction; fb: Faction; mode: Mode } = { fa: 'asen', fb: 'joetunn', mode: 'ai2' };
+let last: { fa: Faction; fb: Faction; mode: Mode; map?: string } = { fa: 'asen', fb: 'joetunn', mode: 'ai2', map: 'referenz-v2' };
 try {
   const saved = JSON.parse(localStorage.getItem('tf.menu') ?? 'null');
   if (saved?.fa && saved?.fb && saved?.mode) last = saved;
@@ -29,6 +30,7 @@ try {
 
 export function showMenu(root: HTMLElement): void {
   let { fa, fb, mode } = last;
+  let map = last.map && MAPS[last.map] ? last.map : 'referenz-v2';
   const card = (f: FactionInfo, side: 'a' | 'b') => {
     const hp = HERO_POWERS[f.id];
     const sel = (side === 'a' ? fa : fb) === f.id;
@@ -60,6 +62,10 @@ export function showMenu(root: HTMLElement): void {
         <h2>${mode === 'hot' ? 'Volk von Spieler 2' : 'Volk des Gegners'} <small>(Rot, oben)</small></h2>
         <div class="fgrid small">${FACTIONS.map((f) => card(f, 'b')).join('')}</div>
       </section>
+      <section class="mrow">
+        <h2>Schlachtfeld</h2>
+        <div class="seg maps">${Object.entries(MAPS).map(([id, m]) => `<button data-map="${id}" class="${id === map ? 'on' : ''}"><b>${m.name}</b><small>${m.text}</small></button>`).join('')}</div>
+      </section>
       <div class="mgo">
         <button class="primary go" id="go"><span>⚔</span> In die Schlacht</button>
         <button class="tut" id="tut">Tutorial spielen</button>
@@ -69,6 +75,7 @@ export function showMenu(root: HTMLElement): void {
       <select id="fb" hidden>${FACTIONS.map((f) => `<option value="${f.id}" ${f.id === fb ? 'selected' : ''}>${f.name}</option>`).join('')}</select>
     </div>`;
     root.querySelectorAll<HTMLButtonElement>('[data-mode]').forEach((b) => (b.onclick = () => { mode = b.dataset.mode as Mode; render(); }));
+    root.querySelectorAll<HTMLButtonElement>('[data-map]').forEach((b) => (b.onclick = () => { map = b.dataset.map!; render(); }));
     root.querySelectorAll<HTMLButtonElement>('.fcard').forEach((b) => (b.onclick = () => {
       if (b.dataset.side === 'a') fa = b.dataset.f as Faction; else fb = b.dataset.f as Faction;
       render();
@@ -78,7 +85,7 @@ export function showMenu(root: HTMLElement): void {
       const m = root.querySelector<HTMLSelectElement>('#mode')!.value as Mode;
       const a = root.querySelector<HTMLSelectElement>('#fa')!.value as Faction;
       const b = root.querySelector<HTMLSelectElement>('#fb')!.value as Faction;
-      last = { fa: a, fb: b, mode: m };
+      last = { fa: a, fb: b, mode: m, map };
       try { localStorage.setItem('tf.menu', JSON.stringify(last)); } catch { /* egal */ }
       startMatch(root, {
         seed: Number(new URLSearchParams(location.search).get('seed')) || Date.now() % 1_000_000,
@@ -87,6 +94,7 @@ export function showMenu(root: HTMLElement): void {
         aiDepth: tutorial || m === 'ai1' ? 1 : 2,
         rules: RULES_3AP,
         tutorial,
+        mapId: map,
         onExit: () => showMenu(root),
       });
     };

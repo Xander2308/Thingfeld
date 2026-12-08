@@ -24,6 +24,8 @@ export interface MatchOptions {
   aiDepth?: 1 | 2;
   /** Geführtes Tutorial (Asen gegen leichte Jötunn-KI). */
   tutorial?: boolean;
+  /** Karte (Standard: Thingtal). */
+  mapId?: string;
   onExit(): void;
 }
 
@@ -61,7 +63,7 @@ const HELP = `
 export function startMatch(root: HTMLElement, opts: MatchOptions): void {
   /** Münzwurf: wer beginnt (aus dem Seed, damit Partien reproduzierbar bleiben). */
   const firstSide: Side = opts.tutorial ? 'A' : (Math.abs(opts.seed) >> 3) % 2 === 0 ? 'A' : 'B';
-  let state: MatchState = createMatch(opts.seed, opts.factions, opts.rules, firstSide);
+  let state: MatchState = createMatch(opts.seed, opts.factions, opts.rules, firstSide, opts.tutorial ? 'referenz-v2' : opts.mapId);
   let introDone = false;
   let selection: Selection = null;
   let inspect: Inspect = null;

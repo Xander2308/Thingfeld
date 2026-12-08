@@ -1,6 +1,6 @@
 import { TUNE } from './tuning';
 import { STARTDECK } from './cards';
-import { REFERENZ_V2 } from './maps/referenz-v2';
+import { MAPS } from './maps';
 import { shuffle } from './rng';
 import type { Faction, MatchState, PlayerState, Rules, Side } from './types';
 
@@ -15,11 +15,11 @@ function newPlayer(faction: Faction, deck: string[], round: number): PlayerState
   return { faction, deck, hand: [], mana, maxMana: mana, hqHp: HQ_HP, fatigue: 0, round };
 }
 
-export function createMatch(seed: number, factions: Record<Side, Faction>, rules: Rules = KLASSISCH, first: Side = 'A'): MatchState {
+export function createMatch(seed: number, factions: Record<Side, Faction>, rules: Rules = KLASSISCH, first: Side = 'A', mapId = 'referenz-v2'): MatchState {
   const [deckA, s1] = shuffle(STARTDECK[factions.A], seed);
   const [deckB, s2] = shuffle(STARTDECK[factions.B], s1);
   let state: MatchState = {
-    map: REFERENZ_V2,
+    map: (MAPS[mapId] ?? MAPS['referenz-v2']).def,
     units: [],
     flood: null,
     collapsed: [],
