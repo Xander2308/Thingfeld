@@ -68,7 +68,7 @@ describe('Asen', () => {
     s = attack(s, 'att', 'ein');
     const back = s.units.find((x) => x.cardId === 'einherjar')!;
     expect(back.atk).toBe(1);
-    expect(back.hp).toBe(1);
+    expect(back.hp).toBe(2);
     expect(['e1_A', 'e2_A', 'e3_A']).toContain(back.place);
     expect(back.returned).toBe(true);
   });
@@ -79,7 +79,7 @@ describe('Asen', () => {
       unit('A', 'furt', { uid: 'ein', cardId: 'einherjar', level: 3, atk: 0, hp: 1, maxHp: 1 }),
     ], { active: 'B' });
     s = attack(s, 'att', 'ein');
-    expect(s.units.find((x) => x.cardId === 'einherjar')).toMatchObject({ atk: 3, hp: 3 });
+    expect(s.units.find((x) => x.cardId === 'einherjar')).toMatchObject({ atk: 3, hp: 6 });
     const gone = at([
       unit('B', 'bach_A', { uid: 'att', atk: 9, hp: 9, maxHp: 9 }),
       unit('A', 'furt', { uid: 'ein', cardId: 'einherjar', returned: true, atk: 0, hp: 1, maxHp: 1 }),
@@ -122,8 +122,8 @@ describe('Asen', () => {
     expect(cardCost(s, 'B', CARDS.reifriese)).toBe(4);
   });
 
-  test('Odins Rabe hat jetzt 1/1', () => {
-    expect(CARDS.odinsrabe).toMatchObject({ atk: 1, hp: 1 });
+  test('Odins Rabe hat jetzt 1/2', () => {
+    expect(CARDS.odinsrabe).toMatchObject({ atk: 1, hp: 2 });
   });
 
   test('Mjölnir (Meister): trifft Feinde neben dem Ziel mit 2', () => {

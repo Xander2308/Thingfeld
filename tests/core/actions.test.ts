@@ -166,6 +166,36 @@ describe('Protokoll', () => {
     expect(s.log.at(-1)).toBe('A: Berserker zieht nach Furt');
     s = applyAction(s, { type: 'skipKarte' });
     s = applyAction(s, { type: 'attack', uid: 'b', target: { kind: 'unit', uid: 'a' } });
-    expect(s.log.at(-1)).toBe('B: Frostling greift Berserker an');
+    expect(s.log.at(-1)).toMatch(/^B: Frostling greift Berserker an \(\d+ Schaden, \d+ zurück\)$/);
+  });
+});
+
+describe('Verlauf', () => {
+  test('Zugwechsel schreibt eine Trennzeile mit Zugnummer und Seite', () => {
+    const s = applyAction(applyAction(base(), { type: 'skipFeld' }), { type: 'skipKarte' });
+    expect(s.log).toContain('— Zug 2: B —');
+  });
+
+  test('Kill wird protokolliert', () => {
+    let s = withUnits(base(), [unit('A', 'bach_A', { uid: 'a', cardId: 'berserker', atk: 5, hp: 9, maxHp: 9 }), unit('B', 'furt', { uid: 'b', cardId: 'frostling', hp: 1, maxHp: 1 })]);
+    s = applyAction(s, { type: 'attack', uid: 'a', target: { kind: 'unit', uid: 'b' } });
+    expect(s.log).toContain('✝ Frostling fällt');
+  });
+});
+
+describe('Verlauf Details', () => {
+  test('Ausspielen nennt Ort bzw. Ziel', () => {
+    let s = withPlayer(base(), 'A', { hand: ['schildmaid', 'speerwurf'], mana: 3, maxMana: 3 });
+    s = withUnits(s, [unit('B', 'furt', { uid: 'b', cardId: 'frostling', hp: 4, maxHp: 4 })]);
+    s = applyAction(s, { type: 'skipFeld' });
+    const a = applyAction(s, { type: 'play', handIndex: 0, place: 'e2_A' });
+    expect(a.log).toContain('A spielt Schildmaid auf Einstieg 2');
+    const b = applyAction(s, { type: 'play', handIndex: 1, targetUid: 'b' });
+    expect(b.log).toContain('A spielt Speerwurf auf Frostling');
+  });
+
+  test('Zug ohne Aktion wird als gepasst vermerkt', () => {
+    const s = applyAction(applyAction(base(), { type: 'skipFeld' }), { type: 'skipKarte' });
+    expect(s.log).toContain('A passt');
   });
 });

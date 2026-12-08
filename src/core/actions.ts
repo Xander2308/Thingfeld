@@ -108,7 +108,9 @@ function checkWinner(state: MatchState): MatchState {
 }
 
 function endTurn(state: MatchState): MatchState {
-  let s = drawCard(state, state.active);
+  const quiet = state.log.length === 0 || state.log[state.log.length - 1].startsWith('— Zug');
+  let s = quiet ? { ...state, log: [...state.log, `${state.active} passt`] } : state;
+  s = drawCard(s, s.active);
   s = checkWinner(s);
   if (s.winner) return s;
   const next = other(s.active);
@@ -117,6 +119,7 @@ function endTurn(state: MatchState): MatchState {
   const maxMana = Math.min(MAX_MANA, round);
   const started: MatchState = {
     ...s,
+    log: [...s.log, `— Zug ${s.turn + 1}: ${next} —`],
     turn: s.turn + 1,
     active: next,
     phase: 'feld',
@@ -153,9 +156,10 @@ function processDeaths(before: MatchState, after: MatchState): MatchState {
     const occupied = new Set(s.units.map((u) => u.place));
     const spot = s.map.places.find((p) => p.kind === 'entry' && p.side === dead.side && !occupied.has(p.id));
     if (!spot) continue;
-    const stats = dead.level >= 3 ? 3 : 1;
+    const atk = dead.level >= 3 ? 3 : 1;
+    const hp = atk * 2;
     const back: Unit = {
-      ...dead, uid: `u${s.nextUid}`, place: spot.id, atk: stats, hp: stats, maxHp: stats,
+      ...dead, uid: `u${s.nextUid}`, place: spot.id, atk, hp, maxHp: hp,
       level: 1, shieldUsed: false, summonedOnTurn: s.turn, frozenUntilTurn: 0, returned: true,
     };
     s = { ...s, units: [...s.units, back], nextUid: s.nextUid + 1, log: [...s.log, `${dead.side}: ${unitName(dead)} kehrt aus Walhall zurück`] };
@@ -225,6 +229,14 @@ function applyEffect(
   }
 }
 
+function playSuffix(state: MatchState, action: Extract<Action, { type: 'play' }>): string {
+  if (action.targetUid) {
+    const t = state.units.find((u) => u.uid === action.targetUid);
+    return t ? ` auf ${unitName(t)}` : '';
+  }
+  return action.place ? ` auf ${place(state, action.place).name}` : '';
+}
+
 function playCard(state: MatchState, action: Extract<Action, { type: 'play' }>): MatchState {
   const side = state.active;
   const p = state.players[side];
@@ -233,7 +245,7 @@ function playCard(state: MatchState, action: Extract<Action, { type: 'play' }>):
   let s: MatchState = {
     ...state,
     players: { ...state.players, [side]: { ...p, hand, mana: p.mana - cardCost(state, side, card) } },
-    log: [...state.log, `${side} spielt ${card.name}`],
+    log: [...state.log, `${side} spielt ${card.name}${playSuffix(state, action)}`],
   };
   if (card.type === 'unit') {
     const u: Unit = {
@@ -244,7 +256,7 @@ function playCard(state: MatchState, action: Extract<Action, { type: 'play' }>):
       atk: card.atk!,
       hp: card.hp!,
       maxHp: card.hp!,
-      move: card.move ?? 2,
+      move: card.move ?? 1,
       range: card.range ?? 1,
       keywords: card.keywords ?? [],
       level: 1,
@@ -292,7 +304,12 @@ export function applyTrusted(state: MatchState, action: Action): MatchState {
         const attacker = state.units.find((u) => u.uid === action.uid)!;
         const tgt = action.target.uid;
         const defender = state.units.find((u) => u.uid === tgt)!;
-        s = { ...s, log: [...s.log, `${side}: ${unitName(attacker)} greift ${unitName(defender)} an`] };
+        const hpAfter = (uid: string) => board.units.find((u) => u.uid === uid)?.hp ?? 0;
+        const dealt = Math.max(0, defender.hp - hpAfter(defender.uid));
+        const back = Math.max(0, attacker.hp - hpAfter(attacker.uid));
+        const lines = [`${side}: ${unitName(attacker)} greift ${unitName(defender)} an (${dealt} Schaden, ${back} zurück)`];
+        for (const dead of state.units) if (!board.units.some((u) => u.uid === dead.uid)) lines.push(`✝ ${unitName(dead)} fällt`);
+        s = { ...s, log: [...s.log, ...lines] };
       }
       if (action.target.kind === 'hq') {
         const enemy = action.target.side;

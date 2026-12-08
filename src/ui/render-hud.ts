@@ -9,6 +9,7 @@ export interface HudHandlers {
   onNewGame(): void;
   onConfirmAttack(): void;
   onHelp(): void;
+  onHistory(): void;
 }
 
 export interface HudView {
@@ -24,7 +25,7 @@ export interface HudView {
 }
 
 const sideName = (s: 'A' | 'B') => (s === 'A' ? 'Blau' : 'Rot');
-const friendly = (line: string) => line.replace(/\bA\b/g, 'Blau').replace(/\bB\b/g, 'Rot');
+export const friendly = (line: string) => line.replace(/\bA\b/g, 'Blau').replace(/\bB\b/g, 'Rot');
 
 function cardText(id: string): string {
   const c = CARDS[id];
@@ -52,6 +53,7 @@ export function renderHud(root: HTMLElement, state: MatchState, view: HudView, h
       <span class="hq a">Blau ${Math.max(0, state.players.A.hqHp)}♥</span>
       <span class="phase">${phaseText}</span>
       <span class="hq b">Rot ${Math.max(0, state.players.B.hqHp)}♥</span>
+      <button class="help hist" aria-label="Verlauf">☰</button>
       <button class="help" aria-label="Regeln">?</button>
     </div>
     <div class="bar">
@@ -61,7 +63,7 @@ export function renderHud(root: HTMLElement, state: MatchState, view: HudView, h
     <div class="info">${view.infoHtml}</div>
     <div class="buttons"></div>
     <div class="hand"></div>
-    <div class="log">${state.log.slice(-3).map((l) => `<div>${friendly(l)}</div>`).join('')}</div>
+    <div class="log">${lastTurn(state.log)}</div>
   `;
   const buttons = root.querySelector<HTMLDivElement>('.buttons')!;
   const add = (label: string, fn: () => void, primary = false) => {
@@ -71,7 +73,8 @@ export function renderHud(root: HTMLElement, state: MatchState, view: HudView, h
     b.onclick = fn;
     buttons.append(b);
   };
-  root.querySelector<HTMLButtonElement>('.help')!.onclick = h.onHelp;
+  root.querySelector<HTMLButtonElement>('.help:not(.hist)')!.onclick = h.onHelp;
+  root.querySelector<HTMLButtonElement>('.hist')!.onclick = h.onHistory;
   if (state.winner) add('Neues Spiel', h.onNewGame, true);
   else if (!view.aiThinking) {
     if (view.attackPending) add('Angreifen!', h.onConfirmAttack, true);
@@ -91,4 +94,20 @@ export function renderHud(root: HTMLElement, state: MatchState, view: HudView, h
     d.onclick = () => h.onCard(i);
     hand.append(d);
   });
+}
+
+/** Die Einträge des zuletzt abgeschlossenen Zugs (zwischen den letzten beiden Trennzeilen) plus laufende Einträge. */
+function lastTurn(log: string[]): string {
+  const seps = log.map((l, i) => (l.startsWith('— Zug') ? i : -1)).filter((i) => i >= 0);
+  const prevStart = seps.length >= 2 ? seps[seps.length - 2] : -1;
+  const curStart = seps.length >= 1 ? seps[seps.length - 1] : -1;
+  const prev = log.slice(prevStart + 1, curStart === -1 ? undefined : curStart);
+  const cur = curStart === -1 ? [] : log.slice(curStart + 1);
+  const head = prevStart >= 0 ? friendly(log[prevStart]).replace(/—/g, '').trim() : 'Zug 1';
+  const rows = [
+    `<div class="lt">Letzter Zug (${head}):</div>`,
+    ...(prev.length ? prev : ['nichts passiert']).map((l) => `<div>${friendly(l)}</div>`),
+    ...(cur.length ? ['<div class="lt">Dieser Zug:</div>', ...cur.map((l) => `<div>${friendly(l)}</div>`)] : []),
+  ];
+  return rows.join('');
 }

@@ -32,3 +32,17 @@ test('jedes Schlüsselwort hat einen Erklärtext', async () => {
   const { KEYWORD_TEXT } = await import('../../src/core/cards');
   for (const k of ['schild', 'fernkampf', 'schwimmen', 'wut', 'sprung']) expect(KEYWORD_TEXT[k as keyof typeof KEYWORD_TEXT]).toBeTruthy();
 });
+
+test('Standardbewegung ist 1, schnelle Einheiten 2', async () => {
+  const { CARDS: C } = await import('../../src/core/cards');
+  expect(C.schildmaid.move ?? 1).toBe(1);
+  expect(C.nebelwolf.move).toBe(2);
+  expect(C.odinsrabe.move).toBe(2);
+  expect(Object.values(C).every((c) => (c.move ?? 1) <= 2)).toBe(true);
+});
+
+test('Leben verdoppelt: Schildmaid 1/6, Frostling 1/4', async () => {
+  const { CARDS: C } = await import('../../src/core/cards');
+  expect(C.schildmaid).toMatchObject({ atk: 1, hp: 6 });
+  expect(C.frostling).toMatchObject({ atk: 1, hp: 4 });
+});

@@ -5,7 +5,7 @@ import { CARDS, KEYWORD_TEXT } from '../core/cards';
 import { previewAttack } from '../core/combat';
 import { createMatch } from '../core/match';
 import type { Faction, MatchState, Side, Unit } from '../core/types';
-import { renderHud } from './render-hud';
+import { friendly, renderHud } from './render-hud';
 import { renderMap, type Fx, type Highlight } from './render-map';
 
 type Selection = { kind: 'unit'; uid: string } | { kind: 'card'; handIndex: number } | null;
@@ -29,7 +29,7 @@ const HELP = `
       <span class="r">Rote Ringe</span> = angreifen. Ein Ziel antippen zeigt die Vorschau, „Angreifen!“ bestätigt.
       Pro Zug darf <b>eine</b> Einheit ziehen <b>oder</b> angreifen.</li>
     <li><b>Karte:</b> Danach spielst du höchstens eine Karte (Kosten ≤ Mana). Einheiten kommen auf deine Einstiege.</li>
-    <li>Am Zugende ziehst du eine Karte, dann ist der Gegner dran.</li>
+    <li>Am Zugende ziehst du eine Karte, dann ist der Gegner dran. Unten siehst du, was im letzten Zug passiert ist; ☰ zeigt den ganzen Verlauf.</li>
   </ol>
   <h2>Kampf</h2>
   <p>Nahkämpfer greifen benachbarte Feinde an, Fernkämpfer bis 2 Felder weit. Im Nahkampf schlägt der Verteidiger gleichzeitig zurück.
@@ -49,6 +49,7 @@ export function startMatch(root: HTMLElement, opts: MatchOptions): void {
   let fx: Fx = { pops: [] };
   let fxTimer = 0;
   let help = false;
+  let history = false;
 
   root.innerHTML = `
     <div class="game">
@@ -189,9 +190,10 @@ export function startMatch(root: HTMLElement, opts: MatchOptions): void {
     }
   });
   overlay.addEventListener('click', (ev) => {
-    if (help && !(ev.target as Element).closest('.close')) return;
+    if ((help || history) && !(ev.target as Element).closest('.close')) return;
     handover = false;
     help = false;
+    history = false;
     render();
   });
 
@@ -216,7 +218,7 @@ export function startMatch(root: HTMLElement, opts: MatchOptions): void {
 
   function cardInfo(id: string): string {
     const c = CARDS[id];
-    const stats = c.type === 'unit' ? `⚔ ${c.atk} · ♥ ${c.hp} · Bewegung ${c.move ?? 2} · Reichweite ${c.range ?? 1}` : 'Zauber';
+    const stats = c.type === 'unit' ? `⚔ ${c.atk} · ♥ ${c.hp} · Bewegung ${c.move ?? 1} · Reichweite ${c.range ?? 1}` : 'Zauber';
     return `<div class="title"><b>${c.name}</b> · ${c.cost} Mana</div><div>${stats}</div>${abilityLines(id, 1)}`;
   }
 
@@ -282,10 +284,16 @@ export function startMatch(root: HTMLElement, opts: MatchOptions): void {
         onNewGame: opts.onExit,
         onConfirmAttack: () => pending && act(pending),
         onHelp: () => { help = true; render(); },
+        onHistory: () => { history = true; render(); },
       },
     );
-    overlay.hidden = !handover && !help;
-    if (help) overlay.innerHTML = `<div class="helpbox">${HELP}</div>`;
+    overlay.hidden = !handover && !help && !history;
+    if (history) {
+      const rows = state.log.map((l) => (l.startsWith('— Zug') ? `<h3>${friendly(l).replace(/—/g, '').trim()}</h3>` : `<div>${friendly(l)}</div>`)).join('');
+      overlay.innerHTML = `<div class="helpbox history"><h2>Verlauf</h2>${rows || '<div>Noch nichts passiert.</div>'}<button class="primary close">Schließen</button></div>`;
+      const box = overlay.querySelector('.history');
+      if (box) box.scrollTop = box.scrollHeight;
+    } else if (help) overlay.innerHTML = `<div class="helpbox">${HELP}</div>`;
     else if (handover) overlay.innerHTML = `<div class="handover"><strong>${sideName(state.active)} ist dran</strong><span>Gerät übergeben und tippen</span></div>`;
   }
 
