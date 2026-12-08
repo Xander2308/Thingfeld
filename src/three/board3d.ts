@@ -43,6 +43,9 @@ export interface Board3D {
   pick(clientX: number, clientY: number): string | null;
   /** Bildschirmposition eines Orts (für Tests und spätere Tutorials). */
   screenOf(placeId: string): { x: number; y: number };
+  /** Zur Gesamtansicht zurück. */
+  resetView(): void;
+  isZoomed(): boolean;
   resize(): void;
   dispose(): void;
 }
@@ -350,6 +353,106 @@ export function createBoard3D(container: HTMLElement, state: MatchState, opts: {
   };
   window.addEventListener('pointermove', onMove);
 
+  const ray = new THREE.Raycaster();
+  // Zoom & Verschieben: Pinch/Mausrad/Doppeltipp, Ziehen verschiebt (nur gezoomt)
+  const MAX_ZOOM = 2.8;
+  let zoomTarget = 1;
+  let zoom = 1;
+  const pan = new THREE.Vector2();
+  const panTarget = new THREE.Vector2();
+  const pointers = new Map<number, { x: number; y: number }>();
+  let pinchDist = 0;
+  let dragDist = 0;
+  let suppressClick = false;
+  const canvas = renderer.domElement;
+  canvas.style.touchAction = 'none';
+  const clampPan = () => {
+    const f = 1 - 1 / zoomTarget;
+    panTarget.x = THREE.MathUtils.clamp(panTarget.x, -7.2 * f, 7.2 * f);
+    panTarget.y = THREE.MathUtils.clamp(panTarget.y, -8.6 * f, 8.6 * f);
+  };
+  const worldPerPx = () => (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2) * (camDist / zoom)) / (canvas.clientHeight || 1);
+  const groundAt = (cx: number, cy: number) => {
+    const r = canvas.getBoundingClientRect();
+    ray.setFromCamera(new THREE.Vector2(((cx - r.left) / r.width) * 2 - 1, -((cy - r.top) / r.height) * 2 + 1), camera);
+    const hit = new THREE.Vector3();
+    return ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), hit) ? hit : null;
+  };
+  const zoomBy = (factor: number, cx?: number, cy?: number) => {
+    const before = zoomTarget;
+    zoomTarget = THREE.MathUtils.clamp(zoomTarget * factor, 1, MAX_ZOOM);
+    // zum Zeiger hin zoomen
+    if (cx !== undefined && cy !== undefined && zoomTarget > before) {
+      const g = groundAt(cx, cy);
+      if (g) panTarget.lerp(new THREE.Vector2(g.x, g.z - 0.6), 1 - before / zoomTarget);
+    }
+    if (zoomTarget <= 1.001) panTarget.set(0, 0);
+    clampPan();
+  };
+  canvas.addEventListener('pointerdown', (e) => {
+    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    canvas.setPointerCapture(e.pointerId);
+    dragDist = 0;
+    if (pointers.size === 2) {
+      const [a, b] = [...pointers.values()];
+      pinchDist = Math.hypot(a.x - b.x, a.y - b.y);
+    }
+  });
+  canvas.addEventListener('pointermove', (e) => {
+    const prev = pointers.get(e.pointerId);
+    if (!prev) return;
+    const cur = { x: e.clientX, y: e.clientY };
+    pointers.set(e.pointerId, cur);
+    if (pointers.size === 2) {
+      const [a, b] = [...pointers.values()];
+      const d = Math.hypot(a.x - b.x, a.y - b.y);
+      if (pinchDist > 0) zoomBy(d / pinchDist, (a.x + b.x) / 2, (a.y + b.y) / 2);
+      pinchDist = d;
+      suppressClick = true;
+      return;
+    }
+    const dx = cur.x - prev.x;
+    const dy = cur.y - prev.y;
+    dragDist += Math.hypot(dx, dy);
+    if (dragDist > 8 && zoomTarget > 1.01) {
+      const w = worldPerPx();
+      panTarget.x -= dx * w;
+      panTarget.y -= dy * w * 1.25;
+      clampPan();
+      suppressClick = true;
+    }
+  });
+  const up = (e: PointerEvent) => {
+    pointers.delete(e.pointerId);
+    if (pointers.size < 2) pinchDist = 0;
+  };
+  canvas.addEventListener('pointerup', up);
+  canvas.addEventListener('pointercancel', up);
+  canvas.addEventListener('wheel', (e) => {
+    e.preventDefault();
+    zoomBy(Math.exp(-e.deltaY * 0.0015), e.clientX, e.clientY);
+  }, { passive: false });
+  let lastTap = 0;
+  canvas.addEventListener('pointerup', (e) => {
+    if (dragDist > 8) return;
+    const t = performance.now();
+    if (t - lastTap < 300) {
+      suppressClick = true;
+      if (zoomTarget > 1.3) {
+        zoomTarget = 1;
+        panTarget.set(0, 0);
+      } else zoomBy(2.2 / zoomTarget, e.clientX, e.clientY);
+      lastTap = 0;
+    } else lastTap = t;
+  });
+  // Klick nach Verschieben/Pinch nicht als Antippen werten
+  container.addEventListener('click', (e) => {
+    if (suppressClick) {
+      e.stopImmediatePropagation();
+      suppressClick = false;
+    }
+  }, true);
+
   const rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: quality === 'low' ? 0 : 4 });
   const composer = new EffectComposer(renderer, rt);
   composer.addPass(new RenderPass(scene, camera));
@@ -386,10 +489,13 @@ export function createBoard3D(container: HTMLElement, state: MatchState, opts: {
   const loop = () => {
     frames++;
     const t = clock.getElapsedTime();
-    tilt.lerp(target, 0.05);
-    const pitch = THREE.MathUtils.degToRad(50);
-    camera.position.set(tilt.x * 0.8, Math.sin(pitch) * camDist, Math.cos(pitch) * camDist + 0.9 + tilt.y * 0.4);
-    camera.lookAt(0, -0.3, 0.9);
+    tilt.lerp(zoomTarget > 1.01 ? new THREE.Vector2() : target, 0.05);
+    zoom += (zoomTarget - zoom) * 0.18;
+    pan.lerp(panTarget, 0.18);
+    const pitch = THREE.MathUtils.degToRad(50 + (zoom - 1) * 4);
+    const dist = camDist / zoom;
+    camera.position.set(pan.x + tilt.x * 0.8, Math.sin(pitch) * dist, pan.y + Math.cos(pitch) * dist + 0.9 / zoom + tilt.y * 0.4);
+    camera.lookAt(pan.x, -0.3 / zoom, pan.y + 0.9 / zoom);
     for (const f of anim) f(t);
     animate(t);
     composer.render();
@@ -398,7 +504,6 @@ export function createBoard3D(container: HTMLElement, state: MatchState, opts: {
   };
   loop();
 
-  const ray = new THREE.Raycaster();
   function pick(cx: number, cy: number): string | null {
     const r = renderer.domElement.getBoundingClientRect();
     ray.setFromCamera(new THREE.Vector2(((cx - r.left) / r.width) * 2 - 1, -((cy - r.top) / r.height) * 2 + 1), camera);
@@ -418,6 +523,11 @@ export function createBoard3D(container: HTMLElement, state: MatchState, opts: {
     update,
     pick,
     screenOf,
+    resetView() {
+      zoomTarget = 1;
+      panTarget.set(0, 0);
+    },
+    isZoomed: () => zoomTarget > 1.01,
     resize,
     dispose() {
       cancelAnimationFrame(raf);

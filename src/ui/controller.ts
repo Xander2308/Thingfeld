@@ -66,7 +66,7 @@ export function startMatch(root: HTMLElement, opts: MatchOptions): void {
 
   root.innerHTML = `
     <div class="game">
-      <div class="board3d"><div class="banners top"></div><div class="banners bottom"></div><div class="loading">Die Welt entsteht …</div></div>
+      <div class="board3d"><div class="banners top"></div><div class="banners bottom"></div><div class="loading">Die Welt entsteht …</div><button class="zoomreset" aria-label="Gesamtansicht" title="Gesamtansicht">⤢</button></div>
       <div class="hud"></div>
       <div class="overlay" hidden></div>
       <div class="seed">Seed ${opts.seed}</div>
@@ -242,6 +242,7 @@ export function startMatch(root: HTMLElement, opts: MatchOptions): void {
     render();
   });
   stage.addEventListener('click', (ev) => {
+    if ((ev.target as Element).closest('.zoomreset')) { board?.resetView(); return; }
     const chip = (ev.target as Element).closest('[data-banner]');
     if (chip) {
       const [side, slot] = chip.getAttribute('data-banner')!.split(':');
