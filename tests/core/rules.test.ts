@@ -85,3 +85,28 @@ test('klassischer Modus bleibt Standard', () => {
   expect(s.rules.mode).toBe('klassisch');
   expect(s.phase).toBe('feld');
 });
+
+describe('Jedes Match endet (3 Aktionen)', () => {
+  test('Ragnarök: ab Runde 12 verlieren beide Langhäuser am Rundenende steigend Leben', () => {
+    let s = createMatch(4, { A: 'asen', B: 'joetunn' }, { mode: 'ap', ap: 3, endDraw: false });
+    const step = (x: typeof s) => applyAction(x, x.phase === 'draft' ? legalActions(x)[0] : { type: 'endTurn' });
+    while (!(s.active === 'A' && s.players.A.round === 12 && s.phase !== 'draft')) s = step(s);
+    expect(s.players.A.hqHp).toBe(200);
+    s = step(s);
+    while (s.active !== 'A') s = step(s);
+    expect(s.players.A.hqHp).toBeLessThan(200);
+    expect(s.players.A.hqHp).toBe(s.players.B.hqHp);
+  });
+
+  test('KI-gegen-KI im 3-Aktionen-System endet immer (einfach und stark)', async () => {
+    const { chooseAction } = await import('../../src/core/ai');
+    for (const depth of [1, 2] as const) {
+      for (let seed = 1; seed <= 40; seed++) {
+        let s = createMatch(seed, seed % 2 ? { A: 'asen', B: 'joetunn' } : { A: 'joetunn', B: 'asen' }, { mode: 'ap', ap: 3, endDraw: false });
+        let steps = 0;
+        while (!s.winner && steps < 3000) { s = applyAction(s, chooseAction(s, { depth })); steps++; }
+        expect(s.winner, `seed ${seed} depth ${depth}`).not.toBeNull();
+      }
+    }
+  }, 600_000);
+});

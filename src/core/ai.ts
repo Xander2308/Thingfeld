@@ -3,6 +3,7 @@ import { applyTrusted, legalActions, type Action } from './actions';
 import { CARDS } from './cards';
 import { runesHeld } from './draft';
 import { distance } from './map';
+import { attackTargets, previewAttack } from './combat';
 import { SCALE } from './scale';
 import type { MatchState, Side } from './types';
 
@@ -25,7 +26,8 @@ export function evaluate(state: MatchState, side: Side): number {
   let score = (3 * (me.hqHp - foe.hqHp)) / SCALE;
   for (const u of state.units) score += (u.side === side ? 1 : -1) * ((effectiveAtk(state, u) + u.hp) / SCALE + (u.level - 1) * 2);
   score += 4 * (runesHeld(state, side) - runesHeld(state, other(side)));
-  score += HAND_VALUE * Math.min(7, me.hand.length);
+  // Handkarten: Grundwert + Seltenheit, damit Ziehen nicht von der (verdeckten) obersten Karte abhängt.
+  score += me.hand.reduce((n, id) => n + HAND_VALUE + RARITY_VALUE[CARDS[id]?.rarity ?? 'gewoehnlich'], 0);
   score += 3 * ((state.banners?.[side]?.length ?? 0) - (state.banners?.[other(side)]?.length ?? 0));
   score += me.deck.reduce((n, id) => n + (RARITY_VALUE[CARDS[id]?.rarity ?? 'gewoehnlich']), 0);
   const enemyHq = state.map.places.find((p) => p.kind === 'hq' && p.side === other(side))!;
@@ -55,13 +57,46 @@ export function chooseAction(state: MatchState, opts: { depth?: 1 | 2 } = {}): A
   for (const a of actions) {
     const next = applyTrusted(state, a);
     let score = evaluate(next, side);
-    if (depth === 2 && !next.winner && next.active === side) {
-      for (const b of legalActions(next)) score = Math.max(score, evaluate(applyTrusted(next, b), side));
-    }
+    if (depth === 2) score = rolloutTurn(next, side);
     if (score > bestScore) {
       bestScore = score;
       best = a;
     }
   }
   return best;
+}
+
+/** Spielt den eigenen Zug mit der einfachen KI zu Ende und bewertet den Stand danach (vor dem Gegnerzug). */
+function rolloutTurn(state: MatchState, side: Side): number {
+  let s = state;
+  let guard = 0;
+  while (!s.winner && s.active === side && s.phase !== 'draft' && guard++ < 6) {
+    const a = chooseAction(s, { depth: 1 });
+    if (a.type === 'endTurn') break;
+    s = applyTrusted(s, a);
+  }
+  return evaluate(s, side) - THREAT_WEIGHT * threat(s, side);
+}
+
+export const THREAT_WEIGHT = 0.6;
+
+/** Grobe Bedrohung: was jede gegnerische Einheit im nächsten Zug von ihrem Platz aus maximal anrichten kann. */
+export function threat(state: MatchState, side: Side): number {
+  let total = 0;
+  for (const e of state.units) {
+    if (e.side === side) continue;
+    let best = 0;
+    for (const t of attackTargets(state, e.uid)) {
+      const pv = previewAttack(state, e.uid, t);
+      let v = pv.toDefender / SCALE;
+      if (t.kind === 'hq') v *= 3;
+      else if (pv.defenderDies) {
+        const victim = state.units.find((u) => u.uid === t.uid);
+        if (victim) v += (victim.atk + victim.maxHp) / SCALE;
+      }
+      best = Math.max(best, v);
+    }
+    total += best;
+  }
+  return total;
 }

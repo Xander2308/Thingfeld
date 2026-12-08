@@ -160,6 +160,23 @@ function runePressureOwn(state: MatchState, side: Side): MatchState {
   };
 }
 
+export const RAGNAROK_ROUND = 12;
+
+/** Ragnarök: ab Runde 12 verlieren beide Langhäuser am Rundenende steigend Leben – jedes Match endet. */
+function ragnarok(state: MatchState): MatchState {
+  const round = state.players.B.round;
+  if (round < RAGNAROK_ROUND) return state;
+  const dmg = (round - RAGNAROK_ROUND + 1) * SCALE;
+  return {
+    ...state,
+    players: {
+      A: { ...state.players.A, hqHp: state.players.A.hqHp - dmg },
+      B: { ...state.players.B, hqHp: state.players.B.hqHp - dmg },
+    },
+    log: [...state.log, `Ragnarök! Beide Langhäuser verlieren ${dmg}`],
+  };
+}
+
 /** Ermüdung: am Ende jeder Runde (nach Zug von B) gleichzeitig für alle mit leerem Deck. */
 function roundEndFatigue(state: MatchState): MatchState {
   let s = state;
@@ -181,7 +198,7 @@ function endTurn(state: MatchState): MatchState {
   let s = quiet ? { ...state, log: [...state.log, `${state.active} passt`] } : state;
   if (s.rules.endDraw) s = drawCard(s, s.active);
   s = runePressureOwn(s, s.active);
-  if (s.active === 'B') s = roundEndFatigue(s);
+  if (s.active === 'B') s = ragnarok(roundEndFatigue(s));
   s = checkWinner(s);
   if (s.winner) return s;
   const next = other(s.active);

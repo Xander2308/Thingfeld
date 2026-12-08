@@ -269,3 +269,15 @@ describe('Einheitenlimit', () => {
     expect(legalActions(s).some((a) => a.type === 'play')).toBe(true);
   });
 });
+
+test('Fluch der Moorhexe: benachbarte Feinde −10 Angriff (nicht auf 0)', () => {
+  let s = at([unit('A', 'e2_B', { uid: 'v', atk: 30 })], { active: 'B' });
+  s = { ...s, phase: 'karte', players: { ...s.players, B: { ...s.players.B, hand: ['moorhexe'], mana: 6, maxMana: 6 } } };
+  s = applyAction(s, { type: 'play', handIndex: 0, place: 'e1_B' });
+  // e1_B grenzt an bach_B/hof_B/hq_B, nicht an e2_B → zweiter Versuch neben dem Ziel
+  let t = at([unit('A', 'bach_B', { uid: 'v', atk: 30 })], { active: 'B' });
+  t = { ...t, phase: 'karte', players: { ...t.players, B: { ...t.players.B, hand: ['moorhexe'], mana: 6, maxMana: 6 } } };
+  t = applyAction(t, { type: 'play', handIndex: 0, place: 'e2_B' });
+  expect(t.units.find((x) => x.uid === 'v')!.atk).toBe(20);
+  void s;
+});
