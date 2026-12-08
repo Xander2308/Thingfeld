@@ -12,10 +12,8 @@ export function evaluate(state: MatchState, side: Side): number {
   let score = 3 * (me.hqHp - foe.hqHp);
   for (const u of state.units) score += (u.side === side ? 1 : -1) * (u.atk + u.hp);
   const enemyHq = state.map.places.find((p) => p.kind === 'hq' && p.side === other(side))!;
-  const mine = state.units.filter((u) => u.side === side);
-  if (mine.length) {
-    const best = Math.min(...mine.map((u) => distance(state.map, u.place, enemyHq.id)));
-    score += 0.5 * (10 - best);
+  for (const u of state.units) {
+    if (u.side === side) score += 0.5 * (10 - distance(state.map, u.place, enemyHq.id));
   }
   return score;
 }

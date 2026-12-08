@@ -158,3 +158,14 @@ describe('Robustheit', () => {
     expect(run()).toEqual(run());
   });
 });
+
+describe('Protokoll', () => {
+  test('Bewegung und Angriff erscheinen im Log', () => {
+    let s = withUnits(base(), [unit('A', 'bach_A', { uid: 'a', cardId: 'berserker' }), unit('B', 'bach_B', { uid: 'b', cardId: 'frostling' })]);
+    s = applyAction(s, { type: 'move', uid: 'a', to: 'furt' });
+    expect(s.log.at(-1)).toBe('A: Berserker zieht nach Furt');
+    s = applyAction(s, { type: 'skipKarte' });
+    s = applyAction(s, { type: 'attack', uid: 'b', target: { kind: 'unit', uid: 'a' } });
+    expect(s.log.at(-1)).toBe('B: Frostling greift Berserker an');
+  });
+});

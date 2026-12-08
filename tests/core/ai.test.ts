@@ -2,6 +2,7 @@ import { describe, expect, test } from 'vitest';
 import { applyAction, legalActions } from '../../src/core/actions';
 import { chooseAction } from '../../src/core/ai';
 import { createMatch } from '../../src/core/match';
+import { distance } from '../../src/core/map';
 import type { MatchState, Unit } from '../../src/core/types';
 import { unit } from './helpers';
 
@@ -53,5 +54,18 @@ describe('einfache KI', () => {
     const t0 = performance.now();
     for (let i = 0; i < 10; i++) chooseAction(s);
     expect((performance.now() - t0) / 10).toBeLessThan(50);
+  });
+});
+
+describe('KI rückt vor', () => {
+  test('zieht eine Einheit vom eigenen Einstieg nach vorn, statt zu skippen', () => {
+    const s0 = createMatch(7, { A: 'asen', B: 'joetunn' });
+    const s = { ...s0, units: [unit('A', 'furt', { uid: 'lead', move: 0 }), unit('A', 'e1_A', { uid: 'a' }), unit('A', 'e3_A', { uid: 'b' })] };
+    const a = chooseAction(s);
+    expect(a.type).toBe('move');
+    expect(['a', 'b']).toContain((a as { uid: string }).uid);
+    const mv = a as { uid: string; to: string };
+    const from = s.units.find((u) => u.uid === mv.uid)!.place;
+    expect(distance(s.map, mv.to, 'hq_B')).toBeLessThan(distance(s.map, from, 'hq_B'));
   });
 });

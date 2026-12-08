@@ -210,6 +210,8 @@ function playCard(state: MatchState, action: Extract<Action, { type: 'play' }>):
   return s;
 }
 
+const unitName = (u: Unit) => CARDS[u.cardId]?.name ?? 'Einheit';
+
 const same = (a: Action, b: Action) => JSON.stringify(a) === JSON.stringify(b);
 
 export function applyAction(state: MatchState, action: Action): MatchState {
@@ -223,15 +225,24 @@ export function applyAction(state: MatchState, action: Action): MatchState {
 export function applyTrusted(state: MatchState, action: Action): MatchState {
   const side = state.active;
   switch (action.type) {
-    case 'move':
+    case 'move': {
+      const mover = state.units.find((u) => u.uid === action.uid)!;
       return {
         ...state,
         units: state.units.map((u) => (u.uid === action.uid ? { ...u, place: action.to } : u)),
         phase: 'karte',
+        log: [...state.log, `${side}: ${unitName(mover)} zieht nach ${place(state, action.to).name}`],
       };
+    }
     case 'attack': {
       const { board, hqDamage } = resolveAttack(state, action.uid, action.target);
       let s: MatchState = { ...state, units: board.units, phase: 'karte' };
+      if (action.target.kind === 'unit') {
+        const attacker = state.units.find((u) => u.uid === action.uid)!;
+        const tgt = action.target.uid;
+        const defender = state.units.find((u) => u.uid === tgt)!;
+        s = { ...s, log: [...s.log, `${side}: ${unitName(attacker)} greift ${unitName(defender)} an`] };
+      }
       if (action.target.kind === 'hq') {
         const enemy = action.target.side;
         s = {

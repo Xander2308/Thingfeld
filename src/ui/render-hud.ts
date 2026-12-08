@@ -1,0 +1,86 @@
+import { CARDS } from '../core/cards';
+import type { MatchState } from '../core/types';
+
+export interface HudHandlers {
+  onCard(handIndex: number): void;
+  onSkipFeld(): void;
+  onSkipKarte(): void;
+  onPlayUntargeted(): void;
+  onNewGame(): void;
+}
+
+export interface HudView {
+  humanSide: 'A' | 'B';
+  playable: Set<number>;
+  selectedCard: number | null;
+  untargetedReady: boolean;
+  aiThinking: boolean;
+  canSkipFeld: boolean;
+  canSkipKarte: boolean;
+}
+
+const sideName = (s: 'A' | 'B') => (s === 'A' ? 'Blau' : 'Rot');
+const friendly = (line: string) => line.replace(/\bA\b/g, 'Blau').replace(/\bB\b/g, 'Rot');
+
+function cardText(id: string): string {
+  const c = CARDS[id];
+  const kw = c.keywords?.length ? c.keywords.join(', ') : '';
+  if (c.type === 'unit') return `${c.atk}/${c.hp}${kw ? ' · ' + kw : ''}${c.text ? ' · ' + c.text : ''}`;
+  return c.text ?? '';
+}
+
+export function renderHud(root: HTMLElement, state: MatchState, view: HudView, h: HudHandlers): void {
+  const me = state.players[view.humanSide];
+  const phaseText = state.winner
+    ? `${sideName(state.winner)} gewinnt!`
+    : view.aiThinking
+      ? 'Gegner ist am Zug …'
+      : state.phase === 'feld'
+        ? 'Feldzug: Einheit bewegen oder angreifen'
+        : state.phase === 'karte'
+          ? 'Karte spielen'
+          : state.phase === 'draft'
+            ? 'Draft'
+            : '';
+
+  root.innerHTML = `
+    <div class="status">
+      <span class="hq a">Blau ${Math.max(0, state.players.A.hqHp)}♥</span>
+      <span class="phase">${phaseText}</span>
+      <span class="hq b">Rot ${Math.max(0, state.players.B.hqHp)}♥</span>
+    </div>
+    <div class="bar">
+      <span class="mana">Mana ${me.mana}/${me.maxMana}</span>
+      <span class="who">Am Zug: ${sideName(state.active)} · Runde ${state.players[state.active].round}</span>
+    </div>
+    <div class="buttons"></div>
+    <div class="hand"></div>
+    <div class="log">${state.log.slice(-3).map((l) => `<div>${friendly(l)}</div>`).join('')}</div>
+  `;
+  const buttons = root.querySelector<HTMLDivElement>('.buttons')!;
+  const add = (label: string, fn: () => void, primary = false) => {
+    const b = document.createElement('button');
+    b.textContent = label;
+    if (primary) b.classList.add('primary');
+    b.onclick = fn;
+    buttons.append(b);
+  };
+  if (state.winner) add('Neues Spiel', h.onNewGame, true);
+  else if (!view.aiThinking) {
+    if (view.canSkipFeld) add('Bewegung überspringen', h.onSkipFeld);
+    if (view.untargetedReady) add('Ausspielen', h.onPlayUntargeted, true);
+    if (view.canSkipKarte) add('Keine Karte – Zug beenden', h.onSkipKarte);
+  }
+
+  const hand = root.querySelector<HTMLDivElement>('.hand')!;
+  me.hand.forEach((id, i) => {
+    const c = CARDS[id];
+    const d = document.createElement('button');
+    d.className = 'card';
+    if (state.phase === 'karte' && !view.playable.has(i)) d.classList.add('disabled');
+    if (view.selectedCard === i) d.classList.add('selected');
+    d.innerHTML = `<span class="cost">${c.cost}</span><strong>${c.name}</strong><small>${cardText(id)}</small>`;
+    d.onclick = () => h.onCard(i);
+    hand.append(d);
+  });
+}

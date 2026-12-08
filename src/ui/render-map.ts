@@ -1,0 +1,92 @@
+import { CARDS } from '../core/cards';
+import { isFlooded } from '../core/movement';
+import type { MatchState, Place } from '../core/types';
+
+const NS = 'http://www.w3.org/2000/svg';
+
+export interface Highlight {
+  places: string[];
+  targets: string[];
+  selected?: string;
+}
+
+function el<K extends keyof SVGElementTagNameMap>(tag: K, attrs: Record<string, string | number>, text?: string) {
+  const e = document.createElementNS(NS, tag);
+  for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, String(v));
+  if (text !== undefined) e.textContent = text;
+  return e;
+}
+
+function background(svg: SVGSVGElement) {
+  svg.append(
+    el('rect', { x: 0, y: 0, width: 680, height: 720, fill: '#3d5236' }),
+    el('path', { d: 'M300 150 C 290 260, 300 300, 300 360 C 300 420, 290 470, 300 570 L 380 570 C 390 470, 380 420, 380 360 C 380 300, 390 260, 380 150 Z', fill: '#2f4f63' }),
+    el('ellipse', { cx: 200, cy: 360, rx: 60, ry: 105, fill: '#6b5a43' }),
+    el('ellipse', { cx: 480, cy: 360, rx: 60, ry: 105, fill: '#6b5a43' }),
+    el('rect', { x: 250, y: 0, width: 180, height: 90, rx: 20, fill: '#4b4031' }),
+    el('rect', { x: 250, y: 630, width: 180, height: 90, rx: 20, fill: '#4b4031' }),
+  );
+}
+
+function placeColor(p: Place): string {
+  if (p.kind === 'hq') return p.side === 'A' ? '#3b6ea5' : '#a5443b';
+  if (p.kind === 'entry') return p.side === 'A' ? '#7aa0c8' : '#c88a7a';
+  if (p.level === 'tal') return '#5b8db0';
+  if (p.level === 'hoehe') return '#a88b5e';
+  return '#7d9a62';
+}
+
+export function renderMap(svg: SVGSVGElement, state: MatchState, highlight: Highlight): void {
+  svg.replaceChildren();
+  svg.setAttribute('viewBox', '0 0 680 720');
+  background(svg);
+  const byId = new Map(state.map.places.map((p) => [p.id, p]));
+
+  for (const e of state.map.edges) {
+    const a = byId.get(e.a)!;
+    const b = byId.get(e.b)!;
+    const broken = state.collapsed.includes(e.a) || state.collapsed.includes(e.b);
+    svg.append(
+      el('line', {
+        x1: a.x, y1: a.y, x2: b.x, y2: b.y,
+        stroke: broken ? '#55504a' : '#d8cfb8',
+        'stroke-width': 3,
+        'stroke-dasharray': e.serpentine ? '8 7' : broken ? '2 6' : '',
+        opacity: 0.8,
+      }),
+    );
+  }
+
+  const unitAt = new Map(state.units.map((u) => [u.place, u]));
+  for (const p of state.map.places) {
+    const g = el('g', { 'data-place': p.id, class: 'place' });
+    const isTarget = highlight.targets.includes(p.id);
+    const isMove = highlight.places.includes(p.id);
+    const flooded = isFlooded(state, p.id);
+    const r = p.kind === 'hq' ? 30 : 22;
+    g.append(el('circle', { cx: p.x, cy: p.y, r: 38, fill: 'transparent' }));
+    if (isMove || isTarget) {
+      g.append(el('circle', { cx: p.x, cy: p.y, r: r + 8, fill: 'none', stroke: isTarget ? '#ff6b4a' : '#ffe27a', 'stroke-width': 4 }));
+    }
+    g.append(el('circle', { cx: p.x, cy: p.y, r, fill: placeColor(p), stroke: '#1d2124', 'stroke-width': 2 }));
+    if (flooded) g.append(el('circle', { cx: p.x, cy: p.y, r, fill: '#3fa0ff', opacity: 0.55 }));
+    if (state.collapsed.includes(p.id)) g.append(el('path', { d: `M${p.x - 16} ${p.y - 16} L${p.x + 16} ${p.y + 16} M${p.x + 16} ${p.y - 16} L${p.x - 16} ${p.y + 16}`, stroke: '#1d2124', 'stroke-width': 4 }));
+    if (p.rune) g.append(el('text', { x: p.x, y: p.y + 7, 'text-anchor': 'middle', 'font-size': 22, fill: '#fff3c4' }, 'ᚱ'));
+    if (p.neutralEntry) g.append(el('text', { x: p.x, y: p.y + 6, 'text-anchor': 'middle', 'font-size': 18, fill: '#fff3c4' }, '⇩'));
+    const labelY = p.kind === 'hq' && p.side === 'A' ? p.y - r - 8 : p.y + r + 16;
+    if (p.kind !== 'hq') g.append(el('text', { x: p.x, y: labelY, 'text-anchor': 'middle', 'font-size': 13, fill: '#f2ecdc', class: 'label' }, p.name));
+
+    const u = unitAt.get(p.id);
+    if (u) {
+      const sel = highlight.selected === u.uid;
+      g.append(el('circle', { cx: p.x, cy: p.y, r: 20, fill: u.side === 'A' ? '#2b5a8f' : '#8f2f2b', stroke: sel ? '#ffe27a' : '#f2ecdc', 'stroke-width': sel ? 4 : 2 }));
+      g.append(el('text', { x: p.x, y: p.y - 3, 'text-anchor': 'middle', 'font-size': 11, fill: '#f2ecdc' }, (CARDS[u.cardId]?.name ?? '?').slice(0, 5)));
+      g.append(el('text', { x: p.x, y: p.y + 12, 'text-anchor': 'middle', 'font-size': 13, 'font-weight': 700, fill: '#fff' }, `${u.atk}/${u.hp}`));
+      for (let i = 1; i < u.level; i++) g.append(el('circle', { cx: p.x - 6 + (i - 1) * 12, cy: p.y - 24, r: 4, fill: '#ffd34d' }));
+    }
+    if (p.kind === 'hq' && p.side) {
+      g.append(el('text', { x: p.x, y: p.y + 6, 'text-anchor': 'middle', 'font-size': 18, 'font-weight': 700, fill: '#fff' }, String(Math.max(0, state.players[p.side].hqHp))));
+    }
+    svg.append(g);
+  }
+}
