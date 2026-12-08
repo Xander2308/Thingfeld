@@ -69,3 +69,30 @@ describe('KI rückt vor', () => {
     expect(distance(s.map, mv.to, 'hq_B')).toBeLessThan(distance(s.map, from, 'hq_B'));
   });
 });
+
+describe('KI im 3-Aktionen-System', () => {
+  const AP3 = { mode: 'ap' as const, ap: 3, endDraw: false };
+
+  test('zieht eine Karte, statt den Zug ungenutzt zu beenden', () => {
+    let s = createMatch(7, { A: 'asen', B: 'joetunn' }, AP3);
+    s = { ...s, players: { ...s.players, A: { ...s.players.A, hand: ['thor'], mana: 2, maxMana: 2 } } };
+    expect(chooseAction(s).type).toBe('draw');
+  });
+
+  test('starke KI (2 Aktionen vorausschauend) schlägt die einfache meistens', () => {
+    let strongWins = 0;
+    let decided = 0;
+    for (let seed = 1; seed <= 30; seed++) {
+      const strongSide = seed % 2 ? 'A' : 'B';
+      let s = createMatch(seed, { A: 'asen', B: 'joetunn' }, AP3);
+      while (!s.winner && s.turn <= 120) {
+        s = applyAction(s, chooseAction(s, { depth: s.active === strongSide ? 2 : 1 }));
+      }
+      if (s.winner === 'A' || s.winner === 'B') {
+        decided++;
+        if (s.winner === strongSide) strongWins++;
+      }
+    }
+    expect(strongWins).toBeGreaterThan(decided / 2);
+  }, 300_000);
+});

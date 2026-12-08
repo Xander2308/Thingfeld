@@ -17,6 +17,7 @@ export interface MatchOptions {
   factions: Record<Side, Faction>;
   ai: Side | null;
   rules?: Rules;
+  aiDepth?: 1 | 2;
   onExit(): void;
 }
 
@@ -26,25 +27,21 @@ const FX_TIME = 1100;
 const sideName = (s: Side) => (s === 'A' ? 'Blau' : 'Rot');
 
 const HELP = `
-  <h2>Zug-Systeme</h2>
-  <p><b>3 Aktionen:</b> Pro Zug 3 Aktionen frei kombinierbar – Einheit ziehen, angreifen, Karte spielen oder Karte ziehen. Jede Einheit handelt einmal; am Zugende wird nicht automatisch gezogen.<br>
-  <b>Frei:</b> Jede Einheit darf ziehen und danach angreifen; Karten so viele, wie dein Mana erlaubt.<br>
-  <b>Klassisch:</b> wie unten beschrieben.</p>
-  <h2>So funktioniert ein Zug (klassisch)</h2>
-  <ol>
-    <li><b>Feldzug:</b> Tippe eine deiner Einheiten an. <span class="y">Gelbe Ringe</span> = dorthin ziehen.
-      <span class="r">Rote Ringe</span> = angreifen. Ein Ziel antippen zeigt die Vorschau, „Angreifen!“ bestätigt.
-      Pro Zug darf <b>eine</b> Einheit ziehen <b>oder</b> angreifen.</li>
-    <li><b>Karte:</b> Danach spielst du höchstens eine Karte (Kosten ≤ Mana). Einheiten kommen auf deine Einstiege.</li>
-    <li>Am Zugende ziehst du eine Karte, dann ist der Gegner dran. Unten siehst du, was im letzten Zug passiert ist; ☰ zeigt den ganzen Verlauf.</li>
-  </ol>
+  <h2>So funktioniert ein Zug</h2>
+  <p>Du hast pro Zug <b>3 Aktionen</b>, frei kombinierbar:</p>
+  <ul>
+    <li><b>Einheit ziehen</b> oder <b>angreifen</b> – jede Einheit handelt einmal pro Zug. Tippe sie an: <span class="y">gelbe Ringe</span> = ziehen, <span class="r">rote Ringe</span> = angreifen (Ziel antippen zeigt die Vorschau, „Angreifen!“ bestätigt).</li>
+    <li><b>Karte spielen</b> – kostet zusätzlich Mana. Einheiten kommen auf deine Einstiege.</li>
+    <li><b>Karte ziehen</b> – am Zugende wird nicht automatisch gezogen.</li>
+  </ul>
+  <p>Nach 3 Aktionen endet der Zug automatisch, „Zug beenden“ geht jederzeit. Frisch eingesetzte Einheiten handeln erst im nächsten Zug.</p>
   <h2>Kampf</h2>
   <p>Nahkämpfer greifen benachbarte Feinde an, Fernkämpfer bis 2 Felder weit. Im Nahkampf schlägt der Verteidiger gleichzeitig zurück.
-  Von der Höhe +15 % Schaden, von unten −15 % (gerundet). Wer tötet, steigt eine Stufe auf (+10/+10). Auf <b>Stufe 3</b> wird die Meisterschaft der Einheit freigeschaltet (goldener Rand).</p>
-  <p>Jede Einheit hat eine eigene Fähigkeit – tippe sie an, um sie zu lesen. Du darfst höchstens <b>5 Einheiten</b> gleichzeitig auf dem Feld haben.</p>
-  <p><b>Banner</b> legst du neben dein Langhaus (2 Plätze); sie wirken dauerhaft. <b>Runen:</b> Jede Rune, auf der deine Einheit steht, macht am Rundenende 10 Schaden am gegnerischen Langhaus.</p>
+  Von der Höhe +15 % Schaden, von unten −15 %. Wer tötet, steigt eine Stufe auf (+10/+10); auf <b>Stufe 3</b> wird die Meisterschaft frei (goldener Rand).</p>
   <p>Steht deine Einheit auf einem Einstieg des Gegners, kann sie sein <b>Langhaus</b> angreifen. Fällt es auf 0, hast du gewonnen.</p>
-  <p>Frisch eingesetzte Einheiten handeln erst im nächsten Zug. Halte die Rune auf einem Plateau, dann darfst du auf dem Ausguck daneben einsetzen.</p>
+  <h2>Runen, Banner, Draft</h2>
+  <p>Jede Rune, auf der deine Einheit steht, macht am Ende deines Zugs 10 Schaden am gegnerischen Langhaus. Wer die Rune eines Plateaus hält, darf auf dem Ausguck daneben einsetzen.</p>
+  <p><b>Banner</b> legst du neben dein Langhaus (2 Plätze); sie wirken dauerhaft. Alle 3 Runden darfst du eine Karte draften oder eine Einheit stärken. Höchstens <b>5 Einheiten</b> gleichzeitig.</p>
   <button class="primary close">Verstanden</button>`;
 
 export function startMatch(root: HTMLElement, opts: MatchOptions): void {
@@ -162,7 +159,7 @@ export function startMatch(root: HTMLElement, opts: MatchOptions): void {
     aiThinking = true;
     render();
     setTimeout(() => {
-      apply(chooseAction(state));
+      apply(chooseAction(state, { depth: opts.aiDepth ?? 1 }));
       aiThinking = false;
       render();
       scheduleAi();

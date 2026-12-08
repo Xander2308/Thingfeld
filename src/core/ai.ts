@@ -10,6 +10,8 @@ const other = (s: Side): Side => (s === 'A' ? 'B' : 'A');
 /** Wert einer Karte im Deck für die KI (Draft-Entscheidung gegen Upgrade). */
 /** Gewicht für das Vorrücken jeder eigenen Einheit Richtung gegnerisches Langhaus. */
 export const AGGRESSION = 1.2;
+/** Wert einer Handkarte (damit die KI im 3-Aktionen-System nachzieht). */
+export const HAND_VALUE = 0.8;
 /** Zug zur nächsten Rune (je Einheit, ab 3 Feldern Nähe). */
 export const RUNE_PULL = 0.8;
 const RARITY_VALUE = { gewoehnlich: 0.5, selten: 1.2, episch: 1.8, legendaer: 3 } as const;
@@ -23,6 +25,7 @@ export function evaluate(state: MatchState, side: Side): number {
   let score = (3 * (me.hqHp - foe.hqHp)) / SCALE;
   for (const u of state.units) score += (u.side === side ? 1 : -1) * ((effectiveAtk(state, u) + u.hp) / SCALE + (u.level - 1) * 2);
   score += 4 * (runesHeld(state, side) - runesHeld(state, other(side)));
+  score += HAND_VALUE * Math.min(7, me.hand.length);
   score += 3 * ((state.banners?.[side]?.length ?? 0) - (state.banners?.[other(side)]?.length ?? 0));
   score += me.deck.reduce((n, id) => n + (RARITY_VALUE[CARDS[id]?.rarity ?? 'gewoehnlich']), 0);
   const enemyHq = state.map.places.find((p) => p.kind === 'hq' && p.side === other(side))!;
@@ -38,15 +41,23 @@ export function evaluate(state: MatchState, side: Side): number {
   return score;
 }
 
-/** Einfache KI: jede legale Aktion eine Ebene tief simulieren, die beste nehmen (Gleichstand: erste). */
-export function chooseAction(state: MatchState): Action {
+/**
+ * KI: jede legale Aktion simulieren und die beste nehmen (Gleichstand: erste).
+ * depth 2 = schaut eine weitere eigene Aktion voraus, solange derselbe Spieler am Zug bleibt.
+ */
+export function chooseAction(state: MatchState, opts: { depth?: 1 | 2 } = {}): Action {
   const side = state.active;
   const actions = legalActions(state);
   if (actions.length === 0) throw new Error('Keine legale Aktion');
+  const depth = opts.depth ?? 1;
   let best = actions[0];
   let bestScore = -Infinity;
   for (const a of actions) {
-    const score = evaluate(applyTrusted(state, a), side);
+    const next = applyTrusted(state, a);
+    let score = evaluate(next, side);
+    if (depth === 2 && !next.winner && next.active === side) {
+      for (const b of legalActions(next)) score = Math.max(score, evaluate(applyTrusted(next, b), side));
+    }
     if (score > bestScore) {
       bestScore = score;
       best = a;

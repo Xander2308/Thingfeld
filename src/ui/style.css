@@ -5,7 +5,8 @@
   -webkit-tap-highlight-color: transparent;
 }
 * { box-sizing: border-box; }
-body { margin: 0; touch-action: manipulation; }
+body { margin: 0; touch-action: manipulation; overscroll-behavior: none; }
+svg.map { touch-action: manipulation; }
 button {
   font: inherit; color: inherit; background: #34393d; border: 1px solid #50565b;
   border-radius: 10px; min-height: 44px; padding: 8px 12px; cursor: pointer;

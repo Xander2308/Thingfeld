@@ -157,3 +157,10 @@ Spätere Etappen (Reihenfolge noch offen): mehr dynamische Felder und Karten, Lo
 - **Einheitenlimit** **[Alex]**: höchstens 5 eigene Einheiten gleichzeitig auf dem Feld, damit niemand nur bunkert.
 - **Darstellung** **[Alex]**: Blau spielt von unten nach oben, Rot/KI oben.
 - **Langhaus-Angriffe ohne Höhenmodifikator** **[Vorschlag]** – nötig, damit Belagerung (Steinwerfer aus dem Tal) wirkt.
+
+## 9. Nachträge nach Etappe 3 (2026-12-08)
+- **Zug-System „3 Aktionen“** **[Alex, nach Simulation von 6 Varianten]**: pro Zug 3 Aktionen frei kombinierbar (Einheit ziehen, angreifen, Karte spielen, Karte ziehen); jede Einheit handelt einmal pro Zug; kein Gratis-Ziehen am Zugende; Mana gilt weiter für Karten. Ersetzt 5.2.
+- **Runen-Druck** **[Alex: Variante A]**: jede gehaltene Rune macht 10 Schaden am gegnerischen Langhaus – am Ende des Zugs des Halters **[Vorschlag nach Sim, wegen Seiten-Fairness]**.
+- **Banner** **[Alex]**: eigene Kartenart, 2 Plätze neben dem Langhaus, dauerhafte Wirkung; 9 Banner (siehe `cards.ts`), je 1 im Startdeck, Rest im Draft.
+- **Ermüdung** **[Vorschlag nach Sim]**: gleichzeitig am Rundenende für alle mit leerem Deck; fallen beide Langhäuser, gewinnt das höhere, sonst Unentschieden. Ersetzt 5.4-Fallback.
+- **Menü**: Gegen KI (einfach/stark) oder zu zweit, Fraktion je Seite wählbar.
