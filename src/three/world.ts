@@ -89,7 +89,7 @@ export function makeLayout(state: MatchState): Layout {
 
   const height = (x: number, z: number): number => {
     // Küste nur an den Seiten: oben und unten setzt sich das Land fort
-    const coast = Math.abs(x) - (10.6 + fbm(z * 0.16, 7.3) * 1.5);
+    const coast = Math.abs(x) - (34 + fbm(z * 0.16, 7.3) * 3);
     const land = smooth(0.8, -0.8, coast);
     // sanfte Anstiege auf der Ebene
     let h = fbm(x * 0.21 + 2, z * 0.21) * 0.34 + fbm(x * 0.8, z * 0.8) * 0.06;
@@ -97,7 +97,7 @@ export function makeLayout(state: MatchState): Layout {
     const outZ = smooth(8.6, 12.5, Math.abs(z));
     h += outZ * (0.5 + (fbm(x * 0.14 + 4, z * 0.14) + 0.5) * 1.6);
     h += smooth(12, 42, -z) * (3 + fbm(x * 0.07, z * 0.07) * 3);
-    h += smooth(7.8, 10, Math.abs(x)) * (0.35 + fbm(x * 0.3, z * 0.3) * 0.5);
+    h += smooth(7.8, 10, Math.abs(x)) * (0.35 + fbm(x * 0.3, z * 0.3) * 0.5) + smooth(11, 24, Math.abs(x)) * (0.8 + (fbm(x * 0.12 + 9, z * 0.12) + 0.5) * 2.2);
     const sea = SEA_Y - 2.4 + fbm(x * 0.1, z * 0.1);
     h = sea + (h - sea) * land;
     const mt = Math.max(smooth(38, 60, -z), smooth(22, 34, Math.abs(x)));

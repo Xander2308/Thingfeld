@@ -98,15 +98,13 @@ export function startMatch(root: HTMLElement, opts: MatchOptions): void {
     const hp = Math.max(0, p.hqHp);
     const pct = Math.max(0, Math.min(100, (hp / HQ_HP) * 100));
     const cry = Array.from({ length: Math.max(p.maxMana, 1) }, (_, i) => `<i class="${i < p.mana ? 'on' : ''}"></i>`).join('');
-    const banners = [0, 1].map((slot) => {
+    const [b1, b2] = [0, 1].map((slot) => {
       const id = state.banners[side][slot];
       return id
-        ? `<button class="bchip ${side}" data-banner="${side}:${slot}" title="${CARDS[id].text ?? ''}"><span class="th" style="background-image:url('${artUrl(id)}')"></span>${CARDS[id].name}</button>`
-        : `<span class="bchip empty">Banner frei</span>`;
-    }).join('');
-    return `<div class="hqhp ${side}${state.active === side && !state.winner ? ' active' : ''}"><span class="hpbar"><i style="width:${pct}%"></i></span><b>${hp}</b></div>
-      <div class="hqmana"><span class="crystals">${cry}</span><b>${p.mana}/${p.maxMana}</b></div>
-      <div class="hqban">${banners}</div>`;
+        ? `<button class="bchip ${side}" data-banner="${side}:${slot}" title="${CARDS[id].name}: ${CARDS[id].text ?? ''}"><span class="th" style="background-image:url('${artUrl(id)}')"></span></button>`
+        : `<span class="bchip empty" title="Freier Bannerplatz">⚑</span>`;
+    });
+    return `${b1}<div class="hqhp ${side}${state.active === side && !state.winner ? ' active' : ''}"><span class="hpbar"><i style="width:${pct}%"></i></span><b>${hp}</b><span class="crystals" title="Mana ${p.mana}/${p.maxMana}">${cry}</span></div>${b2}`;
   }
   function placeHqHuds() {
     if (!board || !isDesktop()) return;
@@ -316,7 +314,7 @@ export function startMatch(root: HTMLElement, opts: MatchOptions): void {
       stage.style.setProperty('--inset-top', '96px');
       stage.style.setProperty('--inset-bottom', '190px');
       const pw = parseFloat(getComputedStyle(root.querySelector('.game')!).getPropertyValue('--pw')) || 300;
-      board.setInsets({ top: 96, bottom: 190, left: pw * 0.8, right: pw * 0.8 });
+      board.setInsets({ top: 96, bottom: 190, left: pw * 0.4, right: pw * 0.4 });
       return;
     }
     for (const sel of ['.status', '.bar']) {
@@ -371,6 +369,7 @@ export function startMatch(root: HTMLElement, opts: MatchOptions): void {
         return render();
       }
       if (match.type !== 'attack') return act(match);
+      if (isDesktop()) { hidePreview(); return act(match); }
       if (pending && JSON.stringify(pending) === JSON.stringify(match)) return act(match);
       pending = match;
       return render();
@@ -383,6 +382,121 @@ export function startMatch(root: HTMLElement, opts: MatchOptions): void {
     }
     render();
   }
+
+  /* ---------- Karten direkt aufs Feld ziehen ---------- */
+  let dragIdx: number | null = null;
+  let dragGhost: HTMLDivElement | null = null;
+  let dragStart: { x: number; y: number; idx: number; id: string } | null = null;
+  let dragTarget: string | null = null;
+  let suppressCardClick = false;
+  const nearestHighlighted = (x: number, y: number, radius: number): string | null => {
+    if (!board) return null;
+    const hl = highlight();
+    let best = radius;
+    let id: string | null = null;
+    for (const c of [...hl.places, ...hl.targets]) {
+      const pt = board.screenOf(c, 0.2);
+      const d = Math.hypot(pt.x - x, pt.y - y);
+      if (d < best) { best = d; id = c; }
+    }
+    return id;
+  };
+  hud.addEventListener('pointerdown', (ev) => {
+    const el = (ev.target as Element).closest<HTMLElement>('.hand .card');
+    if (!el || ev.button !== 0 || !isHumanTurn()) return;
+    const idx = Number(el.dataset.idx);
+    dragStart = { x: ev.clientX, y: ev.clientY, idx, id: state.players[humanSide()].hand[idx] };
+  });
+  window.addEventListener('pointermove', (ev) => {
+    if (!dragStart) return;
+    if (dragIdx === null) {
+      if (Math.hypot(ev.clientX - dragStart.x, ev.clientY - dragStart.y) < 10) return;
+      // Ziehen beginnt: Karte auswählen, Geist erzeugen
+      const idx = dragStart.idx;
+      const playableNow = legal().some((a) => a.type === 'play' && a.handIndex === firstIndexOf(idx));
+      if (!playableNow) { dragStart = null; return; }
+      selection = { kind: 'card', handIndex: idx };
+      cryPlace = null;
+      dragIdx = idx;
+      const c = CARDS[dragStart.id];
+      dragGhost = document.createElement('div');
+      dragGhost.className = `card flying dragghost ${c.rarity}`;
+      dragGhost.innerHTML = `<span class="art" style="background-image:url('${artUrl(dragStart.id)}')"></span><strong>${c.name}</strong>`;
+      root.querySelector('.game')!.append(dragGhost);
+      render();
+    }
+    if (dragGhost) {
+      const t = nearestHighlighted(ev.clientX, ev.clientY, 80);
+      dragTarget = t;
+      dragGhost.style.left = `${ev.clientX - 70}px`;
+      dragGhost.style.top = `${ev.clientY - 98}px`;
+      dragGhost.classList.toggle('over', !!t);
+      board?.update(state, { ...boardView(), pending: t ?? undefined });
+    }
+  });
+  window.addEventListener('pointerup', (ev) => {
+    if (!dragStart) return;
+    const wasDrag = dragIdx !== null;
+    dragStart = null;
+    if (!wasDrag) return;
+    suppressCardClick = true;
+    setTimeout(() => (suppressCardClick = false), 0);
+    const ghost = dragGhost;
+    dragGhost = null;
+    const idx = dragIdx!;
+    dragIdx = null;
+    const target = dragTarget;
+    dragTarget = null;
+    const overBoard = ev.clientY < stage.getBoundingClientRect().bottom - 200;
+    const untargeted = actionsForSelection().find((a) => a.type === 'play' && !a.place && !a.targetUid && a.slot === undefined);
+    if (target) {
+      ghost?.remove();
+      onPlace(target);
+    } else if (untargeted && overBoard) {
+      ghost?.remove();
+      act(untargeted);
+    } else {
+      // zurück in die Hand federn
+      if (ghost) {
+        const src = hud.querySelector<HTMLElement>(`.hand .card[data-idx="${idx}"]`)?.getBoundingClientRect();
+        const gr = ghost.getBoundingClientRect();
+        const an = ghost.animate([{ transform: 'none' }, { transform: `translate(${(src?.left ?? gr.left) - gr.left}px, ${(src?.top ?? gr.top + 200) - gr.top}px) scale(.9)`, opacity: 0.2 }], { duration: 320, easing: 'cubic-bezier(.5,-0.4,.3,1.4)' });
+        an.onfinish = () => ghost.remove();
+      }
+      render();
+    }
+  });
+
+  /* ---------- Angriff: Vorschau beim Überfahren, Klick greift sofort an ---------- */
+  const previewEl = document.createElement('div');
+  previewEl.className = 'atkpreview';
+  stage.append(previewEl);
+  let previewFor: string | null = null;
+  function showAttackPreview(x: number, y: number) {
+    if (selection?.kind !== 'unit' || dragIdx !== null) { hidePreview(); return; }
+    const t = nearestHighlighted(x, y, 56);
+    const a = t ? actionsForSelection().find((q) => q.type === 'attack' && placeOfAction(q) === t) : undefined;
+    if (!a || a.type !== 'attack' || !board) { hidePreview(); return; }
+    if (previewFor === t) return;
+    previewFor = t;
+    const pv = previewAttack(state, a.uid, a.target);
+    const pt = board.screenOf(t!, 1.6);
+    const sr = stage.getBoundingClientRect();
+    const hq = a.target.kind === 'hq';
+    previewEl.innerHTML = `<span class="dmg">−${pv.toDefender}</span>${pv.defenderDies ? '<span class="tag kill">tötet</span>' : ''}${hq ? '<span class="tag">Langhaus</span>' : pv.toAttacker ? `<span class="back">Gegenschlag −${pv.toAttacker}${pv.attackerDies ? ' · stirbt' : ''}</span>` : '<span class="back ok">kein Gegenschlag</span>'}`;
+    previewEl.style.left = `${pt.x - sr.left}px`;
+    previewEl.style.top = `${pt.y - sr.top}px`;
+    previewEl.classList.add('on');
+    board.update(state, { ...boardView(), pending: t! });
+  }
+  function hidePreview() {
+    if (!previewFor) return;
+    previewFor = null;
+    previewEl.classList.remove('on');
+    board?.update(state, boardView());
+  }
+  stage.addEventListener('pointermove', (ev) => { if (ev.pointerType === 'mouse') showAttackPreview(ev.clientX, ev.clientY); });
+  stage.addEventListener('pointerleave', hidePreview);
 
   root.addEventListener('click', (ev) => {
     if (disposed || !(ev.target as Element).closest('[data-cancel-upgrade]')) return;
@@ -500,7 +614,7 @@ export function startMatch(root: HTMLElement, opts: MatchOptions): void {
     if (u) return unitInfo(u);
     if (inspect?.kind === 'card') return cardInfo(inspect.id);
     if (isHumanTurn() && state.phase === 'feld') return '<div class="hint">Tippe eine eigene Einheit an. Tippe beliebige Einheiten an, um ihre Werte zu sehen. „?“ erklärt die Regeln.</div>';
-    return '<div class="hint">Tippe eine Einheit an, um ihre Werte zu sehen.</div>';
+    return '<div class="idle">Tippe eine Einheit an, um ihre Werte zu sehen.</div>';
   }
 
   /** Hat der Mensch im Feldzug nichts zu tun (z. B. Runde 1), direkt zur Kartenphase. */
@@ -572,6 +686,11 @@ export function startMatch(root: HTMLElement, opts: MatchOptions): void {
     anim.onfinish = () => g.remove();
   }
 
+  function boardView() {
+    const hl = aiIntent ?? highlight();
+    return { selected: hl.selected, highlight: hl.places, targets: hl.targets, pending: dragTarget ?? hl.pending, fx, hideHqHp: isDesktop() };
+  }
+
   function render() {
     autoSkipFeld();
     trackDraws();
@@ -586,8 +705,7 @@ export function startMatch(root: HTMLElement, opts: MatchOptions): void {
     const slotActs = selection?.kind === 'card' ? actionsForSelection().filter((a): a is Extract<Action, { type: 'play' }> => a.type === 'play' && a.slot !== undefined) : [];
     const slotChoices = slotActs.map((a) => ({ slot: a.slot!, label: `Ersetzt ${CARDS[state.banners[state.active][a.slot!]].name}` }));
 
-    const hl = aiIntent ?? highlight();
-    board?.update(state, { selected: hl.selected, highlight: hl.places, targets: hl.targets, pending: hl.pending, fx, hideHqHp: isDesktop() });
+    board?.update(state, boardView());
     for (const el of hqHuds) el.innerHTML = hqHudHtml(el.dataset.side as Side);
     const chips = (side: Side) =>
       [0, 1]
@@ -617,9 +735,11 @@ export function startMatch(root: HTMLElement, opts: MatchOptions): void {
         attackPending: pending?.type === 'attack',
         slotChoices,
         drawn,
+        dragIdx,
       },
       {
         onCard: (i) => {
+          if (suppressCardClick) return;
           inspect = { kind: 'card', id: state.players[humanSide()].hand[i] };
           if (!playable.has(i)) return render();
           selection = selection?.kind === 'card' && selection.handIndex === i ? null : { kind: 'card', handIndex: i };

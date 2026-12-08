@@ -36,6 +36,8 @@ export interface HudView {
   canEndTurn: boolean;
   /** Frisch gezogene Handkarten: Index → Startzeit der Flug-Animation (performance.now). */
   drawn?: Map<number, number>;
+  /** Index der Karte, die gerade gezogen wird (Drag & Drop). */
+  dragIdx?: number | null;
 }
 
 /** Einheiten, die schon einmal angezeigt wurden (Einblend-Animation nur beim ersten Mal). */
@@ -110,7 +112,7 @@ export function renderHud(root: HTMLElement, state: MatchState, view: HudView, h
           ${c.abilityText ? `<div class="ua">${c.abilityText}</div>` : ''}
           ${chips ? `<div class="uk">${chips}</div>` : ''}
         </div>
-        <div class="ust"><i class="a${atk > u.atk ? ' up' : atk < u.atk ? ' down' : ''}">${atk}</i><i class="h${u.hp < u.maxHp ? ' hurt' : ''}">${u.hp}</i></div>
+        <div class="ust"><span class="sv"><i class="a${atk > (c.atk ?? atk) ? ' up' : atk < (c.atk ?? atk) ? ' down' : ''}">${atk}</i>${atk !== (c.atk ?? atk) ? `<em class="${atk > (c.atk ?? atk) ? 'p' : 'm'}">${atk > (c.atk ?? atk) ? '+' : '−'}${Math.abs(atk - (c.atk ?? atk))}</em>` : ''}</span><span class="sv"><i class="h${u.hp < u.maxHp ? ' hurt' : ''}">${u.hp}</i>${u.maxHp > (c.hp ?? u.maxHp) ? `<em class="p">+${u.maxHp - (c.hp ?? u.maxHp)}</em>` : ''}</span></div>
       </div>`;
     }).join('') || '<div class="none">Keine Einheiten auf dem Feld</div>';
     const evs = (state.events ?? []).filter((e) => e.side === side && state.turn <= e.until)
@@ -131,8 +133,7 @@ export function renderHud(root: HTMLElement, state: MatchState, view: HudView, h
     ${sidePanel(opp, 'Gegner')}
     ${sidePanel(view.humanSide, 'Du')}
     <div class="dtools"><span class="rnd">Runde ${state.players[state.active].round}${state.players[state.active].round % 3 === 2 ? ' · Draft bald' : ''}</span><button class="help hist" aria-label="Verlauf">☰</button><button class="help" aria-label="Regeln">?</button></div>
-    ${apBar}
-    <div class="sidebtn left"></div><div class="sidebtn right"></div>
+    <div class="sidebtn left"></div><div class="sidebtn right">${apBar}</div>
     <div class="status">
       ${hpBox('A')}
       <span class="phase"><span class="turn">${turnLabel}</span>${pips}</span>
@@ -165,7 +166,7 @@ export function renderHud(root: HTMLElement, state: MatchState, view: HudView, h
   root.querySelectorAll<HTMLButtonElement>('.hist').forEach((b) => (b.onclick = h.onHistory));
   if (state.winner) add('Neues Spiel', h.onNewGame, true);
   else if (!view.aiThinking) {
-    if (view.attackPending) add('Angreifen!', h.onConfirmAttack, true);
+    if (view.attackPending && !desktop) add('Angreifen!', h.onConfirmAttack, true);
     if (view.canSkipFeld) add('Bewegung überspringen', h.onSkipFeld);
     if (view.untargetedReady) add('Ausspielen', h.onPlayUntargeted, true);
     for (const c of view.slotChoices) add(c.label, () => h.onSlot(c.slot), true);
@@ -177,8 +178,8 @@ export function renderHud(root: HTMLElement, state: MatchState, view: HudView, h
       b.onclick = fn;
       root.querySelector('.sidebtn.' + cls)!.append(b);
     };
-    if (view.canEndTurn) side('left', desktop ? 'Zug<br>beenden' : 'Zug beenden', h.onEndTurn);
-    if (view.canDraw) side('right', desktop ? 'Karte<br>ziehen<small>1 Aktion</small>' : 'Karte ziehen (1 Aktion)', h.onDraw);
+    if (view.canEndTurn) side('left', desktop ? '<span class="ic">⏎</span>Zug beenden' : 'Zug beenden', h.onEndTurn);
+    if (view.canDraw) side('right', desktop ? '<span class="deck"><i></i><i></i><i></i></span><span class="lbl">Karte ziehen</span><small>kostet 1 Aktion</small>' : 'Karte ziehen (1 Aktion)', h.onDraw);
   }
 
   const hand = root.querySelector<HTMLDivElement>('.hand')!;
@@ -188,6 +189,7 @@ export function renderHud(root: HTMLElement, state: MatchState, view: HudView, h
     d.className = `card ${c.rarity}`;
     if ((state.phase === 'karte' || state.phase === 'aktion') && !view.playable.has(i)) d.classList.add('disabled');
     if (view.selectedCard === i) d.classList.add('selected');
+    if (view.dragIdx === i) d.classList.add('dragging');
     const mid = (me.hand.length - 1) / 2;
     d.style.setProperty('--r', `${(i - mid) * Math.min(7, 40 / Math.max(1, me.hand.length))}deg`);
     d.style.setProperty('--y', `${Math.abs(i - mid) ** 1.4 * 4}px`);

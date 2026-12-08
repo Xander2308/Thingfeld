@@ -219,6 +219,18 @@ export function buildVegetation(scene: THREE.Scene, L: Layout) {
     put('pineFar', x, y, z, new THREE.Vector3(s, s * (0.9 + rand() * 0.6), s));
   }
 
+  // Wald links und rechts bis an den Bildrand
+  for (let i = 0; i < 9000; i++) {
+    const side = rand() < 0.5 ? -1 : 1;
+    const x = side * (12.5 + rand() * 22);
+    const z = (rand() * 2 - 1) * 26;
+    const y = L.height(x, z);
+    if (y < SEA_Y + 1.2 || y > 9) continue;
+    if (slope(x, z) > 0.9) continue;
+    const s = 0.9 + rand() * 0.9;
+    put(rand() < 0.15 ? 'pine' : 'pineFar', x, y, z, new THREE.Vector3(s, s * (0.9 + rand() * 0.6), s));
+  }
+
   const vc = new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.9 });
   const geos: Record<string, THREE.BufferGeometry> = {
     pine: pineGeo(), pineFar: pineFarGeo(), birch: birchGeo(), dead: deadGeo(), rock: new THREE.DodecahedronGeometry(0.26, 0),

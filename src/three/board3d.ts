@@ -1136,6 +1136,22 @@ function unitTexture(s: MatchState, u: Unit) {
     }
     badge(46, '#d99a1e', String(atk), false);
     badge(210, u.hp < u.maxHp ? '#e0402f' : '#a8261c', String(u.hp), true);
+    // Verstärkungen sichtbar machen: +X über Angriff bzw. Leben
+    const plus = (x: number, d: number) => {
+      const t = `${d > 0 ? '+' : '−'}${Math.abs(d)}`;
+      c.font = 'bold 30px system-ui, sans-serif';
+      const w = c.measureText(t).width + 18;
+      c.fillStyle = '#0d0c0b';
+      c.beginPath(); c.roundRect(x - w / 2 - 3, 160, w + 6, 40, 12); c.fill();
+      c.fillStyle = d > 0 ? '#3fbf4a' : '#8a7f6a';
+      c.beginPath(); c.roundRect(x - w / 2, 163, w, 34, 10); c.fill();
+      c.fillStyle = '#fff';
+      c.fillText(t, x, 191);
+    };
+    const dAtk = atk - (card?.atk ?? atk);
+    const dHp = u.maxHp - (card?.hp ?? u.maxHp);
+    if (dAtk) plus(46, dAtk);
+    if (dHp > 0) plus(210, dHp);
   });
 }
 
