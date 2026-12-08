@@ -37,7 +37,12 @@ root.innerHTML = `
   <div class="hand"></div>
   <div class="btns"><button class="ghost">Karte ziehen</button><button class="end">Zug beenden</button></div>`;
 const stage = root.querySelector<HTMLDivElement>('.stage')!;
-const board = createBoard3D(stage, state);
+const params = new URLSearchParams(location.search);
+const q = params.get('q');
+const board = createBoard3D(stage, state, {
+  quality: q === 'low' || q === 'mid' || q === 'high' ? q : undefined,
+  still: params.has('still'),
+});
 board.update(state, { selected: state.units[0].uid });
 window.addEventListener('resize', () => board.resize());
 

@@ -7,14 +7,16 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import type { MatchState, Side, Unit } from '../core/types';
 import { rng } from './noise';
-import { type Anim, buildWorld, canvasTex, LEVEL_Y, toWorld } from './world';
+import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
+import { buildProps, FIRE } from './props';
+import { buildVegetation } from './veg';
+import { type Anim, buildSky, buildTerrain, buildWater, canvasTex, makeLayout, placeY, toWorld } from './world';
 
 /**
  * 2,5D-Spielfeld, düster-mythisch: modelliertes Gelände (Low-Poly-Facetten), Mondlicht, Nebel,
  * Feuerschalen in Seitenfarbe, glühende Runensteine. Zeichnet einen Spielzustand mit three.js.
  */
 
-const FIRE: Record<Side, number> = { A: 0x4aa8ff, B: 0xff5a2e };
 const HALF_W = 11;
 const HALF_D = 11.5;
 export { toWorld };
@@ -28,9 +30,14 @@ export interface Board3D {
   dispose(): void;
 }
 
-export function createBoard3D(container: HTMLElement, state: MatchState): Board3D {
-  const renderer = new THREE.WebGLRenderer({ antialias: true });
-  renderer.setPixelRatio(Math.min(2, window.devicePixelRatio));
+export type Quality = 'low' | 'mid' | 'high';
+
+export function createBoard3D(container: HTMLElement, state: MatchState, opts: { quality?: Quality; still?: boolean; ao?: boolean } = {}): Board3D {
+  // Qualität: Desktop maximal, Handy etwas schlanker
+  const mobile = window.matchMedia('(pointer: coarse)').matches;
+  const quality: Quality = opts.quality ?? (mobile ? 'mid' : 'high');
+  const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' });
+  renderer.setPixelRatio(Math.min(quality === 'high' ? 2 : quality === 'mid' ? 1.75 : 1.25, window.devicePixelRatio));
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -46,9 +53,12 @@ export function createBoard3D(container: HTMLElement, state: MatchState): Board3
   const moon = new THREE.DirectionalLight(0xb4c8ff, 2.6);
   moon.position.set(-7, 13, 7);
   moon.castShadow = true;
-  moon.shadow.mapSize.set(2048, 2048);
-  Object.assign(moon.shadow.camera, { left: -14, right: 14, top: 14, bottom: -14, near: 1, far: 45 });
-  moon.shadow.bias = -0.0008;
+  const sm = quality === 'high' ? 4096 : quality === 'mid' ? 2048 : 1024;
+  moon.shadow.mapSize.set(sm, sm);
+  Object.assign(moon.shadow.camera, { left: -12, right: 12, top: 13, bottom: -13, near: 1, far: 50 });
+  moon.shadow.bias = -0.0004;
+  moon.shadow.normalBias = 0.025;
+  moon.shadow.radius = 3;
   scene.add(moon);
   const rim = new THREE.DirectionalLight(0x6f8fc9, 0.9);
   rim.position.set(6, 8, -10);
@@ -58,12 +68,17 @@ export function createBoard3D(container: HTMLElement, state: MatchState): Board3
   const P = (id: string) => {
     const p = places.get(id)!;
     const w = toWorld(p.x, p.y);
-    return new THREE.Vector3(w.x, LEVEL_Y[p.level], w.y);
+    return new THREE.Vector3(w.x, placeY(p), w.y);
   };
 
   const anim: Anim = [];
-  buildWorld(scene, state, anim);
-  const { pickables, markers } = buildPlaces(scene, state, P, anim);
+  const layout = makeLayout(state);
+  buildSky(scene, anim);
+  buildTerrain(scene, layout);
+  buildWater(scene, layout, anim);
+  buildProps(scene, layout, anim);
+  buildVegetation(scene, layout);
+  const { pickables, markers } = buildPlaces(scene, state, P);
   buildParticles(scene, anim);
 
   const dynamic = new THREE.Group();
@@ -94,7 +109,7 @@ export function createBoard3D(container: HTMLElement, state: MatchState): Board3
       g.position.copy(P(u.place)).add(new THREE.Vector3(0, 0.03, 0));
       // Runenkreis in Seitenfarbe statt Spielfigur-Sockel
       const circle = new THREE.Mesh(
-        new THREE.PlaneGeometry(1.5, 1.5),
+        new THREE.PlaneGeometry(1.05, 1.05),
         new THREE.MeshBasicMaterial({ map: circleTexture(), color: FIRE[u.side], transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }),
       );
       circle.rotation.x = -Math.PI / 2;
@@ -102,7 +117,7 @@ export function createBoard3D(container: HTMLElement, state: MatchState): Board3
       g.add(circle);
       if (opts.selected === u.uid) {
         const ring = new THREE.Mesh(
-          new THREE.RingGeometry(0.72, 0.82, 48),
+          new THREE.RingGeometry(0.5, 0.57, 48),
           new THREE.MeshBasicMaterial({ color: 0xffd27a, transparent: true, opacity: 0.95, side: THREE.DoubleSide }),
         );
         ring.rotation.x = -Math.PI / 2;
@@ -112,7 +127,7 @@ export function createBoard3D(container: HTMLElement, state: MatchState): Board3
       const tex = unitTexture(s, u);
       textures.push(tex);
       const token = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex }));
-      token.scale.set(1.5, 1.75, 1);
+      token.scale.set(1.3, 1.52, 1);
       token.center.set(0.5, 0.2);
       token.position.y = 0.15;
       g.add(token);
@@ -133,8 +148,16 @@ export function createBoard3D(container: HTMLElement, state: MatchState): Board3
   };
   window.addEventListener('pointermove', onMove);
 
-  const composer = new EffectComposer(renderer);
+  const rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: quality === 'low' ? 0 : 4 });
+  const composer = new EffectComposer(renderer, rt);
   composer.addPass(new RenderPass(scene, camera));
+  let gtao: GTAOPass | null = null;
+  if (opts.ao) {
+    gtao = new GTAOPass(scene, camera, 4, 4);
+    gtao.blendIntensity = 0.85;
+    gtao.updateGtaoMaterial({ radius: 0.6, distanceExponent: 1.4, thickness: 1.2, scale: 1.0, samples: 12 });
+    composer.addPass(gtao);
+  }
   const bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.55, 0.6, 0.82);
   composer.addPass(bloom);
   composer.addPass(new OutputPass());
@@ -151,12 +174,15 @@ export function createBoard3D(container: HTMLElement, state: MatchState): Board3
     camera.updateProjectionMatrix();
     composer.setSize(w, h);
     bloom.setSize(w, h);
+    gtao?.setSize(w, h);
   }
   resize();
 
   let raf = 0;
+  let frames = 0;
   const clock = new THREE.Clock();
   const loop = () => {
+    frames++;
     const t = clock.getElapsedTime();
     tilt.lerp(target, 0.05);
     const pitch = THREE.MathUtils.degToRad(50);
@@ -164,6 +190,7 @@ export function createBoard3D(container: HTMLElement, state: MatchState): Board3
     camera.lookAt(0, -0.3, 0.9);
     for (const f of anim) f(t);
     composer.render();
+    if (opts.still && frames > 2) return;
     raf = requestAnimationFrame(loop);
   };
   loop();
@@ -191,180 +218,29 @@ export function createBoard3D(container: HTMLElement, state: MatchState): Board3
   };
 }
 
-/* ---------- Orte: Runenkreise, Feuerschalen, Runensteine, Langhäuser ---------- */
+/* ---------- Orte: feine Runenkreise als Marke + Klickflächen ---------- */
 
-function buildPlaces(scene: THREE.Scene, state: MatchState, P: (id: string) => THREE.Vector3, anim: Anim) {
+function buildPlaces(scene: THREE.Scene, state: MatchState, P: (id: string) => THREE.Vector3) {
   const pickables: THREE.Object3D[] = [];
   const markers = new Map<string, THREE.Mesh>();
-  const ironMat = new THREE.MeshStandardMaterial({ color: 0x2a2826, metalness: 0.6, roughness: 0.5, flatShading: true });
-  const woodMat = new THREE.MeshStandardMaterial({ color: 0x3b2a1c, roughness: 0.9, flatShading: true });
-  const runeStoneMat = new THREE.MeshStandardMaterial({ color: 0x3e4449, roughness: 0.9, flatShading: true });
   for (const p of state.map.places) {
     const pos = P(p.id);
-    const hit = new THREE.Mesh(new THREE.CylinderGeometry(p.kind === 'hq' ? 1.3 : 0.75, 0.75, 0.6, 12), new THREE.MeshBasicMaterial({ visible: false }));
+    const hit = new THREE.Mesh(new THREE.CylinderGeometry(p.kind === 'hq' ? 1.3 : 0.65, 0.65, 0.6, 12), new THREE.MeshBasicMaterial({ visible: false }));
     hit.position.copy(pos).add(new THREE.Vector3(0, 0.2, 0));
     hit.userData.place = p.id;
     scene.add(hit);
     pickables.push(hit);
-    if (p.kind === 'hq') {
-      const house = longhouse(p.side!, anim);
-      house.position.copy(pos);
-      scene.add(house);
-      continue;
-    }
-    // Feiner, eingeritzter Runenkreis als Ortsmarke
+    if (p.kind === 'hq') continue;
     const ring = new THREE.Mesh(
-      new THREE.PlaneGeometry(1.5, 1.5),
+      new THREE.PlaneGeometry(1.0, 1.0),
       new THREE.MeshBasicMaterial({ map: markerTexture(), color: 0xbfd4e6, transparent: true, opacity: 0.3, depthWrite: false }),
     );
     ring.rotation.x = -Math.PI / 2;
-    ring.position.copy(pos).add(new THREE.Vector3(0, 0.025, 0));
+    ring.position.copy(pos).add(new THREE.Vector3(0, p.terrain === 'bruecke' ? 0.06 : 0.025, 0));
     scene.add(ring);
     markers.set(p.id, ring);
-
-    if (p.kind === 'entry' && p.side) {
-      // Feuerschale mit Seitenfeuer
-      const brazier = new THREE.Group();
-      const legs = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.1, 0.5, 5), ironMat);
-      legs.position.y = 0.25;
-      const bowl = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.12, 0.14, 8), ironMat);
-      bowl.position.y = 0.55;
-      legs.castShadow = bowl.castShadow = true;
-      brazier.add(legs, bowl);
-      brazier.position.copy(pos).add(new THREE.Vector3(0.75, 0, -0.35));
-      scene.add(brazier);
-      addFire(scene, brazier.position.clone().add(new THREE.Vector3(0, 0.8, 0)), FIRE[p.side], 0.85, anim);
-    }
-    if (p.rune) {
-      const st = new THREE.Mesh(new THREE.BoxGeometry(0.42, 1.5, 0.24), runeStoneMat);
-      st.position.copy(pos).add(new THREE.Vector3(-0.72, 0.7, -0.3));
-      st.rotation.set(0, 0.35, 0.06);
-      st.castShadow = true;
-      const glyph = new THREE.Mesh(
-        new THREE.PlaneGeometry(0.3, 0.75),
-        new THREE.MeshBasicMaterial({ map: runeTexture(), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }),
-      );
-      glyph.position.set(0, 0.1, 0.121);
-      st.add(glyph);
-      scene.add(st);
-      const light = new THREE.PointLight(0x7fe0ff, 1.4, 3, 1.8);
-      light.position.copy(st.position).add(new THREE.Vector3(0.2, 0.3, 0.5));
-      scene.add(light);
-      anim.push((t) => {
-        light.intensity = 1.2 + Math.sin(t * 1.4 + pos.x) * 0.3;
-      });
-    }
-    if (p.terrain === 'bruecke') {
-      // Bohlensteg
-      for (let i = -2; i <= 2; i++) {
-        const plank = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.05, 0.2), woodMat);
-        plank.position.copy(pos).add(new THREE.Vector3(0, 0.03, i * 0.24));
-        plank.rotation.y = (i % 2) * 0.05;
-        plank.receiveShadow = plank.castShadow = true;
-        scene.add(plank);
-      }
-    }
-    if (p.terrain === 'moor') {
-      const bog = new THREE.Mesh(new THREE.CircleGeometry(0.8, 14), new THREE.MeshStandardMaterial({ color: 0x15201a, roughness: 0.2, metalness: 0.3 }));
-      bog.rotation.x = -Math.PI / 2;
-      bog.position.copy(pos).add(new THREE.Vector3(0, 0.015, 0));
-      scene.add(bog);
-      const wisp = new THREE.PointLight(0x7dffb0, 0.8, 2.2);
-      wisp.position.copy(pos).add(new THREE.Vector3(0.3, 0.5, 0.2));
-      scene.add(wisp);
-      anim.push((t) => {
-        wisp.position.y = pos.y + 0.45 + Math.sin(t * 1.7 + pos.z) * 0.15;
-        wisp.intensity = 0.6 + Math.sin(t * 2.3) * 0.3;
-      });
-    }
   }
   return { pickables, markers };
-}
-
-let fireTex: THREE.Texture | null = null;
-function addFire(parent: THREE.Object3D, at: THREE.Vector3, color: number, size: number, anim: Anim) {
-  fireTex ??= canvasTex(64, 128, (c) => {
-    const g = c.createRadialGradient(32, 92, 2, 32, 80, 50);
-    g.addColorStop(0, 'rgba(255,255,255,1)');
-    g.addColorStop(0.35, 'rgba(255,255,255,0.65)');
-    g.addColorStop(1, 'rgba(255,255,255,0)');
-    c.fillStyle = g;
-    c.beginPath();
-    c.moveTo(32, 4);
-    c.quadraticCurveTo(62, 70, 52, 108);
-    c.quadraticCurveTo(32, 126, 12, 108);
-    c.quadraticCurveTo(2, 70, 32, 4);
-    c.fill();
-  });
-  const flame = new THREE.Sprite(new THREE.SpriteMaterial({ map: fireTex, color, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true }));
-  flame.scale.set(size * 0.6, size, 1);
-  flame.position.copy(at);
-  const core = new THREE.Sprite(
-    new THREE.SpriteMaterial({ map: fireTex, color: 0xfff2d0, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0.7 }),
-  );
-  core.scale.set(size * 0.3, size * 0.5, 1);
-  core.position.copy(at).add(new THREE.Vector3(0, -size * 0.12, 0.01));
-  const light = new THREE.PointLight(color, 5, 6, 1.4);
-  light.position.copy(at).add(new THREE.Vector3(0, 0.1, 0));
-  parent.add(flame, core, light);
-  const seed = at.x * 3.1 + at.z;
-  anim.push((t) => {
-    const f = Math.sin(t * 9 + seed) * 0.5 + Math.sin(t * 13.7 + seed * 2) * 0.5;
-    flame.scale.set(size * (0.58 + f * 0.04), size * (1 + f * 0.12), 1);
-    light.intensity = 4.6 + f * 1.1;
-  });
-}
-
-function longhouse(side: Side, anim: Anim): THREE.Group {
-  const g = new THREE.Group();
-  const wall = new THREE.MeshStandardMaterial({ color: 0x7a5a3e, roughness: 0.95, flatShading: true });
-  const roofMat = new THREE.MeshStandardMaterial({ color: 0x5e4a36, roughness: 1, flatShading: true });
-  const gold = new THREE.MeshStandardMaterial({ color: 0xb98a3a, metalness: 0.8, roughness: 0.35, flatShading: true });
-  const body = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.75, 1.3), wall);
-  body.position.y = 0.38;
-  const shape = new THREE.Shape([new THREE.Vector2(-0.82, 0), new THREE.Vector2(0.82, 0), new THREE.Vector2(0, 0.95)]);
-  const roof = new THREE.Mesh(new THREE.ExtrudeGeometry(shape, { depth: 2.9, bevelEnabled: false }), roofMat);
-  roof.rotation.y = Math.PI / 2;
-  roof.position.set(-1.45, 0.72, 0);
-  const front = side === 'A' ? -1 : 1;
-  // gekreuzte Giebelbalken mit Gold
-  for (const sx of [-1.45, 1.45]) {
-    const horn = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.6, 0.06), gold);
-    horn.position.set(sx, 1.75, 0);
-    horn.rotation.z = sx < 0 ? 0.5 : -0.5;
-    g.add(horn);
-  }
-  // Schilde in Seitenfarbe
-  for (const sx of [-0.8, 0, 0.8]) {
-    const shield = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.17, 0.17, 0.04, 12),
-      new THREE.MeshStandardMaterial({ color: side === 'A' ? 0x2a4f7d : 0x7a2a22, roughness: 0.6 }),
-    );
-    shield.rotation.x = Math.PI / 2;
-    shield.position.set(sx + 0.4, 0.45, front * 0.67);
-    g.add(shield);
-  }
-  // glühende Tür
-  const door = new THREE.Mesh(new THREE.PlaneGeometry(0.36, 0.5), new THREE.MeshBasicMaterial({ color: 0xffa040 }));
-  door.position.set(-0.6, 0.26, front * 0.66);
-  door.rotation.y = front > 0 ? 0 : Math.PI;
-  for (const o of [body, roof]) {
-    o.castShadow = o.receiveShadow = true;
-    g.add(o);
-  }
-  g.add(door);
-  // warmes Licht aus dem Langhaus
-  const hearth = new THREE.PointLight(0xff9a48, 4, 4.5, 1.5);
-  hearth.position.set(-0.6, 0.6, front * 1.2);
-  g.add(hearth);
-  const back = new THREE.PointLight(0xffb36a, 2.5, 4, 1.5);
-  back.position.set(0, 1.2, -front * 1.3);
-  g.add(back);
-  anim.push((t) => {
-    hearth.intensity = 3.6 + Math.sin(t * 7 + front) * 0.5;
-  });
-  addFire(g, new THREE.Vector3(1.6, 0.4, front * 0.9), FIRE[side], 0.7, anim);
-  return g;
 }
 
 /* ---------- Teilchen: Glut und Asche ---------- */
@@ -453,19 +329,6 @@ function circleTexture() {
     c.fillRect(0, 0, 256, 256);
   });
   return circleTex;
-}
-
-let runeTex: THREE.Texture | null = null;
-function runeTexture() {
-  runeTex ??= canvasTex(64, 160, (c) => {
-    c.shadowColor = '#7fe0ff';
-    c.shadowBlur = 18;
-    c.fillStyle = '#d8f6ff';
-    c.font = 'bold 110px serif';
-    c.textAlign = 'center';
-    c.fillText('ᛟ', 32, 120);
-  });
-  return runeTex;
 }
 
 function hpTexture(hp: number, side: Side) {
