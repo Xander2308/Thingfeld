@@ -187,3 +187,13 @@ Spätere Etappen (Reihenfolge noch offen): mehr dynamische Felder und Karten, Lo
 - **Startdecks**: Asen: 1 Schildmaid → Hirdmann. Jötunn: 1 Frostling → Draugr, 2 Trollwächter → Angrboda + Nebelwolf, 1 Eisatem → Garm.
 - **Balance [Sim, 1200 Spiele]**: Asen : Jötunn ≈ 51 : 49. Vor Ragnarök entschieden: vorher ~0 %, jetzt 15–44 %. Jötunn-Spiegel bleibt zäh (fast immer Ragnarök).
 - **Seed per URL**: `?seed=123` startet ein bestimmtes Spiel (zum Nachstellen von Fehlern).
+
+## 12. Nachtrag Nacht 08./09.12. (Balancing, Völker, Menü, Karte 2, Tutorial)
+
+- **Diagnose [Sim]**: KI-Partien liefen fast immer bis Ragnarök; Einheiten blieben vor dem eigenen Langhaus stehen (Ø 5,8 Tote/Spiel, Langhaus-Angriffe ≈ 0). Startspieler gewann ~65 %.
+- **Regeländerungen [Entscheidung]**: Langhaus angreifbar aus bis zu 2 Feldern, nimmt doppelten Schaden; Belagerung (Steinwerfer, Ballista, Belagerungsturm, Surtr) aus 3 Feldern. Wer beginnt, hat im ersten Zug 1 Aktion weniger (der Zweite weiter +1 Mana). KI drängt stärker nach vorn und bewertet Runen höher.
+- **Heldenkraft (nach Hearthstone)**: je Volk, 1× pro Zug, kostet Mana, keine Aktion. Asen Walkürenkuss (2: +10/+10), Jötunn Felswurf (2: 20 Schaden), Vanen Seiðr (2: heilt 30 / Langhaus 20), Zwerge Schmiedehammer (3: Schild).
+- **Neue Völker**: Vanen (Natur, Heilung, Meer; 12 Karten) und Zwerge (Wächter, Schilde, Runenschmiede, Belagerung; 11 Karten), je mit Startdeck.
+- **Karte 2 „Rabenklippen“**: Runen auf Klippen an der eigenen Flanke, Zugang für den Gegner durch seinen Wald; zwei Brücken treffen sich an der Furt.
+- **Startmenü neu** (Volk-Karten mit Heldenkraft, Gegner-Modus, Karte) und **Tutorial** (8 Schritte, Asen gegen leichte KI).
+- **Sim-Stand (starke KI)**: Startspieler ≈ 55 %, ~45 % der Partien vor Ragnarök entschieden. Völker siehe Abschlussbericht.
