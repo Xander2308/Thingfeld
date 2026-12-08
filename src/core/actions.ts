@@ -100,7 +100,7 @@ export function legalActions(state: MatchState): Action[] {
     const canSpend = !apMode || state.ap > 0;
     for (const u of state.units) {
       if (u.side !== side || u.summonedOnTurn >= state.turn || state.acted.includes(u.uid) || !canSpend) continue;
-      if (!state.moved.includes(u.uid)) for (const to of reachablePlaces(state, u.uid)) out.push({ type: 'move', uid: u.uid, to });
+      if (!state.moved.includes(u.uid) || state.rules.multiMove) for (const to of reachablePlaces(state, u.uid)) out.push({ type: 'move', uid: u.uid, to });
       for (const target of attackTargets(state, u.uid)) out.push({ type: 'attack', uid: u.uid, target });
     }
     if (canSpend) out.push(...cardPlays(state));
@@ -409,7 +409,7 @@ function applyAktion(state: MatchState, action: Action): MatchState {
     s = applyCore(state, action);
     if (!wasBonus && (action.type === 'move' || action.type === 'attack')) {
       const uid = action.uid;
-      if (action.type === 'move' && state.rules.mode === 'frei') s = { ...s, moved: [...s.moved, uid] };
+      if (action.type === 'move' && (state.rules.mode === 'frei' || state.rules.multiMove)) s = { ...s, moved: [...s.moved, uid] };
       else s = { ...s, acted: [...s.acted, uid] };
     }
   }

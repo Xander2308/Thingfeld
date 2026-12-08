@@ -1,8 +1,8 @@
 import type { Faction, Rules } from '../core/types';
 import { startMatch } from './controller';
 
-/** Festgelegtes Zug-System: 3 Aktionen, Ziehen kostet eine Aktion. */
-export const RULES_3AP: Rules = { mode: 'ap', ap: 3, endDraw: false };
+/** Festgelegtes Zug-System: 3 Aktionen; Ziehen kostet eine Aktion; Bewegung beliebig oft, Angriff 1× je Einheit. */
+export const RULES_3AP: Rules = { mode: 'ap', ap: 3, endDraw: false, multiMove: true };
 
 const FACTIONS: { id: Faction; name: string }[] = [
   { id: 'asen', name: 'Asen' },

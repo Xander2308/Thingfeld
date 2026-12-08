@@ -30,7 +30,7 @@ const HELP = `
   <h2>So funktioniert ein Zug</h2>
   <p>Du hast pro Zug <b>3 Aktionen</b>, frei kombinierbar:</p>
   <ul>
-    <li><b>Einheit ziehen</b> oder <b>angreifen</b> – jede Einheit handelt einmal pro Zug. Tippe sie an: <span class="y">gelbe Ringe</span> = ziehen, <span class="r">rote Ringe</span> = angreifen (Ziel antippen zeigt die Vorschau, „Angreifen!“ bestätigt).</li>
+    <li><b>Einheit ziehen</b> – beliebig oft, auch mit derselben Einheit. <b>Angreifen</b> – jede Einheit höchstens 1× pro Zug, danach ist sie fertig. Tippe sie an: <span class="y">gelbe Ringe</span> = ziehen, <span class="r">rote Ringe</span> = angreifen (Ziel antippen zeigt die Vorschau, „Angreifen!“ bestätigt).</li>
     <li><b>Karte spielen</b> – kostet zusätzlich Mana. Einheiten kommen auf deine Einstiege.</li>
     <li><b>Karte ziehen</b> – am Zugende wird nicht automatisch gezogen.</li>
   </ul>

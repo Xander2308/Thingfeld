@@ -133,4 +133,6 @@ export interface Rules {
   mode: 'klassisch' | 'ap' | 'frei';
   ap: number;
   endDraw: boolean;
+  /** Bewegung als Aktion beliebig oft je Einheit; Angriff max. 1× und beendet die Einheit. */
+  multiMove?: boolean;
 }

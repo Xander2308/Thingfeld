@@ -102,11 +102,34 @@ describe('Jedes Match endet (3 Aktionen)', () => {
     const { chooseAction } = await import('../../src/core/ai');
     for (const depth of [1, 2] as const) {
       for (let seed = 1; seed <= 40; seed++) {
-        let s = createMatch(seed, seed % 2 ? { A: 'asen', B: 'joetunn' } : { A: 'joetunn', B: 'asen' }, { mode: 'ap', ap: 3, endDraw: false });
+        let s = createMatch(seed, seed % 2 ? { A: 'asen', B: 'joetunn' } : { A: 'joetunn', B: 'asen' }, { mode: 'ap', ap: 3, endDraw: false, multiMove: seed % 3 === 0 });
         let steps = 0;
         while (!s.winner && steps < 3000) { s = applyAction(s, chooseAction(s, { depth })); steps++; }
         expect(s.winner, `seed ${seed} depth ${depth}`).not.toBeNull();
       }
     }
   }, 600_000);
+});
+
+describe('3 Aktionen mit freier Bewegung (multiMove)', () => {
+  const R: Rules = { mode: 'ap', ap: 3, endDraw: false, multiMove: true };
+  test('dieselbe Einheit darf mehrfach ziehen, jede Bewegung kostet 1 AP', () => {
+    let s = make(R, [unit('A', 'e2_A', { uid: 'a' })]);
+    s = applyAction(s, { type: 'move', uid: 'a', to: 'bach_A' });
+    s = applyAction(s, { type: 'move', uid: 'a', to: 'furt' });
+    expect(s.units[0].place).toBe('furt');
+    expect(s.ap).toBe(1);
+  });
+
+  test('nach dem Angriff ist die Einheit fertig, Ziehen vorher erlaubt', () => {
+    let s = make(R, [unit('A', 'bach_A', { uid: 'a' }), unit('B', 'bach_B', { uid: 'v', hp: 90, maxHp: 90 })]);
+    s = applyAction(s, { type: 'move', uid: 'a', to: 'furt' });
+    s = applyAction(s, { type: 'attack', uid: 'a', target: { kind: 'unit', uid: 'v' } });
+    expect(legalActions(s).some((x) => 'uid' in x && x.uid === 'a')).toBe(false);
+  });
+
+  test('Standard-Regeln im Menü nutzen freie Bewegung', async () => {
+    const { RULES_3AP } = await import('../../src/ui/menu');
+    expect(RULES_3AP.multiMove).toBe(true);
+  });
 });

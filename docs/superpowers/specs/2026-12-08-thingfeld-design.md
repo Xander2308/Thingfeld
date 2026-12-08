@@ -164,3 +164,5 @@ Spätere Etappen (Reihenfolge noch offen): mehr dynamische Felder und Karten, Lo
 - **Banner** **[Alex]**: eigene Kartenart, 2 Plätze neben dem Langhaus, dauerhafte Wirkung; 9 Banner (siehe `cards.ts`), je 1 im Startdeck, Rest im Draft.
 - **Ermüdung** **[Vorschlag nach Sim]**: gleichzeitig am Rundenende für alle mit leerem Deck; fallen beide Langhäuser, gewinnt das höhere, sonst Unentschieden. Ersetzt 5.4-Fallback.
 - **Menü**: Gegen KI (einfach/stark) oder zu zweit, Fraktion je Seite wählbar.
+- **Bewegung frei** **[Alex]**: Ziehen ist eine Aktion und beliebig oft möglich (auch dieselbe Einheit); Angriff höchstens 1× pro Einheit und Zug, danach ist sie fertig. Mehrfach-Angriffe bewusst nicht erlaubt (Alpha-Strike-Gefahr).
+- **Ragnarök** **[Vorschlag nach Code-Review]**: ab Runde 12 verlieren beide Langhäuser am Rundenende 10, 20, 30 … – garantiert ein Ende.
