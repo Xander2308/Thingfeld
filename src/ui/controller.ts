@@ -323,7 +323,8 @@ export function startMatch(root: HTMLElement, opts: MatchOptions): void {
       if (id) { inspect = { kind: 'card', id, owner: side as Side }; render(); }
       return;
     }
-    const id = board?.pick(ev.clientX, ev.clientY);
+    const hl = highlight();
+    const id = board?.pick(ev.clientX, ev.clientY, new Set([...hl.places, ...hl.targets]));
     if (id) onPlace(id);
   });
   let hoverAt = 0;

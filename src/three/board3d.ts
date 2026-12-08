@@ -40,7 +40,7 @@ export interface Board3D {
   renderer: THREE.WebGLRenderer;
   update(state: MatchState, opts?: BoardView): void;
   /** Ort unter einem Bildschirmpunkt (für Klicks). */
-  pick(clientX: number, clientY: number): string | null;
+  pick(clientX: number, clientY: number, prefer?: Set<string>): string | null;
   /** Bildschirmposition eines Orts (für Tests und spätere Tutorials). */
   screenOf(placeId: string, height?: number): { x: number; y: number };
   /** Zur Gesamtansicht zurück. */
@@ -559,7 +559,7 @@ export function createBoard3D(container: HTMLElement, state: MatchState, opts: {
   };
   loop();
 
-  function pick(cx: number, cy: number): string | null {
+  function pick(cx: number, cy: number, prefer?: Set<string>): string | null {
     const r = renderer.domElement.getBoundingClientRect();
     ray.setFromCamera(new THREE.Vector2(((cx - r.left) / r.width) * 2 - 1, -((cy - r.top) / r.height) * 2 + 1), camera);
     // 1. Medaillons (liegen immer obenauf) – das vorderste zuerst
@@ -567,8 +567,10 @@ export function createBoard3D(container: HTMLElement, state: MatchState, opts: {
     const hits = ray.intersectObjects(tokens, false).sort((a, b) => b.object.renderOrder - a.object.renderOrder);
     if (hits.length) return hits[0].object.userData.place as string;
     // 2. Orte und Langhäuser
-    const hit = ray.intersectObjects(pickables, false)[0];
-    return (hit?.object.userData.place as string) ?? null;
+    // Der Treffbereich der Langhäuser ist groß – ein hervorgehobener Ort dahinter hat Vorrang
+    const all = ray.intersectObjects(pickables, false);
+    const preferred = prefer ? all.find((h) => prefer.has(h.object.userData.place as string)) : undefined;
+    return ((preferred ?? all[0])?.object.userData.place as string) ?? null;
   }
 
   function screenOf(id: string, height = 0.1) {
