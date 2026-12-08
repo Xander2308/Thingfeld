@@ -1,5 +1,6 @@
 import { CARDS } from './cards';
 import { distance, neighbors } from './map';
+import { SCALE } from './scale';
 import type { AbilityId, BoardState, CardDef, Level, Side, Unit } from './types';
 
 
@@ -25,10 +26,10 @@ const adjacentEnemies = (board: BoardState, u: Unit) => adjacentUnits(board, u.p
 
 export function effectiveAtk(board: BoardState, u: Unit): number {
   let atk = u.atk;
-  if (u.keywords.includes('wut') && u.hp < u.maxHp) atk += hasMastery(u, 'raserei') ? 2 : 1;
+  if (u.keywords.includes('wut') && u.hp < u.maxHp) atk += (hasMastery(u, 'raserei') ? 2 : 1) * SCALE;
   const allies = adjacentAllies(board, u);
-  atk += allies.filter((a) => hasAbility(a, 'heldenlied')).length;
-  if (hasAbility(u, 'rudel')) atk += allies.length;
+  atk += allies.filter((a) => hasAbility(a, 'heldenlied')).length * SCALE;
+  if (hasAbility(u, 'rudel')) atk += allies.length * SCALE;
   return atk;
 }
 
@@ -44,7 +45,7 @@ export function effectiveRange(board: BoardState, u: Unit, targetPlace: string):
 }
 
 export function damageReduction(board: BoardState, u: Unit): number {
-  return (hasMastery(u, 'frostpanzer') ? 1 : 0) + (adjacentAllies(board, u).some((a) => hasMastery(a, 'schildwall')) ? 1 : 0);
+  return ((hasMastery(u, 'frostpanzer') ? 1 : 0) + (adjacentAllies(board, u).some((a) => hasMastery(a, 'schildwall')) ? 1 : 0)) * SCALE;
 }
 
 export function canMove(board: BoardState, u: Unit): boolean {

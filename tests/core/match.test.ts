@@ -7,7 +7,7 @@ describe('Match-Aufbau', () => {
   test('Startzustand', () => {
     const s = createMatch(42, factions);
     for (const side of ['A', 'B'] as const) {
-      expect(s.players[side].hqHp).toBe(20);
+      expect(s.players[side].hqHp).toBe(200);
       expect(s.players[side].hand).toHaveLength(4);
       expect(s.players[side].deck).toHaveLength(11);
     }
@@ -40,8 +40,8 @@ describe('Match-Aufbau', () => {
     s = { ...s, players: { ...s.players, A: { ...s.players.A, deck: [] } } };
     s = drawCard(s, 'A');
     expect(s.players.A.fatigue).toBe(1);
-    expect(s.players.A.hqHp).toBe(19);
+    expect(s.players.A.hqHp).toBe(190);
     s = drawCard(s, 'A');
-    expect(s.players.A.hqHp).toBe(17);
+    expect(s.players.A.hqHp).toBe(170);
   });
 });

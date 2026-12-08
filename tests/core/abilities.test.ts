@@ -23,30 +23,30 @@ const endBoth = (s: MatchState) => {
 describe('Asen', () => {
   test('Schildwall (Meister): benachbarte Verbündete erleiden 1 weniger', () => {
     const s = at([
-      unit('B', 'bach_A', { uid: 'att', atk: 3 }),
-      unit('A', 'furt', { uid: 'tgt', atk: 0, hp: 5, maxHp: 5 }),
-      unit('A', 'bach_B', { uid: 'maid', cardId: 'schildmaid', level: 3, atk: 0, hp: 9, maxHp: 9 }),
+      unit('B', 'bach_A', { uid: 'att', atk: 30 }),
+      unit('A', 'furt', { uid: 'tgt', atk: 0, hp: 50, maxHp: 50 }),
+      unit('A', 'bach_B', { uid: 'maid', cardId: 'schildmaid', level: 3, atk: 0, hp: 90, maxHp: 90 }),
     ], { active: 'B' });
-    expect(u(attack(s, 'att', 'tgt'), 'tgt')!.hp).toBe(3);
+    expect(u(attack(s, 'att', 'tgt'), 'tgt')!.hp).toBe(30);
   });
 
   test('Salve (Meister): zweiter Feind in Reichweite bekommt 1', () => {
     const s = at([
-      unit('A', 'bach_A', { uid: 'bow', cardId: 'bogenschuetze', level: 3, atk: 2, range: 2, keywords: ['fernkampf'] }),
-      unit('B', 'bach_B', { uid: 't1', atk: 0, hp: 5, maxHp: 5 }),
-      unit('B', 'hain_A', { uid: 't2', atk: 0, hp: 5, maxHp: 5 }),
+      unit('A', 'bach_A', { uid: 'bow', cardId: 'bogenschuetze', level: 3, atk: 20, range: 2, keywords: ['fernkampf'] }),
+      unit('B', 'bach_B', { uid: 't1', atk: 0, hp: 50, maxHp: 50 }),
+      unit('B', 'hain_A', { uid: 't2', atk: 0, hp: 50, maxHp: 50 }),
     ]);
     const r = attack(s, 'bow', 't1');
-    expect(u(r, 't1')!.hp).toBe(3);
-    expect(u(r, 't2')!.hp).toBe(4);
+    expect(u(r, 't1')!.hp).toBe(30);
+    expect(u(r, 't2')!.hp).toBe(40);
   });
 
   test('Blutrausch: nach Kill noch ein Angriff derselben Einheit, einmal pro Zug', () => {
     let s = at([
-      unit('A', 'furt', { uid: 'ber', cardId: 'berserker', atk: 3, hp: 9, maxHp: 9 }),
-      unit('B', 'bach_A', { uid: 'v1', atk: 0, hp: 1, maxHp: 1 }),
-      unit('B', 'bach_B', { uid: 'v2', atk: 0, hp: 1, maxHp: 1 }),
-      unit('B', 'e2_B', { uid: 'v3', atk: 0, hp: 9, maxHp: 9 }),
+      unit('A', 'furt', { uid: 'ber', cardId: 'berserker', atk: 30, hp: 90, maxHp: 90 }),
+      unit('B', 'bach_A', { uid: 'v1', atk: 0, hp: 10, maxHp: 10 }),
+      unit('B', 'bach_B', { uid: 'v2', atk: 0, hp: 10, maxHp: 10 }),
+      unit('B', 'e2_B', { uid: 'v3', atk: 0, hp: 90, maxHp: 90 }),
     ]);
     s = attack(s, 'ber', 'v1');
     expect(s.phase).toBe('feld');
@@ -56,44 +56,44 @@ describe('Asen', () => {
   });
 
   test('Raserei (Meister): Wut gibt +2', () => {
-    const ber = unit('A', 'furt', { uid: 'b', cardId: 'berserker', level: 3, atk: 3, hp: 1, maxHp: 4, keywords: ['wut'] });
-    expect(effectiveAtk(at([ber]), ber)).toBe(5);
+    const ber = unit('A', 'furt', { uid: 'b', cardId: 'berserker', level: 3, atk: 30, hp: 10, maxHp: 40, keywords: ['wut'] });
+    expect(effectiveAtk(at([ber]), ber)).toBe(50);
   });
 
   test('Walhall: Einherjar kehrt einmal als 1/1 auf freien Einstieg zurück', () => {
     let s = at([
-      unit('B', 'bach_A', { uid: 'att', atk: 9, hp: 9, maxHp: 9 }),
-      unit('A', 'furt', { uid: 'ein', cardId: 'einherjar', atk: 0, hp: 1, maxHp: 1 }),
+      unit('B', 'bach_A', { uid: 'att', atk: 90, hp: 90, maxHp: 90 }),
+      unit('A', 'furt', { uid: 'ein', cardId: 'einherjar', atk: 0, hp: 10, maxHp: 10 }),
     ], { active: 'B' });
     s = attack(s, 'att', 'ein');
     const back = s.units.find((x) => x.cardId === 'einherjar')!;
-    expect(back.atk).toBe(1);
-    expect(back.hp).toBe(2);
+    expect(back.atk).toBe(10);
+    expect(back.hp).toBe(20);
     expect(['e1_A', 'e2_A', 'e3_A']).toContain(back.place);
     expect(back.returned).toBe(true);
   });
 
   test('Walhall (Meister): kehrt als 3/3 zurück, kein zweites Mal', () => {
     let s = at([
-      unit('B', 'bach_A', { uid: 'att', atk: 9, hp: 9, maxHp: 9 }),
-      unit('A', 'furt', { uid: 'ein', cardId: 'einherjar', level: 3, atk: 0, hp: 1, maxHp: 1 }),
+      unit('B', 'bach_A', { uid: 'att', atk: 90, hp: 90, maxHp: 90 }),
+      unit('A', 'furt', { uid: 'ein', cardId: 'einherjar', level: 3, atk: 0, hp: 10, maxHp: 10 }),
     ], { active: 'B' });
     s = attack(s, 'att', 'ein');
-    expect(s.units.find((x) => x.cardId === 'einherjar')).toMatchObject({ atk: 3, hp: 6 });
+    expect(s.units.find((x) => x.cardId === 'einherjar')).toMatchObject({ atk: 30, hp: 60 });
     const gone = at([
-      unit('B', 'bach_A', { uid: 'att', atk: 9, hp: 9, maxHp: 9 }),
-      unit('A', 'furt', { uid: 'ein', cardId: 'einherjar', returned: true, atk: 0, hp: 1, maxHp: 1 }),
+      unit('B', 'bach_A', { uid: 'att', atk: 90, hp: 90, maxHp: 90 }),
+      unit('A', 'furt', { uid: 'ein', cardId: 'einherjar', returned: true, atk: 0, hp: 10, maxHp: 10 }),
     ], { active: 'B' });
     expect(attack(gone, 'att', 'ein').units.find((x) => x.cardId === 'einherjar')).toBeUndefined();
   });
 
   test('Heldenlied: benachbarte Verbündete +1 Angriff, Marschlied (Meister) +1 Bewegung', () => {
     const sk = unit('A', 'bach_A', { uid: 'sk', cardId: 'skalde' });
-    const ally = unit('A', 'furt', { uid: 'al', atk: 2, move: 2 });
-    const far = unit('A', 'bach_B', { uid: 'far', atk: 2 });
+    const ally = unit('A', 'furt', { uid: 'al', atk: 20, move: 2 });
+    const far = unit('A', 'bach_B', { uid: 'far', atk: 20 });
     const s = at([sk, ally, far]);
-    expect(effectiveAtk(s, ally)).toBe(3);
-    expect(effectiveAtk(s, far)).toBe(2);
+    expect(effectiveAtk(s, ally)).toBe(30);
+    expect(effectiveAtk(s, far)).toBe(20);
     expect(effectiveMove(s, ally)).toBe(2);
     const s3 = at([{ ...sk, level: 3 }, ally]);
     expect(effectiveMove(s3, ally)).toBe(3);
@@ -101,8 +101,8 @@ describe('Asen', () => {
 
   test('Seelenfang (Meister): Kill bringt eine Karte', () => {
     const s = at([
-      unit('A', 'furt', { uid: 'w', cardId: 'walkuere', level: 3, atk: 5, hp: 9, maxHp: 9 }),
-      unit('B', 'bach_B', { uid: 'v', atk: 0, hp: 1, maxHp: 1 }),
+      unit('A', 'furt', { uid: 'w', cardId: 'walkuere', level: 3, atk: 50, hp: 90, maxHp: 90 }),
+      unit('B', 'bach_B', { uid: 'v', atk: 0, hp: 10, maxHp: 10 }),
     ]);
     const before = s.players.A.hand.length;
     expect(attack(s, 'w', 'v').players.A.hand.length).toBe(before + 1);
@@ -123,24 +123,24 @@ describe('Asen', () => {
   });
 
   test('Odins Rabe hat jetzt 1/2', () => {
-    expect(CARDS.odinsrabe).toMatchObject({ atk: 1, hp: 2 });
+    expect(CARDS.odinsrabe).toMatchObject({ atk: 10, hp: 20 });
   });
 
   test('Mjölnir (Meister): trifft Feinde neben dem Ziel mit 2', () => {
     const s = at([
-      unit('A', 'bach_A', { uid: 't', cardId: 'thor', level: 3, atk: 6, hp: 20, maxHp: 20 }),
-      unit('B', 'furt', { uid: 'x', atk: 0, hp: 9, maxHp: 9 }),
-      unit('B', 'bach_B', { uid: 'y', atk: 0, hp: 9, maxHp: 9 }),
+      unit('A', 'bach_A', { uid: 't', cardId: 'thor', level: 3, atk: 60, hp: 200, maxHp: 200 }),
+      unit('B', 'furt', { uid: 'x', atk: 0, hp: 90, maxHp: 90 }),
+      unit('B', 'bach_B', { uid: 'y', atk: 0, hp: 90, maxHp: 90 }),
     ]);
-    expect(u(attack(s, 't', 'x'), 'y')!.hp).toBe(7);
+    expect(u(attack(s, 't', 'x'), 'y')!.hp).toBe(70);
   });
 });
 
 describe('Jötunn', () => {
   test('Frostbiss: Getroffener kann sich im nächsten Zug nicht bewegen', () => {
     let s = at([
-      unit('B', 'bach_A', { uid: 'f', cardId: 'frostling', atk: 1, hp: 9, maxHp: 9 }),
-      unit('A', 'hain_A', { uid: 'v', atk: 0, hp: 9, maxHp: 9 }),
+      unit('B', 'bach_A', { uid: 'f', cardId: 'frostling', atk: 10, hp: 90, maxHp: 90 }),
+      unit('A', 'hain_A', { uid: 'v', atk: 0, hp: 90, maxHp: 90 }),
     ], { active: 'B' });
     s = applyAction(attack(s, 'f', 'v'), { type: 'skipKarte' });
     expect(reachablePlaces(s, 'v')).toEqual([]);
@@ -150,8 +150,8 @@ describe('Jötunn', () => {
 
   test('Frostbiss (Meister) friert auch beim Rückschlag', () => {
     let s = at([
-      unit('A', 'hain_A', { uid: 'a', atk: 1, hp: 9, maxHp: 9 }),
-      unit('B', 'bach_A', { uid: 'f', cardId: 'frostling', level: 3, atk: 1, hp: 9, maxHp: 9 }),
+      unit('A', 'hain_A', { uid: 'a', atk: 10, hp: 90, maxHp: 90 }),
+      unit('B', 'bach_A', { uid: 'f', cardId: 'frostling', level: 3, atk: 10, hp: 90, maxHp: 90 }),
     ]);
     s = applyAction(attack(s, 'a', 'f'), { type: 'skipKarte' });
     s = applyAction(applyAction(s, { type: 'skipFeld' }), { type: 'skipKarte' });
@@ -160,31 +160,31 @@ describe('Jötunn', () => {
 
   test('Regeneration: Troll heilt zu Zugbeginn 1, Meister 2 und Nachbarn 1', () => {
     let s = at([
-      unit('B', 'bach_B', { uid: 't', cardId: 'trollwaechter', hp: 1, maxHp: 4 }),
-      unit('B', 'furt', { uid: 'n', hp: 1, maxHp: 4 }),
+      unit('B', 'bach_B', { uid: 't', cardId: 'trollwaechter', hp: 10, maxHp: 40 }),
+      unit('B', 'furt', { uid: 'n', hp: 10, maxHp: 40 }),
     ]);
     s = applyAction(applyAction(s, { type: 'skipFeld' }), { type: 'skipKarte' });
-    expect(u(s, 't')!.hp).toBe(2);
-    expect(u(s, 'n')!.hp).toBe(1);
+    expect(u(s, 't')!.hp).toBe(20);
+    expect(u(s, 'n')!.hp).toBe(10);
     let m = at([
-      unit('B', 'bach_B', { uid: 't', cardId: 'trollwaechter', level: 3, hp: 1, maxHp: 4 }),
-      unit('B', 'furt', { uid: 'n', hp: 1, maxHp: 4 }),
+      unit('B', 'bach_B', { uid: 't', cardId: 'trollwaechter', level: 3, hp: 10, maxHp: 40 }),
+      unit('B', 'furt', { uid: 'n', hp: 10, maxHp: 40 }),
     ]);
     m = applyAction(applyAction(m, { type: 'skipFeld' }), { type: 'skipKarte' });
-    expect(u(m, 't')!.hp).toBe(3);
-    expect(u(m, 'n')!.hp).toBe(2);
+    expect(u(m, 't')!.hp).toBe(30);
+    expect(u(m, 'n')!.hp).toBe(20);
   });
 
   test('Rudel: +1 Angriff je benachbartem Verbündeten', () => {
-    const wolf = unit('B', 'furt', { uid: 'w', cardId: 'nebelwolf', atk: 2 });
+    const wolf = unit('B', 'furt', { uid: 'w', cardId: 'nebelwolf', atk: 20 });
     const s = at([wolf, unit('B', 'bach_A'), unit('B', 'bach_B'), unit('A', 'hain_A')]);
-    expect(effectiveAtk(s, wolf)).toBe(4);
+    expect(effectiveAtk(s, wolf)).toBe(40);
   });
 
   test('Hetzjagd (Meister): nach dem Angriff 1 Feld ziehen', () => {
     let s = at([
-      unit('B', 'furt', { uid: 'w', cardId: 'nebelwolf', level: 3, atk: 2, hp: 9, maxHp: 9 }),
-      unit('A', 'bach_A', { uid: 'v', atk: 0, hp: 9, maxHp: 9 }),
+      unit('B', 'furt', { uid: 'w', cardId: 'nebelwolf', level: 3, atk: 20, hp: 90, maxHp: 90 }),
+      unit('A', 'bach_A', { uid: 'v', atk: 0, hp: 90, maxHp: 90 }),
     ], { active: 'B' });
     s = attack(s, 'w', 'v');
     expect(s.phase).toBe('feld');
@@ -195,43 +195,43 @@ describe('Jötunn', () => {
   });
 
   test('Belagerung: Steinwerfer greift das Langhaus aus 2 Feldern an, Meister +2', () => {
-    const st = unit('B', 'bach_A', { uid: 's', cardId: 'steinwerfer', atk: 2, range: 2, keywords: ['fernkampf'] });
+    const st = unit('B', 'bach_A', { uid: 's', cardId: 'steinwerfer', atk: 20, range: 2, keywords: ['fernkampf'] });
     const s = at([st], { active: 'B' });
     expect(attackTargets(s, 's')).toContainEqual({ kind: 'hq', side: 'A' });
     const r = applyAction(s, { type: 'attack', uid: 's', target: { kind: 'hq', side: 'A' } });
-    expect(r.players.A.hqHp).toBe(18);
+    expect(r.players.A.hqHp).toBe(180);
     const m = at([{ ...st, level: 3 }], { active: 'B' });
-    expect(applyAction(m, { type: 'attack', uid: 's', target: { kind: 'hq', side: 'A' } }).players.A.hqHp).toBe(16);
+    expect(applyAction(m, { type: 'attack', uid: 's', target: { kind: 'hq', side: 'A' } }).players.A.hqHp).toBe(160);
   });
 
   test('Stampfen: Feinde neben dem Ziel bekommen 1; Frostpanzer (Meister) −1 Schaden', () => {
     const s = at([
-      unit('B', 'bach_B', { uid: 'r', cardId: 'reifriese', atk: 4, hp: 9, maxHp: 9 }),
-      unit('A', 'furt', { uid: 'x', atk: 3, hp: 9, maxHp: 9 }),
-      unit('A', 'bach_A', { uid: 'y', atk: 0, hp: 9, maxHp: 9 }),
+      unit('B', 'bach_B', { uid: 'r', cardId: 'reifriese', atk: 40, hp: 90, maxHp: 90 }),
+      unit('A', 'furt', { uid: 'x', atk: 30, hp: 90, maxHp: 90 }),
+      unit('A', 'bach_A', { uid: 'y', atk: 0, hp: 90, maxHp: 90 }),
     ], { active: 'B' });
     const r = attack(s, 'r', 'x');
-    expect(u(r, 'y')!.hp).toBe(8);
-    expect(u(r, 'r')!.hp).toBe(6);
+    expect(u(r, 'y')!.hp).toBe(80);
+    expect(u(r, 'r')!.hp).toBe(60);
     const m = attack({ ...s, units: s.units.map((x) => (x.uid === 'r' ? { ...x, level: 3 } : x)) }, 'r', 'x');
-    expect(u(m, 'r')!.hp).toBe(7);
+    expect(u(m, 'r')!.hp).toBe(70);
   });
 
   test('Sumpfgift (Meister): Zugbeginn 1 Schaden an benachbartem Feind', () => {
     let s = at([
       unit('B', 'bach_B', { uid: 'h', cardId: 'moorhexe', level: 3 }),
-      unit('A', 'furt', { uid: 'v', hp: 5, maxHp: 5, atk: 0 }),
+      unit('A', 'furt', { uid: 'v', hp: 50, maxHp: 50, atk: 0 }),
     ]);
     s = applyAction(applyAction(s, { type: 'skipFeld' }), { type: 'skipKarte' });
-    expect(u(s, 'v')!.hp).toBe(4);
+    expect(u(s, 'v')!.hp).toBe(40);
   });
 
   test('Verschlinger (Meister): Fenrir heilt sich beim Kill voll', () => {
     const s = at([
-      unit('B', 'bach_A', { uid: 'f', cardId: 'fenrir', level: 3, atk: 7, hp: 5, maxHp: 9 }),
-      unit('A', 'furt', { uid: 'v', atk: 1, hp: 1, maxHp: 1 }),
+      unit('B', 'bach_A', { uid: 'f', cardId: 'fenrir', level: 3, atk: 70, hp: 50, maxHp: 90 }),
+      unit('A', 'furt', { uid: 'v', atk: 10, hp: 10, maxHp: 10 }),
     ], { active: 'B' });
-    expect(u(attack(s, 'f', 'v'), 'f')!.hp).toBe(9);
+    expect(u(attack(s, 'f', 'v'), 'f')!.hp).toBe(90);
   });
 
   test('Würgegriff (Meister): benachbarte Feinde können sich nicht bewegen', () => {

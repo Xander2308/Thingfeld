@@ -41,8 +41,8 @@ test('Standardbewegung ist 1, schnelle Einheiten 2', async () => {
   expect(Object.values(C).every((c) => (c.move ?? 1) <= 2)).toBe(true);
 });
 
-test('Leben verdoppelt: Schildmaid 1/6, Frostling 1/4', async () => {
+test('Werte ×10: Schildmaid 10/60, Frostling 10/40', async () => {
   const { CARDS: C } = await import('../../src/core/cards');
-  expect(C.schildmaid).toMatchObject({ atk: 1, hp: 6 });
-  expect(C.frostling).toMatchObject({ atk: 1, hp: 4 });
+  expect(C.schildmaid).toMatchObject({ atk: 10, hp: 60 });
+  expect(C.frostling).toMatchObject({ atk: 10, hp: 40 });
 });

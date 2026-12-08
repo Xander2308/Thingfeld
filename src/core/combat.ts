@@ -1,5 +1,6 @@
 import { adjacentUnits, canSiege, damageReduction, effectiveAtk, effectiveRange, hasAbility, hasMastery, levelOf } from './abilities';
 import { distance, neighbors } from './map';
+import { SCALE } from './scale';
 import type { BoardState, Level, Side, Unit } from './types';
 
 export type AttackTarget = { kind: 'unit'; uid: string } | { kind: 'hq'; side: Side };
@@ -43,7 +44,7 @@ export function attackTargets(board: BoardState, uid: string): AttackTarget[] {
 /** Rohschaden ohne Schild/Reduktion; Langhaus-Angriffe ohne Höhenmodifikator. */
 function rawDamage(board: BoardState, attacker: Unit, targetPlace: string, vsHq = false): number {
   const atk = effectiveAtk(board, attacker);
-  if (vsHq) return Math.max(0, atk + (hasMastery(attacker, 'belagerung') ? 2 : 0));
+  if (vsHq) return Math.max(0, atk + (hasMastery(attacker, 'belagerung') ? 2 * SCALE : 0));
   const mod = heightMod(levelOf(board, attacker.place), levelOf(board, targetPlace));
   return Math.max(0, Math.round(atk * (1 + HEIGHT_FACTOR * mod)));
 }
@@ -87,7 +88,7 @@ export function resolveAttack(
 
   const killed = d.hp <= 0;
   if (killed && a.hp > 0) {
-    if (a.level < 3) a = { ...a, level: a.level + 1, atk: a.atk + 1, maxHp: a.maxHp + 1, hp: a.hp + 1 };
+    if (a.level < 3) a = { ...a, level: a.level + 1, atk: a.atk + SCALE, maxHp: a.maxHp + SCALE, hp: a.hp + SCALE };
     if (hasMastery(a, 'verschlinger')) a = { ...a, hp: a.maxHp };
   }
 
@@ -95,14 +96,14 @@ export function resolveAttack(
   const splash = new Map<string, number>();
   const addSplash = (id: string, n: number) => splash.set(id, (splash.get(id) ?? 0) + n);
   const enemiesNearTarget = adjacentUnits(board, defender.place).filter((x) => x.side !== attacker.side && x.uid !== defender.uid);
-  if (hasMastery(attacker, 'mjoelnir')) enemiesNearTarget.forEach((x) => addSplash(x.uid, 2));
-  if (hasAbility(attacker, 'stampfen')) enemiesNearTarget.forEach((x) => addSplash(x.uid, 1));
+  if (hasMastery(attacker, 'mjoelnir')) enemiesNearTarget.forEach((x) => addSplash(x.uid, 2 * SCALE));
+  if (hasAbility(attacker, 'stampfen')) enemiesNearTarget.forEach((x) => addSplash(x.uid, SCALE));
   if (hasMastery(attacker, 'salve')) {
     const second = board.units.find(
       (x) => x.side !== attacker.side && x.uid !== defender.uid &&
         distance(board.map, attacker.place, x.place) <= effectiveRange(board, attacker, x.place),
     );
-    if (second) addSplash(second.uid, 1);
+    if (second) addSplash(second.uid, SCALE);
   }
   units = units.map((u) => (splash.has(u.uid) ? hitUnit(board, u, splash.get(u.uid)!) : u)).filter((u) => u.hp > 0);
   return { board: { ...board, units }, hqDamage: 0, killed };

@@ -1,5 +1,6 @@
 import { adjacentUnits as adjUnits, cardCost, hasAbility, hasMastery } from './abilities';
 import { CARDS } from './cards';
+import { SCALE } from './scale';
 import { attackTargets, hitUnit, resolveAttack, type AttackTarget } from './combat';
 import { neighbors } from './map';
 import { drawCard } from './match';
@@ -135,13 +136,13 @@ function startOfTurn(state: MatchState, side: Side): MatchState {
   for (const u of state.units.filter((x) => x.side === side)) {
     if (hasAbility(u, 'regeneration')) {
       const master = hasMastery(u, 'regeneration');
-      const heal = new Map<string, number>([[u.uid, master ? 2 : 1]]);
-      if (master) for (const a of adjUnits(s, u.place)) if (a.side === side) heal.set(a.uid, (heal.get(a.uid) ?? 0) + 1);
+      const heal = new Map<string, number>([[u.uid, (master ? 2 : 1) * SCALE]]);
+      if (master) for (const a of adjUnits(s, u.place)) if (a.side === side) heal.set(a.uid, (heal.get(a.uid) ?? 0) + SCALE);
       s = { ...s, units: s.units.map((x) => (heal.has(x.uid) ? { ...x, hp: Math.min(x.maxHp, x.hp + heal.get(x.uid)!) } : x)) };
     }
     if (hasMastery(u, 'sumpfgift')) {
       const victim = adjUnits(s, u.place).find((x) => x.side !== side);
-      if (victim) s = damageUnit(s, victim.uid, 1);
+      if (victim) s = damageUnit(s, victim.uid, SCALE);
     }
   }
   return s;
@@ -156,7 +157,7 @@ function processDeaths(before: MatchState, after: MatchState): MatchState {
     const occupied = new Set(s.units.map((u) => u.place));
     const spot = s.map.places.find((p) => p.kind === 'entry' && p.side === dead.side && !occupied.has(p.id));
     if (!spot) continue;
-    const atk = dead.level >= 3 ? 3 : 1;
+    const atk = (dead.level >= 3 ? 3 : 1) * SCALE;
     const hp = atk * 2;
     const back: Unit = {
       ...dead, uid: `u${s.nextUid}`, place: spot.id, atk, hp, maxHp: hp,

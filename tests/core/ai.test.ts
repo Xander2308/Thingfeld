@@ -13,15 +13,15 @@ const isLegal = (s: MatchState, a: ReturnType<typeof chooseAction>) =>
 
 describe('einfache KI', () => {
   test('nimmt den Sieg per HQ-Angriff', () => {
-    let s = withUnits(base(), [unit('A', 'e2_B', { uid: 'a', atk: 3 }), unit('B', 'furt', { uid: 'b', hp: 1, maxHp: 1 })]);
+    let s = withUnits(base(), [unit('A', 'e2_B', { uid: 'a', atk: 30 }), unit('B', 'furt', { uid: 'b', hp: 10, maxHp: 10 })]);
     s = { ...s, players: { ...s.players, B: { ...s.players.B, hqHp: 3 } } };
     expect(chooseAction(s)).toEqual({ type: 'attack', uid: 'a', target: { kind: 'hq', side: 'B' } });
   });
 
   test('tötet eine Einheit ohne eigenes Risiko statt zu skippen', () => {
     const s = withUnits(base(), [
-      unit('A', 'bach_A', { uid: 'a', atk: 3, hp: 5, maxHp: 5, move: 0 }),
-      unit('B', 'furt', { uid: 'b', atk: 1, hp: 2, maxHp: 2 }),
+      unit('A', 'bach_A', { uid: 'a', atk: 30, hp: 50, maxHp: 50, move: 0 }),
+      unit('B', 'furt', { uid: 'b', atk: 10, hp: 20, maxHp: 20 }),
     ]);
     expect(chooseAction(s)).toEqual({ type: 'attack', uid: 'a', target: { kind: 'unit', uid: 'b' } });
   });

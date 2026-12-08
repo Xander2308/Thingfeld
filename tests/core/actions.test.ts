@@ -97,10 +97,10 @@ describe('Einsetzen', () => {
 describe('Zauber', () => {
   test('Speerwurf: 1/2 überlebt, 1/1 stirbt', () => {
     let s = withPlayer(base(), 'A', { hand: ['speerwurf'] });
-    s = withUnits(s, [unit('B', 'furt', { uid: 'big', hp: 3, maxHp: 3 }), unit('B', 'bach_B', { uid: 'small', hp: 2, maxHp: 2 })]);
+    s = withUnits(s, [unit('B', 'furt', { uid: 'big', hp: 30, maxHp: 30 }), unit('B', 'bach_B', { uid: 'small', hp: 20, maxHp: 20 })]);
     s = applyAction(s, { type: 'skipFeld' });
     const hit = applyAction(s, { type: 'play', handIndex: 0, targetUid: 'big' });
-    expect(hit.units.find((u) => u.uid === 'big')!.hp).toBe(1);
+    expect(hit.units.find((u) => u.uid === 'big')!.hp).toBe(10);
     const kill = applyAction(s, { type: 'play', handIndex: 0, targetUid: 'small' });
     expect(kill.units.find((u) => u.uid === 'small')).toBeUndefined();
   });
@@ -114,10 +114,10 @@ describe('Zauber', () => {
 
 describe('Sieg', () => {
   test('HQ-Angriff senkt Leben, bei 0 ist Schluss', () => {
-    let s = withUnits(base(), [unit('A', 'e2_B', { uid: 'a', atk: 3 })]);
-    s = withPlayer(s, 'B', { hqHp: 5 });
+    let s = withUnits(base(), [unit('A', 'e2_B', { uid: 'a', atk: 30 })]);
+    s = withPlayer(s, 'B', { hqHp: 50 });
     s = applyAction(s, { type: 'attack', uid: 'a', target: { kind: 'hq', side: 'B' } });
-    expect(s.players.B.hqHp).toBe(2);
+    expect(s.players.B.hqHp).toBe(20);
     expect(s.winner).toBeNull();
     s = applyAction(s, { type: 'skipKarte' });
     s = applyAction(applyAction(s, { type: 'skipFeld' }), { type: 'skipKarte' });
@@ -177,7 +177,7 @@ describe('Verlauf', () => {
   });
 
   test('Kill wird protokolliert', () => {
-    let s = withUnits(base(), [unit('A', 'bach_A', { uid: 'a', cardId: 'berserker', atk: 5, hp: 9, maxHp: 9 }), unit('B', 'furt', { uid: 'b', cardId: 'frostling', hp: 1, maxHp: 1 })]);
+    let s = withUnits(base(), [unit('A', 'bach_A', { uid: 'a', cardId: 'berserker', atk: 50, hp: 90, maxHp: 90 }), unit('B', 'furt', { uid: 'b', cardId: 'frostling', hp: 10, maxHp: 10 })]);
     s = applyAction(s, { type: 'attack', uid: 'a', target: { kind: 'unit', uid: 'b' } });
     expect(s.log).toContain('✝ Frostling fällt');
   });
@@ -186,7 +186,7 @@ describe('Verlauf', () => {
 describe('Verlauf Details', () => {
   test('Ausspielen nennt Ort bzw. Ziel', () => {
     let s = withPlayer(base(), 'A', { hand: ['schildmaid', 'speerwurf'], mana: 3, maxMana: 3 });
-    s = withUnits(s, [unit('B', 'furt', { uid: 'b', cardId: 'frostling', hp: 4, maxHp: 4 })]);
+    s = withUnits(s, [unit('B', 'furt', { uid: 'b', cardId: 'frostling', hp: 40, maxHp: 40 })]);
     s = applyAction(s, { type: 'skipFeld' });
     const a = applyAction(s, { type: 'play', handIndex: 0, place: 'e2_A' });
     expect(a.log).toContain('A spielt Schildmaid auf Einstieg 2');

@@ -41,7 +41,7 @@ export function renderHud(root: HTMLElement, state: MatchState, view: HudView, h
     : view.aiThinking
       ? 'Gegner ist am Zug …'
       : state.phase === 'feld'
-        ? 'Feldzug: Einheit bewegen oder angreifen'
+        ? 'Feldzug'
         : state.phase === 'karte'
           ? 'Karte spielen'
           : state.phase === 'draft'
