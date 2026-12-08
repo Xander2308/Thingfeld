@@ -2,7 +2,7 @@ import { effectiveAtk } from './abilities';
 import { applyTrusted, legalActions, type Action } from './actions';
 import { CARDS } from './cards';
 import { runesHeld } from './draft';
-import { distance } from './map';
+import { distance, mirrorId } from './map';
 import { attackTargets, previewAttack } from './combat';
 import { SCALE } from './scale';
 import type { MatchState, Side } from './types';
@@ -54,16 +54,52 @@ export function chooseAction(state: MatchState, opts: { depth?: 1 | 2 } = {}): A
   const depth = opts.depth ?? 1;
   let best = actions[0];
   let bestScore = -Infinity;
+  let bestKey = '';
   for (const a of actions) {
-    const next = applyTrusted(state, a);
+    const next = simulate(state, a);
     let score = evaluate(next, side);
-    if (depth === 2) score = rolloutTurn(next, side);
-    if (score > bestScore) {
-      bestScore = score;
-      best = a;
+    if (depth === 2) score = a.type === 'endTurn' || next.winner ? evaluate(next, side) - THREAT_WEIGHT * threat(next, side) : rolloutTurn(next, side);
+    // Gleichstand seitenneutral auflösen (sonst gewinnt die Reihenfolge der Kartenorte)
+    const tie = Math.abs(score - bestScore) < 1e-9;
+    if (score > bestScore + 1e-9 || tie) {
+      const key = canonicalKey(state, a);
+      if (!tie || key < bestKey) {
+        bestScore = score;
+        best = a;
+        bestKey = key;
+      }
     }
   }
   return best;
+}
+
+/**
+ * Zustand nach der Aktion, aber vor der Zugübergabe. So wird jede Aktion auf derselben Basis bewertet –
+ * sonst rechnet Rot beim Zugende die Rundenende-Effekte mit ein, Blau nicht (Seitenbias).
+ * Ein durch Zugende-Effekte erreichter Sieg zählt trotzdem.
+ */
+export function simulate(state: MatchState, a: Action): MatchState {
+  const full = applyTrusted(state, a);
+  if (full.winner || full.active === state.active) return full;
+  if (a.type === 'endTurn') return state;
+  if (state.phase !== 'aktion' || state.rules.mode !== 'ap') return full;
+  const held = applyTrusted({ ...state, ap: state.ap + 1 }, a);
+  if (held.winner) return held;
+  return held.active === state.active ? { ...held, ap: Math.max(0, held.ap - 1) } : full;
+}
+
+/** Aktion aus Sicht der aktiven Seite beschrieben (Orte für Rot gespiegelt), damit Gleichstände für beide Seiten gleich entschieden werden. */
+export function canonicalKey(state: MatchState, a: Action): string {
+  const side = state.active;
+  const rel = (id: string | undefined) => (id === undefined ? '' : side === 'B' ? mirrorId(id) : id);
+  const at = (uid: string | undefined) => rel(state.units.find((u) => u.uid === uid)?.place);
+  switch (a.type) {
+    case 'move': return `move|${at(a.uid)}|${rel(a.to)}`;
+    case 'attack': return `attack|${at(a.uid)}|${a.target.kind === 'unit' ? at(a.target.uid) : 'hq'}`;
+    case 'play': return `play|${a.handIndex}|${rel(a.place)}|${at(a.targetUid)}|${a.slot ?? ''}`;
+    case 'draftPick': return `draft|${a.choice}|${at(a.targetUid)}`;
+    default: return a.type;
+  }
 }
 
 /** Spielt den eigenen Zug mit der einfachen KI zu Ende und bewertet den Stand danach (vor dem Gegnerzug). */
@@ -73,7 +109,7 @@ function rolloutTurn(state: MatchState, side: Side): number {
   while (!s.winner && s.active === side && s.phase !== 'draft' && guard++ < 6) {
     const a = chooseAction(s, { depth: 1 });
     if (a.type === 'endTurn') break;
-    s = applyTrusted(s, a);
+    s = simulate(s, a);
   }
   return evaluate(s, side) - THREAT_WEIGHT * threat(s, side);
 }

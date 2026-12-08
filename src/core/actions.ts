@@ -6,7 +6,7 @@ import { neighbors } from './map';
 import { drawCard } from './match';
 import { createOffer, DRAFT_EVERY, insertIntoDeck, runeCount } from './draft';
 import { HQ_HP } from './match';
-import { reachablePlaces } from './movement';
+import { isFlooded, reachablePlaces } from './movement';
 import type { CardDef, Effect, MatchState, Side, Unit } from './types';
 
 export type Action =
@@ -39,7 +39,7 @@ export function deployPlaces(state: MatchState, side: Side, card: CardDef): stri
   const occupied = new Set(state.units.map((u) => u.place));
   const free = (id: string) => !occupied.has(id) && !state.collapsed.includes(id);
   if (card.keywords?.includes('sprung')) {
-    return state.map.places.filter((p) => p.kind !== 'hq' && free(p.id)).map((p) => p.id);
+    return state.map.places.filter((p) => p.kind !== 'hq' && !p.rune && free(p.id) && !isFlooded(state, p.id)).map((p) => p.id);
   }
   return state.map.places
     .filter((p) => {
@@ -124,6 +124,7 @@ function cardPlays(state: MatchState): Action[] {
     if (card.condition === 'holdsRune' && !holdsRune(state, side)) return;
     if (card.type === 'banner') {
       const own = state.banners[side];
+      if (own.includes(card.id)) return;
       if (own.length < BANNER_SLOTS) out.push({ type: 'play', handIndex });
       else for (let slot = 0; slot < BANNER_SLOTS; slot++) out.push({ type: 'play', handIndex, slot });
     } else if (card.type === 'unit') {
@@ -237,7 +238,7 @@ function startOfTurn(state: MatchState, side: Side): MatchState {
     }
     if (hasMastery(u, 'sumpfgift')) {
       const victim = adjUnits(s, u.place).find((x) => x.side !== side);
-      if (victim) s = damageUnit(s, victim.uid, SCALE);
+      if (victim) s = processDeaths(s, damageUnit(s, victim.uid, SCALE));
     }
   }
   return s;
@@ -249,6 +250,7 @@ function processDeaths(before: MatchState, after: MatchState): MatchState {
   for (const dead of before.units) {
     if (s.units.some((u) => u.uid === dead.uid)) continue;
     if (!hasAbility(dead, 'walhall') || dead.returned) continue;
+    if (s.units.filter((u) => u.side === dead.side).length >= UNIT_LIMIT) continue;
     const occupied = new Set(s.units.map((u) => u.place));
     const spot = s.map.places.find((p) => p.kind === 'entry' && p.side === dead.side && !occupied.has(p.id));
     if (!spot) continue;
@@ -310,7 +312,7 @@ function applyEffect(
       if (!victim) return { ...state, collapsed };
       const occupied = new Set(state.units.map((u) => u.place));
       const refuge = neighbors(state.map, bridge).find(
-        (n) => !occupied.has(n.id) && !collapsed.includes(n.id) && place(state, n.id).kind !== 'hq',
+        (n) => !occupied.has(n.id) && !collapsed.includes(n.id) && place(state, n.id).kind !== 'hq' && !isFlooded(state, n.id),
       );
       const units = refuge
         ? state.units.map((u) => (u.uid === victim.uid ? { ...u, place: refuge.id } : u))
@@ -404,7 +406,9 @@ function applyAktion(state: MatchState, action: Action): MatchState {
   } else if (action.type === 'play') {
     s = playCard(state, action);
   } else if (action.type === 'skipFeld') {
-    return { ...state, bonus: null };
+    s = { ...state, bonus: null };
+    if (apMode && s.ap <= 0) return endTurn(s);
+    return s;
   } else {
     s = applyCore(state, action);
     if (!wasBonus && (action.type === 'move' || action.type === 'attack')) {

@@ -2,11 +2,11 @@ import type { CardDef, Faction, Keyword } from './types';
 
 const list: CardDef[] = [
   { id: 'schildmaid', name: 'Schildmaid', faction: 'asen', rarity: 'gewoehnlich', cost: 1, type: 'unit', atk: 10, hp: 60, keywords: ['schild'], mastery: 'schildwall', abilityText: 'Schild: Der erste Schaden wird abgewehrt.', masteryText: 'Schildwall: Benachbarte Verbündete erleiden 10 Schaden weniger.' },
-  { id: 'bogenschuetze', name: 'Bogenschütze', faction: 'asen', rarity: 'gewoehnlich', cost: 2, type: 'unit', atk: 20, hp: 20, range: 2, keywords: ['fernkampf'], mastery: 'salve', abilityText: 'Fernkampf: greift bis 2 Felder weit an.', masteryText: 'Salve: Jeder Angriff trifft zusätzlich einen zweiten Feind in Reichweite mit 10 Schaden.' },
-  { id: 'berserker', name: 'Berserker', faction: 'asen', rarity: 'gewoehnlich', cost: 3, type: 'unit', atk: 30, hp: 40, keywords: ['wut'], ability: 'blutrausch', mastery: 'raserei', abilityText: 'Blutrausch: Nach einem Kill darf er sofort noch einmal angreifen (1× pro Zug). Wut: +10 Angriff, solange verletzt.', masteryText: 'Raserei: Wut gibt +20 statt +10.' },
+  { id: 'bogenschuetze', name: 'Bogenschütze', faction: 'asen', rarity: 'gewoehnlich', cost: 2, type: 'unit', atk: 20, hp: 30, range: 2, keywords: ['fernkampf'], mastery: 'salve', abilityText: 'Fernkampf: greift bis 2 Felder weit an.', masteryText: 'Salve: Jeder Angriff trifft zusätzlich einen zweiten Feind in Reichweite mit 10 Schaden.' },
+  { id: 'berserker', name: 'Berserker', faction: 'asen', rarity: 'gewoehnlich', cost: 3, type: 'unit', atk: 30, hp: 60, keywords: ['wut'], ability: 'blutrausch', mastery: 'raserei', abilityText: 'Blutrausch: Nach einem Kill darf er sofort noch einmal angreifen (1× pro Zug). Wut: +10 Angriff, solange verletzt.', masteryText: 'Raserei: Wut gibt +20 statt +10.' },
   { id: 'einherjar', name: 'Einherjar', faction: 'asen', rarity: 'gewoehnlich', cost: 4, type: 'unit', atk: 30, hp: 100, move: 1, ability: 'walhall', mastery: 'walhall', abilityText: 'Walhall: Stirbt er, kehrt er einmal als 10/20 auf einem freien eigenen Einstieg zurück.', masteryText: 'Walhall: Er kehrt als 30/60 zurück.' },
   { id: 'skalde', name: 'Skalde', faction: 'asen', rarity: 'selten', cost: 2, type: 'unit', atk: 10, hp: 40, ability: 'heldenlied', mastery: 'marschlied', abilityText: 'Heldenlied: Benachbarte Verbündete haben +10 Angriff, solange er lebt.', masteryText: 'Marschlied: Benachbarte Verbündete haben außerdem +1 Bewegung.' },
-  { id: 'walkuere', name: 'Walküre', faction: 'asen', rarity: 'selten', cost: 4, type: 'unit', atk: 30, hp: 60, keywords: ['sprung'], mastery: 'seelenfang', abilityText: 'Sprung: Darf auf jedem freien Ort eingesetzt werden.', masteryText: 'Seelenfang: Jeder Kill bringt dir eine Karte.' },
+  { id: 'walkuere', name: 'Walküre', faction: 'asen', rarity: 'selten', cost: 4, type: 'unit', atk: 30, hp: 60, keywords: ['sprung'], mastery: 'seelenfang', abilityText: 'Sprung: Darf auf jedem freien Ort eingesetzt werden – außer auf Runen.', masteryText: 'Seelenfang: Jeder Kill bringt dir eine Karte.' },
   { id: 'odinsrabe', name: 'Odins Rabe', faction: 'asen', rarity: 'selten', cost: 1, type: 'unit', atk: 10, hp: 20, move: 2, keywords: ['sprung'], ability: 'spaeher', mastery: 'auge', abilityText: 'Späher: Sprung. Eigene Fernkämpfer neben ihm haben +1 Reichweite.', masteryText: 'Auge Odins: Deine Karten kosten 1 Mana weniger (mindestens 1), solange er lebt.' },
   { id: 'speerwurf', name: 'Speerwurf', faction: 'asen', rarity: 'gewoehnlich', cost: 1, type: 'spell', onPlay: { kind: 'damage', amount: 20 }, text: '20 Schaden an einer feindlichen Einheit' },
   { id: 'iduns_apfel', name: 'Iduns Apfel', faction: 'asen', rarity: 'gewoehnlich', cost: 2, type: 'spell', onPlay: { kind: 'heal', amount: 30 }, text: 'Eigene Einheit heilt 30' },
@@ -60,5 +60,5 @@ export const KEYWORD_TEXT: Record<Keyword, string> = {
   fernkampf: 'Fernkampf: Greift auf Distanz an. Nur im Nahkampf gibt es Rückschlag.',
   schwimmen: 'Schwimmen: Bewegt sich auch durch das geflutete Tal.',
   wut: 'Wut: +10 Angriff, solange verletzt.',
-  sprung: 'Sprung: Kann auf jedem freien Ort eingesetzt werden.',
+  sprung: 'Sprung: Kann auf jedem freien Ort eingesetzt werden, außer auf Runen.',
 };

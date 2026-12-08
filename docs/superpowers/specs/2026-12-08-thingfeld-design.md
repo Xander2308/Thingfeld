@@ -166,3 +166,14 @@ Spätere Etappen (Reihenfolge noch offen): mehr dynamische Felder und Karten, Lo
 - **Menü**: Gegen KI (einfach/stark) oder zu zweit, Fraktion je Seite wählbar.
 - **Bewegung frei** **[Alex]**: Ziehen ist eine Aktion und beliebig oft möglich (auch dieselbe Einheit); Angriff höchstens 1× pro Einheit und Zug, danach ist sie fertig. Mehrfach-Angriffe bewusst nicht erlaubt (Alpha-Strike-Gefahr).
 - **Ragnarök** **[Vorschlag nach Code-Review]**: ab Runde 12 verlieren beide Langhäuser am Rundenende 10, 20, 30 … – garantiert ein Ende.
+
+## 10. Nachtrag Etappe 5 (Aufräumen & Balance)
+
+- **Sprung** **[Alex]**: Sprung-Einheiten (Walküre, Odins Rabe) dürfen nicht direkt auf Runen und nicht ins geflutete Tal eingesetzt werden.
+- **Banner**: Ein Banner liegt höchstens einmal pro Seite (auch nicht als Ersatz für sich selbst).
+- **Walhall**: Rückkehr nur, wenn das Einheitenlimit (5) frei ist; gilt auch bei Tod durch Sumpfgift.
+- **Brückensturz**: Die Einheit auf der Brücke weicht nicht ins geflutete Tal aus.
+- **Eingestürzte Brücke & Fernkampf** **[Entscheidung]**: Die Lücke blockiert Bewegung, aber nicht Fernkampf – Reichweite wird weiter über die Kartenverbindung gemessen („über die Schlucht schießen“).
+- **KI**: Gleichstände werden seitenneutral entschieden; Zug beendende Aktionen werden vor der Übergabe bewertet. Rot-Vorteil im KI-Spiegel von 60–68 % auf ~53 % gesenkt.
+- **Fraktionsbalance** **[nach Sim, 600 Spiele]**: Nach KI-Fix lagen die Jötunn vorn (58 %). Asen gebufft: Bogenschütze 20/30 (vorher 20/20), Berserker 30/60 (vorher 30/40) → Asen ~48 %. Anti-Bunker-Werkzeug der Jötunn bleibt der Steinwerfer (Belagerung aus 2 Feldern); kein zusätzlicher Buff nötig.
+- **Beobachtung**: Fast alle KI-Spiele enden erst durch Ragnarök (Ø 25 Züge) – die Seiten bunkern. Kandidat für Etappe 6 (Karten mit Durchbruch/Combos).

@@ -56,6 +56,8 @@ export function startMatch(root: HTMLElement, opts: MatchOptions): void {
   let help = false;
   let history = false;
   let draftUpgrade = false;
+  let aiTimer = 0;
+  let disposed = false;
 
   root.innerHTML = `
     <div class="game">
@@ -158,7 +160,8 @@ export function startMatch(root: HTMLElement, opts: MatchOptions): void {
     if (!opts.ai || state.winner || state.active !== opts.ai || aiThinking) return;
     aiThinking = true;
     render();
-    setTimeout(() => {
+    aiTimer = window.setTimeout(() => {
+      if (disposed) return;
       apply(chooseAction(state, { depth: opts.aiDepth ?? 1 }));
       aiThinking = false;
       render();
@@ -193,6 +196,11 @@ export function startMatch(root: HTMLElement, opts: MatchOptions): void {
     render();
   }
 
+  root.addEventListener('click', (ev) => {
+    if (disposed || !(ev.target as Element).closest('[data-cancel-upgrade]')) return;
+    draftUpgrade = false;
+    render();
+  });
   svg.addEventListener('click', (ev) => {
     const b = (ev.target as Element).closest('[data-banner]');
     if (b) {
@@ -265,7 +273,7 @@ export function startMatch(root: HTMLElement, opts: MatchOptions): void {
 
   function info(): string {
     if (pending?.type === 'attack') return pendingInfo(pending);
-    if (draftUpgrade && state.phase === 'draft') return '<div class="title"><b>Draft:</b> Tippe die Einheit an, die +10/+10 bekommen soll.</div>';
+    if (draftUpgrade && state.phase === 'draft') return '<div class="title"><b>Draft:</b> Tippe die Einheit an, die +10/+10 bekommen soll.</div><button data-cancel-upgrade>← Zurück zur Kartenauswahl</button>';
     if (state.bonus && isHumanTurn()) {
       const b = unitById(state.bonus.uid);
       if (b) return `<div class="title"><b>${CARDS[b.cardId].name}</b>: ${state.bonus.kind === 'attack' ? 'Blutrausch! Noch ein Angriff möglich.' : 'Hetzjagd! Noch 1 Feld ziehen.'}</div><div class="hint">Oder überspringen.</div>`;
@@ -296,7 +304,7 @@ export function startMatch(root: HTMLElement, opts: MatchOptions): void {
     const rarityName: Record<string, string> = { gewoehnlich: 'gewöhnlich', selten: 'selten', episch: 'episch', legendaer: 'legendär' };
     const cards = offer.cards.map((id, i) => {
       const c = CARDS[id];
-      const stats = c.type === 'unit' ? `${c.atk}/${c.hp}` : 'Zauber';
+      const stats = c.type === 'unit' ? `${c.atk}/${c.hp}` : c.type === 'banner' ? 'Banner' : 'Zauber';
       return `<button class="dcard ${c.rarity}" data-pick="${i}"><span class="cost">${c.cost}</span><strong>${c.name}</strong><em>${rarityName[c.rarity]}</em><small>${stats}<br>${c.abilityText ?? c.text ?? ''}</small></button>`;
     }).join('');
     const runes = runesHeld(state, state.active);
@@ -349,7 +357,7 @@ export function startMatch(root: HTMLElement, opts: MatchOptions): void {
         onDraw: () => act({ type: 'draw' }),
         onEndTurn: () => act({ type: 'endTurn' }),
         onPlayUntargeted: () => untargeted && act(untargeted),
-        onNewGame: opts.onExit,
+        onNewGame: () => { disposed = true; clearTimeout(aiTimer); clearTimeout(fxTimer); opts.onExit(); },
         onConfirmAttack: () => pending && act(pending),
         onHelp: () => { help = true; render(); },
         onHistory: () => { history = true; render(); },
