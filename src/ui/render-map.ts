@@ -42,11 +42,13 @@ function placeColor(p: Place): string {
   return '#7d9a62';
 }
 
-export function renderMap(svg: SVGSVGElement, state: MatchState, highlight: Highlight, fx: Fx = { pops: [] }): void {
+/** flip = true: Seite A (Blau) unten, Seite B (Rot) oben – Karte um 180° gedreht. */
+export function renderMap(svg: SVGSVGElement, state: MatchState, highlight: Highlight, fx: Fx = { pops: [] }, flip = true): void {
   svg.replaceChildren();
   svg.setAttribute('viewBox', '0 0 680 720');
   background(svg);
-  const byId = new Map(state.map.places.map((p) => [p.id, p]));
+  const places = state.map.places.map((p) => (flip ? { ...p, x: 680 - p.x, y: 720 - p.y } : p));
+  const byId = new Map(places.map((p) => [p.id, p]));
 
   for (const e of state.map.edges) {
     const a = byId.get(e.a)!;
@@ -64,7 +66,7 @@ export function renderMap(svg: SVGSVGElement, state: MatchState, highlight: High
   }
 
   const unitAt = new Map(state.units.map((u) => [u.place, u]));
-  for (const p of state.map.places) {
+  for (const p of places) {
     const g = el('g', { 'data-place': p.id, class: 'place' });
     const isTarget = highlight.targets.includes(p.id);
     const isMove = highlight.places.includes(p.id);

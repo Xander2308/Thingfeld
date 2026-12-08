@@ -8,8 +8,8 @@ function showStart() {
     <div class="start">
       <h1>Thingfeld</h1>
       <p>Prototyp – nordisches Karten-Duell</p>
-      <button class="primary" data-mode="ai">Gegen KI<br><small>Du: Asen (Blau) · KI: Jötunn (Rot)</small></button>
-      <button data-mode="hot">Zu zweit<br><small>an einem Gerät</small></button>
+      <button class="primary" data-mode="ai">Gegen KI<br><small>Du: Asen (Blau, unten) · KI: Jötunn (Rot, oben)</small></button>
+      <button data-mode="hot">Zu zweit<br><small>an einem Gerät · Blau unten, Rot oben</small></button>
     </div>`;
   app.querySelectorAll<HTMLButtonElement>('button[data-mode]').forEach((b) => {
     b.onclick = () =>
