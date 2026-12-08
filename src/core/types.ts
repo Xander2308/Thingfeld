@@ -52,3 +52,61 @@ export interface BoardState {
   collapsed: string[];
   turn: number;
 }
+
+export type Rarity = 'gewoehnlich' | 'selten' | 'episch' | 'legendaer';
+export type Faction = 'asen' | 'joetunn';
+
+export type Effect =
+  | { kind: 'damage'; amount: number }
+  | { kind: 'heal'; amount: number }
+  | { kind: 'buffAdjacent'; atk: number }
+  | { kind: 'debuffAdjacent'; atk: number }
+  | { kind: 'aoeAdjacentEnemies'; amount: number }
+  | { kind: 'flood'; rounds: number }
+  | { kind: 'collapseBridge' }
+  | { kind: 'draw'; count: number };
+
+export interface CardDef {
+  id: string;
+  name: string;
+  faction: Faction | 'neutral';
+  rarity: Rarity;
+  cost: number;
+  type: 'unit' | 'spell';
+  atk?: number;
+  hp?: number;
+  move?: number;
+  range?: number;
+  keywords?: Keyword[];
+  onPlay?: Effect;
+  condition?: 'holdsRune';
+  text?: string;
+}
+
+export interface PlayerState {
+  faction: Faction;
+  deck: string[];
+  hand: string[];
+  mana: number;
+  maxMana: number;
+  hqHp: number;
+  fatigue: number;
+  round: number;
+}
+
+export interface DraftOffer {
+  side: Side;
+  cards: string[];
+  upgradeAvailable: boolean;
+}
+
+export interface MatchState extends BoardState {
+  seed: number;
+  active: Side;
+  phase: 'draft' | 'feld' | 'karte' | 'ende';
+  players: Record<Side, PlayerState>;
+  draftOffer: DraftOffer | null;
+  winner: Side | null;
+  log: string[];
+  nextUid: number;
+}

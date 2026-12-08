@@ -1,0 +1,29 @@
+import { describe, expect, test } from 'vitest';
+import { CARDS, STARTDECK, draftPool } from '../../src/core/cards';
+
+describe('Karten', () => {
+  test('Startdecks haben 15 bekannte Karten', () => {
+    for (const f of ['asen', 'joetunn'] as const) {
+      expect(STARTDECK[f]).toHaveLength(15);
+      for (const id of STARTDECK[f]) expect(CARDS[id], id).toBeDefined();
+    }
+  });
+
+  test('Einheiten haben Werte, Zauber einen Effekt', () => {
+    for (const c of Object.values(CARDS)) {
+      if (c.type === 'unit') {
+        expect(c.atk, c.id).toBeTypeOf('number');
+        expect(c.hp, c.id).toBeTypeOf('number');
+      } else {
+        expect(c.onPlay, c.id).toBeDefined();
+      }
+    }
+  });
+
+  test('Draft-Pool: eigene Karten doppelt, Neutrale einfach, keine fremden', () => {
+    const pool = draftPool('asen');
+    expect(pool.filter((id) => id === 'thor')).toHaveLength(2);
+    expect(pool.filter((id) => id === 'flut')).toHaveLength(1);
+    expect(pool).not.toContain('fenrir');
+  });
+});
