@@ -30,6 +30,8 @@ export function evaluate(state: MatchState, side: Side): number {
   score += me.hand.reduce((n, id) => n + HAND_VALUE + RARITY_VALUE[CARDS[id]?.rarity ?? 'gewoehnlich'], 0);
   score += 3 * ((state.banners?.[side]?.length ?? 0) - (state.banners?.[other(side)]?.length ?? 0));
   score += me.deck.reduce((n, id) => n + (RARITY_VALUE[CARDS[id]?.rarity ?? 'gewoehnlich']), 0);
+  // Ermüdung voraussehen: ein leeres Deck kostet später viel Leben – nicht leerziehen
+  score -= [10, 5, 2][me.deck.length] ?? 0;
   const enemyHq = state.map.places.find((p) => p.kind === 'hq' && p.side === other(side))!;
   const runes = state.map.places.filter((p) => p.rune).map((p) => p.id);
   for (const u of state.units) {

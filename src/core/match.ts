@@ -14,7 +14,7 @@ function newPlayer(faction: Faction, deck: string[], round: number): PlayerState
   return { faction, deck, hand: [], mana, maxMana: mana, hqHp: HQ_HP, fatigue: 0, round };
 }
 
-export function createMatch(seed: number, factions: Record<Side, Faction>, rules: Rules = KLASSISCH): MatchState {
+export function createMatch(seed: number, factions: Record<Side, Faction>, rules: Rules = KLASSISCH, first: Side = 'A'): MatchState {
   const [deckA, s1] = shuffle(STARTDECK[factions.A], seed);
   const [deckB, s2] = shuffle(STARTDECK[factions.B], s1);
   let state: MatchState = {
@@ -25,9 +25,10 @@ export function createMatch(seed: number, factions: Record<Side, Faction>, rules
     turn: 1,
     banners: { A: [], B: [] },
     seed: s2,
-    active: 'A',
+    active: first,
+    first,
     phase: rules.mode === 'klassisch' ? 'feld' : 'aktion',
-    players: { A: newPlayer(factions.A, deckA, 1), B: newPlayer(factions.B, deckB, 0) },
+    players: { A: newPlayer(factions.A, deckA, first === 'A' ? 1 : 0), B: newPlayer(factions.B, deckB, first === 'B' ? 1 : 0) },
     draftOffer: null,
     winner: null,
     log: [],

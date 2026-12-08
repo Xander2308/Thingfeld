@@ -81,3 +81,23 @@ describe('Fixes aus dem Code-Review', () => {
     }
   });
 });
+
+describe('Münzwurf: wer beginnt', () => {
+  test('B beginnt, A bekommt im ersten Zug ein Mana mehr', async () => {
+    const { createMatch } = await import('../../src/core/match');
+    const { applyAction: ap } = await import('../../src/core/actions');
+    let s = createMatch(7, { A: 'asen', B: 'joetunn' }, undefined, 'B');
+    expect(s.active).toBe('B');
+    expect(s.first).toBe('B');
+    const bMana = s.players.B.maxMana;
+    // B beendet den Zug (alle Phasen überspringen)
+    for (let i = 0; i < 6 && s.active === 'B'; i++) {
+      const types = ['endTurn', 'skipKarte', 'skipFeld'] as const;
+      let done = false;
+      for (const t of types) { try { s = ap(s, { type: t }); done = true; break; } catch { /* nächste */ } }
+      if (!done) break;
+    }
+    expect(s.active).toBe('A');
+    expect(s.players.A.mana).toBe(bMana + 1);
+  });
+});

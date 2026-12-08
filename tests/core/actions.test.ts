@@ -52,7 +52,7 @@ describe('Mana und Zugwechsel', () => {
     expect(s.active).toBe('B');
     expect(s.players.A.hand).toHaveLength(handA + 1);
     expect(s.players.B.round).toBe(1);
-    expect(s.players.B.mana).toBe(2);
+    expect(s.players.B.mana).toBe(3); // Zweiter Spieler: +1 Mana im ersten Zug
     s = applyAction(applyAction(s, { type: 'skipFeld' }), { type: 'skipKarte' });
     expect(s.players.A.maxMana).toBe(3);
     for (let i = 0; i < 20; i++) {
@@ -82,15 +82,11 @@ describe('Einsetzen', () => {
     expect(places).not.toContain('hq_A');
   });
 
-  test('Ausguck nur mit besetzter Plateau-Rune, Furt nie', () => {
-    const plain = base();
-    expect(deployPlaces(plain, 'A', CARDS.schildmaid)).not.toContain('ausguck_A');
-    expect(deployPlaces(plain, 'A', CARDS.schildmaid)).not.toContain('furt');
+  test('Ausguck und Furt sind nie Einsatzorte – auch nicht mit gehaltener Rune', () => {
     const held = withUnits(base(), [unit('A', 'rune_B')]);
-    expect(deployPlaces(held, 'A', CARDS.schildmaid)).toContain('ausguck_A');
+    expect(deployPlaces(held, 'A', CARDS.schildmaid)).not.toContain('ausguck_A');
+    expect(deployPlaces(held, 'A', CARDS.schildmaid)).not.toContain('furt');
     expect(deployPlaces(held, 'B', CARDS.frostling)).not.toContain('ausguck_A');
-    const blocked = withUnits(base(), [unit('A', 'rune_B'), unit('B', 'ausguck_A')]);
-    expect(deployPlaces(blocked, 'A', CARDS.schildmaid)).not.toContain('ausguck_A');
   });
 
   test('Fenrir nur mit gehaltener Rune', () => {

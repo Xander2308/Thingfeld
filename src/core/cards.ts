@@ -62,10 +62,13 @@ const list: CardDef[] = [
   // — Ereigniskarten (global, höchstens eine pro Zug) —
   { id: 'fjordfrost', name: 'Fjordfrost', faction: 'neutral', rarity: 'selten', cost: 3, type: 'spell', event: true, onPlay: { kind: 'globalEvent', id: 'fjordfrost' }, text: 'Ereignis: Niemand kann Einheiten bewegen (Angreifen geht) – bis zum Ende deines nächsten Zugs' },
   { id: 'bergnebel', name: 'Bergnebel', faction: 'neutral', rarity: 'selten', cost: 2, type: 'spell', event: true, onPlay: { kind: 'globalEvent', id: 'bergnebel' }, text: 'Ereignis: Einheiten auf den Höhen greifen nicht an und werden nicht angegriffen – bis zum Ende deines nächsten Zugs' },
-  { id: 'freyas_segen', name: 'Freyas Segen', faction: 'neutral', rarity: 'selten', cost: 3, type: 'spell', event: true, onPlay: { kind: 'healAll', amount: 10, hq: 10 }, text: 'Ereignis: Alle eigenen Einheiten und dein Langhaus heilen 10' },
+  { id: 'freyas_segen', name: 'Freyas Segen', faction: 'neutral', rarity: 'selten', cost: 3, type: 'spell', event: true, onPlay: { kind: 'healAll', amount: 20, hq: 20 }, text: 'Ereignis: Alle eigenen Einheiten und dein Langhaus heilen 20' },
   { id: 'fimbulwinter', name: 'Fimbulwinter', faction: 'neutral', rarity: 'episch', cost: 4, type: 'spell', event: true, onPlay: { kind: 'damageAll', amount: 10 }, text: 'Ereignis: Alle Einheiten beider Seiten erleiden 10 Schaden' },
   { id: 'odins_blick', name: 'Odins Blick', faction: 'neutral', rarity: 'gewoehnlich', cost: 2, type: 'spell', event: true, onPlay: { kind: 'draw', count: 2 }, text: 'Ereignis: Ziehe 2 Karten' },
   { id: 'ragnaroeks_vorbote', name: 'Ragnaröks Vorbote', faction: 'neutral', rarity: 'legendaer', cost: 5, type: 'spell', event: true, onPlay: { kind: 'hqDamageBoth', amount: 20 }, text: 'Ereignis: Beide Langhäuser erleiden 20 Schaden' },
+  { id: 'eir', name: 'Eir', faction: 'asen', rarity: 'selten', cost: 4, type: 'unit', atk: 20, hp: 60, tribe: 'gott', onPlay: { kind: 'healAll', amount: 20, hq: 10 }, abilityText: 'Kampfschrei: Alle eigenen Einheiten heilen 20, dein Langhaus 10.' },
+  { id: 'trollblut', name: 'Trollblut', faction: 'joetunn', rarity: 'gewoehnlich', cost: 2, type: 'spell', onPlay: { kind: 'healAll', amount: 20, hq: 0 }, text: 'Alle eigenen Einheiten heilen 20' },
+  { id: 'heilquelle', name: 'Heilquelle', faction: 'neutral', rarity: 'gewoehnlich', cost: 1, type: 'spell', onPlay: { kind: 'heal', amount: 30 }, text: 'Eigene Einheit heilt 30' },
   { id: 'loki', name: 'Loki', faction: 'neutral', rarity: 'legendaer', cost: 5, type: 'unit', atk: 30, hp: 50, tribe: 'gott', onPlay: { kind: 'swapWithTarget' }, abilityText: 'Kampfschrei: Tauscht den Platz mit einer beliebigen Einheit.' },
 ];
 
@@ -88,7 +91,7 @@ export const STARTDECK: Record<Faction, string[]> = {
     'speerwurf', 'kriegsbanner', 'skalde', 'iduns_apfel', 'walkuere',
   ],
   joetunn: [
-    'frostling', 'draugr', 'schildstandarte', 'trollwaechter', 'angrboda', ...rep('nebelwolf', 3), 'garm', ...rep('steinwerfer', 2),
+    'frostling', 'draugr', 'schildstandarte', 'trollwaechter', 'angrboda', ...rep('nebelwolf', 2), 'trollblut', 'garm', ...rep('steinwerfer', 2),
     ...rep('reifriese', 2), 'eisatem', 'moorhexe',
   ],
 };

@@ -65,11 +65,8 @@ export function deployPlaces(state: MatchState, side: Side, card: CardDef): stri
   return state.map.places
     .filter((p) => {
       if (!free(p.id)) return false;
-      if (p.kind === 'entry') return p.side === side;
-      if (p.neutralEntry && p.plateauRune) {
-        return state.units.some((u) => u.side === side && u.place === p.plateauRune);
-      }
-      return false;
+      // Einsetzen nur auf die eigenen drei Einstiege (der Ausguck ist kein Einstieg mehr)
+      return p.kind === 'entry' && p.side === side;
     })
     .map((p) => p.id);
 }
@@ -231,7 +228,7 @@ function endTurn(state: MatchState): MatchState {
   if (s.units.some((u) => u.tempAtk)) s = { ...s, units: s.units.map((u) => (u.tempAtk ? { ...u, tempAtk: 0 } : u)) };
   if (s.rules.endDraw) s = drawCard(s, s.active);
   s = runePressureOwn(s, s.active);
-  if (s.active === 'B') s = ragnarok(roundEndFatigue(s));
+  if (s.active !== (s.first ?? 'A')) s = ragnarok(roundEndFatigue(s));
   s = checkWinner(s);
   if (s.winner) return s;
   const next = other(s.active);
@@ -248,7 +245,8 @@ function endTurn(state: MatchState): MatchState {
     ap: s.rules.ap,
     acted: [],
     moved: [],
-    players: { ...s.players, [next]: { ...p, round, maxMana, mana: maxMana } },
+    // Münzwurf-Ausgleich: Wer als Zweiter beginnt, hat im ersten Zug ein Mana mehr
+    players: { ...s.players, [next]: { ...p, round, maxMana, mana: maxMana + (round === 1 && next !== (s.first ?? 'A') ? 1 : 0) } },
   };
   const s2 = startOfTurn(started, next);
   if (round % DRAFT_EVERY === 0) return { ...createOffer(s2, next), phase: 'draft' };

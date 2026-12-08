@@ -45,12 +45,12 @@ describe('Ereigniskarten', () => {
     expect(attackTargets(s, 'c').some((t) => t.kind === 'unit' && t.uid === 'a')).toBe(false);
   });
 
-  test('Freyas Segen heilt eigene Einheiten und Langhaus um 10 (bis zum Maximum)', () => {
+  test('Freyas Segen heilt eigene Einheiten und Langhaus um 20 (bis zum Maximum)', () => {
     let s = withHand(at([unit('A', 'bach_A', { uid: 'a', hp: 5, maxHp: 30 }), unit('A', 'hof_A', { uid: 'c', hp: 30, maxHp: 30 }), unit('B', 'furt', { uid: 'b', hp: 5, maxHp: 30 })]), ['freyas_segen']);
     s = { ...s, players: { ...s.players, A: { ...s.players.A, hqHp: HQ_HP - 4 } } };
     s = applyAction(s, { type: 'play', handIndex: 0 });
     const hp = (uid: string) => s.units.find((u) => u.uid === uid)!.hp;
-    expect([hp('a'), hp('c'), hp('b')]).toEqual([15, 30, 5]);
+    expect([hp('a'), hp('c'), hp('b')]).toEqual([25, 30, 5]);
     expect(s.players.A.hqHp).toBe(HQ_HP);
   });
 

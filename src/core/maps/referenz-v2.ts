@@ -32,6 +32,8 @@ const halfEdges: Edge[] = [
   { a: 'moor_A', b: 'wald_B', serpentine: false },
   { a: 'hof_A', b: 'hain_A', serpentine: false },
   { a: 'ausguck_A', b: 'rune_B', serpentine: false },
+  { a: 'e1_A', b: 'e2_A', serpentine: false },
+  { a: 'e2_A', b: 'e3_A', serpentine: false },
   { a: 'e1_A', b: 'bach_A', serpentine: false },
   { a: 'e2_A', b: 'bach_A', serpentine: false },
   { a: 'e3_A', b: 'bach_A', serpentine: false },

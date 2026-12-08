@@ -1,0 +1,10 @@
+import { createMatch } from '../src/core/match';
+import { applyAction } from '../src/core/actions';
+import { chooseAction } from '../src/core/ai';
+let s = createMatch(500, { A: 'joetunn', B: 'asen' }, { mode: 'ap', ap: 3, endDraw: false, multiMove: true });
+for (let i = 0; i < 500 && !s.winner; i++) s = applyAction(s, chooseAction(s));
+const hq = s.log.filter((l) => /Langhaus|Ermüdung|Ragnar/.test(l));
+console.log(s.winner, s.players.A.hqHp, s.players.B.hqHp, s.turn);
+console.log(hq.slice(0, 60).join('\n'));
+const plays = s.log.filter((l) => /spielt/.test(l));
+console.log(plays.join('\n'));

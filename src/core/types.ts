@@ -143,6 +143,8 @@ export interface DraftOffer {
 export interface MatchState extends BoardState {
   seed: number;
   active: Side;
+  /** Wer die Partie begonnen hat (Münzwurf); Standard A. */
+  first?: Side;
   phase: 'draft' | 'feld' | 'karte' | 'aktion' | 'ende';
   players: Record<Side, PlayerState>;
   draftOffer: DraftOffer | null;
