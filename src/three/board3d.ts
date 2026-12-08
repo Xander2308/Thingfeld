@@ -10,7 +10,7 @@ import { rng } from './noise';
 import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
 import { buildProps, FIRE } from './props';
 import { buildVegetation } from './veg';
-import { type Anim, buildSky, buildTerrain, buildWater, canvasTex, makeLayout, placeY, toWorld } from './world';
+import { type Anim, buildSky, buildTerrain, buildWater, canvasTex, type Layout, makeLayout, placeY, toWorld } from './world';
 
 /**
  * 2,5D-Spielfeld, düster-mythisch: modelliertes Gelände (Low-Poly-Facetten), Mondlicht, Nebel,
@@ -79,6 +79,7 @@ export function createBoard3D(container: HTMLElement, state: MatchState, opts: {
   buildProps(scene, layout, anim);
   buildVegetation(scene, layout);
   const { pickables, markers } = buildPlaces(scene, state, P);
+  buildPathLines(scene, state, layout);
   buildParticles(scene, anim);
 
   const dynamic = new THREE.Group();
@@ -91,8 +92,8 @@ export function createBoard3D(container: HTMLElement, state: MatchState, opts: {
     const hl = new Set(opts.highlight ?? []);
     for (const [id, m] of markers) {
       const mat = m.material as THREE.MeshBasicMaterial;
-      mat.opacity = hl.has(id) ? 0.9 : 0.3;
-      mat.color.set(hl.has(id) ? 0xffd27a : 0xbfd4e6);
+      mat.opacity = hl.has(id) ? 1 : 0.66;
+      mat.color.set(hl.has(id) ? 0xffd27a : 0xe8eef4);
     }
     for (const side of ['A', 'B'] as const) {
       const hq = s.map.places.find((p) => p.kind === 'hq' && p.side === side)!;
@@ -126,7 +127,9 @@ export function createBoard3D(container: HTMLElement, state: MatchState, opts: {
       }
       const tex = unitTexture(s, u);
       textures.push(tex);
-      const token = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex }));
+      const token = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthTest: false, depthWrite: false }));
+      // immer vor Deko; weiter vorne stehende Einheiten zuletzt zeichnen
+      token.renderOrder = 100 + Math.round((g.position.z + 30) * 10);
       token.scale.set(1.3, 1.52, 1);
       token.center.set(0.5, 0.2);
       token.position.y = 0.15;
@@ -218,6 +221,76 @@ export function createBoard3D(container: HTMLElement, state: MatchState, opts: {
   };
 }
 
+/* ---------- Wege: gut lesbare Pfadlinien auf dem Gelände ---------- */
+
+function buildPathLines(scene: THREE.Scene, state: MatchState, L: Layout) {
+  const solid = canvasTex(32, 64, (c) => {
+    const g = c.createLinearGradient(0, 0, 32, 0);
+    g.addColorStop(0, 'rgba(255,255,255,0)');
+    g.addColorStop(0.3, 'rgba(255,255,255,0.9)');
+    g.addColorStop(0.7, 'rgba(255,255,255,0.9)');
+    g.addColorStop(1, 'rgba(255,255,255,0)');
+    c.fillStyle = g;
+    c.fillRect(0, 0, 32, 64);
+  });
+  solid.wrapT = THREE.RepeatWrapping;
+  const dashed = canvasTex(32, 64, (c) => {
+    c.fillStyle = 'rgba(255,255,255,0.95)';
+    c.beginPath();
+    c.arc(16, 20, 9, 0, Math.PI * 2);
+    c.fill();
+  });
+  dashed.wrapT = THREE.RepeatWrapping;
+  const bridges = L.places.filter((q) => q.p.terrain === 'bruecke');
+  const pos = new Map(L.places.map((q) => [q.p.id, q]));
+  for (const e of state.map.edges) {
+    const a = pos.get(e.a)!;
+    const b = pos.get(e.b)!;
+    const len = a.w.distanceTo(b.w);
+    const start = a.p.kind === 'hq' ? 1.5 : 0.58;
+    const end = b.p.kind === 'hq' ? 1.5 : 0.58;
+    const n = Math.max(2, Math.ceil((len - start - end) / 0.1));
+    const dir = new THREE.Vector2().subVectors(b.w, a.w).normalize();
+    const side = new THREE.Vector2(-dir.y, dir.x).multiplyScalar(0.075);
+    const verts: number[] = [];
+    const uvs: number[] = [];
+    const idx: number[] = [];
+    for (let i = 0; i <= n; i++) {
+      const d = start + ((len - start - end) * i) / n;
+      const px = a.w.x + dir.x * d;
+      const pz = a.w.y + dir.y * d;
+      let y = L.height(px, pz);
+      for (const br of bridges) if (Math.hypot(br.w.x - px, br.w.y - pz) < 0.95) y = Math.max(y, br.y + 0.06);
+      y += 0.04;
+      verts.push(px - side.x, y, pz - side.y, px + side.x, y, pz + side.y);
+      uvs.push(0, d * 3, 1, d * 3);
+      if (i < n) {
+        const k = i * 2;
+        idx.push(k, k + 1, k + 2, k + 1, k + 3, k + 2);
+      }
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(verts, 3));
+    geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+    geo.setIndex(idx);
+    const m = new THREE.Mesh(
+      geo,
+      new THREE.MeshBasicMaterial({
+        map: e.serpentine ? dashed : solid,
+        color: e.serpentine ? 0xbfe4ff : 0xf0dcae,
+        transparent: true,
+        opacity: e.serpentine ? 0.7 : 0.42,
+        depthWrite: false,
+        polygonOffset: true,
+        polygonOffsetFactor: -2,
+        side: THREE.DoubleSide,
+      }),
+    );
+    m.renderOrder = 5;
+    scene.add(m);
+  }
+}
+
 /* ---------- Orte: feine Runenkreise als Marke + Klickflächen ---------- */
 
 function buildPlaces(scene: THREE.Scene, state: MatchState, P: (id: string) => THREE.Vector3) {
@@ -232,8 +305,8 @@ function buildPlaces(scene: THREE.Scene, state: MatchState, P: (id: string) => T
     pickables.push(hit);
     if (p.kind === 'hq') continue;
     const ring = new THREE.Mesh(
-      new THREE.PlaneGeometry(1.0, 1.0),
-      new THREE.MeshBasicMaterial({ map: markerTexture(), color: 0xbfd4e6, transparent: true, opacity: 0.3, depthWrite: false }),
+      new THREE.PlaneGeometry(1.12, 1.12),
+      new THREE.MeshBasicMaterial({ map: markerTexture(), color: 0xe8eef4, transparent: true, opacity: 0.66, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }),
     );
     ring.rotation.x = -Math.PI / 2;
     ring.position.copy(pos).add(new THREE.Vector3(0, p.terrain === 'bruecke' ? 0.06 : 0.025, 0));
@@ -291,23 +364,35 @@ const RUNES = 'ᚠᚢᚦᚨᚱᚲᚷᚹᚺᚾᛁᛃᛇᛈᛉᛊᛏᛒᛖᛗᛚ�
 let markerTex: THREE.Texture | null = null;
 function markerTexture() {
   markerTex ??= canvasTex(256, 256, (c) => {
-    c.strokeStyle = '#ffffff';
-    c.lineWidth = 3;
+    // dunkle Unterlage für Kontrast auf Schnee und Gras
+    c.strokeStyle = 'rgba(0,0,0,0.55)';
+    c.lineWidth = 12;
     c.beginPath();
-    c.arc(128, 128, 112, 0, Math.PI * 2);
+    c.arc(128, 128, 110, 0, Math.PI * 2);
     c.stroke();
-    c.lineWidth = 1.5;
+    c.fillStyle = 'rgba(255,255,255,0.10)';
     c.beginPath();
-    c.arc(128, 128, 92, 0, Math.PI * 2);
+    c.arc(128, 128, 104, 0, Math.PI * 2);
+    c.fill();
+    c.shadowColor = 'rgba(200,225,255,0.9)';
+    c.shadowBlur = 10;
+    c.strokeStyle = '#ffffff';
+    c.lineWidth = 6;
+    c.beginPath();
+    c.arc(128, 128, 110, 0, Math.PI * 2);
+    c.stroke();
+    c.lineWidth = 2.5;
+    c.beginPath();
+    c.arc(128, 128, 86, 0, Math.PI * 2);
     c.stroke();
     c.fillStyle = '#ffffff';
-    c.font = '18px serif';
+    c.font = 'bold 17px serif';
     c.textAlign = 'center';
     c.textBaseline = 'middle';
     for (let i = 0; i < 16; i++) {
       const a = (i / 16) * Math.PI * 2;
       c.save();
-      c.translate(128 + Math.cos(a) * 102, 128 + Math.sin(a) * 102);
+      c.translate(128 + Math.cos(a) * 98, 128 + Math.sin(a) * 98);
       c.rotate(a + Math.PI / 2);
       c.fillText(RUNES[i % RUNES.length], 0, 0);
       c.restore();

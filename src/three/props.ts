@@ -392,6 +392,16 @@ export function buildProps(scene: THREE.Scene, L: Layout, anim: Anim) {
     const b = biomeOf(p);
     if (b === 'bruecke') {
       bridge(kit, w.x, y, w.y);
+      for (const dz of [-0.95, 0.95]) {
+        const lx = w.x + 0.52;
+        const lz = w.y + dz;
+        kit.add(CYL(0.025, 0.03, 0.75, 5), DARK_WOOD, lx, y + 0.37, lz);
+        kit.add(BOX(0.12, 0.14, 0.12), 0x2a2826, lx, y + 0.8, lz);
+        const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: mistTexture(), color: 0xffb060, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false }));
+        glow.position.set(lx, y + 0.8, lz);
+        glow.scale.setScalar(0.45);
+        scene.add(glow);
+      }
       for (let i = 0; i < 6; i++) {
         const px = w.x + sx * (0.7 + rand() * 2.5);
         const pz = w.y + (rand() - 0.5) * 0.5;
@@ -411,6 +421,28 @@ export function buildProps(scene: THREE.Scene, L: Layout, anim: Anim) {
         const px = w.x + sx * (0.9 + i * 0.22);
         const pz = w.y - sz * 0.45;
         kit.add(CYL(0.12, 0.12, 0.2, 10), 0x9a8a4a, px, H(px, pz) + 0.12, pz, { rz: Math.PI / 2, ry: 0.3 * i });
+      }
+      // Karren
+      const cx = w.x + sx * 1.05;
+      const cz = w.y - sz * 0.0 + 0.1;
+      if (L.roadDist(cx, cz) > 0.4) {
+        const g = kit.at(cx, H(cx, cz), cz, 0.6 * sx);
+        g(BOX(0.5, 0.06, 0.3), WOOD[0], 0, 0.2, 0);
+        for (const sz2 of [-1, 1]) g(BOX(0.5, 0.12, 0.03), WOOD[1], 0, 0.28, sz2 * 0.15);
+        for (const sz2 of [-1, 1]) g(CYL(0.11, 0.11, 0.04, 10), DARK_WOOD, 0.08, 0.11, sz2 * 0.18, { rx: Math.PI / 2 });
+        g(BOX(0.5, 0.03, 0.03), WOOD[2], -0.45, 0.2, 0, { rz: -0.25 });
+        g(CYL(0.09, 0.09, 0.14, 8), 0x9a8a4a, -0.05, 0.3, 0, { rz: Math.PI / 2 });
+        keep.push({ x: cx, z: cz, r: 0.4 });
+      }
+      // Trockengestell mit Fisch
+      const rx = w.x + sx * 0.2;
+      const rz = w.y + sz * 0.95;
+      if (L.roadDist(rx, rz) > 0.4) {
+        const g = kit.at(rx, H(rx, rz), rz, 0);
+        for (const dx of [-0.25, 0.25]) g(BOX(0.03, 0.5, 0.03), DARK_WOOD, dx, 0.25, 0);
+        g(BOX(0.56, 0.025, 0.025), WOOD[1], 0, 0.48, 0);
+        for (let i = 0; i < 5; i++) g(BOX(0.025, 0.14, 0.05), 0x8a8f94, -0.2 + i * 0.1, 0.38, 0);
+        keep.push({ x: rx, z: rz, r: 0.35 });
       }
       // Brunnen
       const wx = w.x + sx * 0.25;
@@ -465,6 +497,14 @@ export function buildProps(scene: THREE.Scene, L: Layout, anim: Anim) {
         pool.receiveShadow = true;
         scene.add(pool);
       }
+      for (let i = 0; i < 2; i++) {
+        const px = w.x + sx * (1.0 + i * 0.5);
+        const pz = w.y + (i ? 0.55 : -0.6);
+        if (L.roadDist(px, pz) < 0.4) continue;
+        kit.add(CYL(0.025, 0.035, 0.75, 5), 0x3a332c, px, H(px, pz) + 0.37, pz, { rz: (i - 0.5) * 0.15 });
+        kit.add(new THREE.SphereGeometry(0.06, 6, 5), 0xd8d0bc, px, H(px, pz) + 0.78, pz);
+        kit.add(BOX(0.22, 0.02, 0.02), 0x3a332c, px, H(px, pz) + 0.62, pz, { ry: 0.4 });
+      }
       const wisp = new THREE.PointLight(0x7dffb0, 0.9, 2.4);
       const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: mistTexture(), color: 0x9dffc8, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false }));
       glow.scale.setScalar(0.18);
@@ -510,6 +550,24 @@ export function buildProps(scene: THREE.Scene, L: Layout, anim: Anim) {
       fireflies(scene, anim, w.x, y, w.y);
     }
   }
+  // Steinmännchen an den Wegen
+  for (let i = 0; i < 26; i++) {
+    const x = (rand() * 2 - 1) * 7.2;
+    const z = (rand() * 2 - 1) * 8.8;
+    const d = L.roadDist(x, z);
+    if (d < 0.32 || d > 0.5) continue;
+    if (L.places.some((q) => Math.hypot(q.w.x - x, q.w.y - z) < 1.0)) continue;
+    const y0 = H(x, z);
+    if (y0 < -0.3) continue;
+    let yy = y0;
+    for (let k = 0; k < 3 + Math.floor(rand() * 2); k++) {
+      const sz = 0.07 - k * 0.012;
+      kit.add(ROCK(sz), 0x6a6f72, x + (rand() - 0.5) * 0.02, yy + sz * 0.8, z, { ry: rand() * 3, s: [1, 0.6, 1] });
+      yy += sz * 1.2;
+    }
+    keep.push({ x, z, r: 0.15 });
+  }
+  ravens(scene, anim);
   // Wasserfall am Kopf des Grabens (Quelle des Flusses)
   waterfall(scene, anim, valleyX(-7.15), -7.15);
   scene.add(kit.mesh());
@@ -577,5 +635,35 @@ function waterfall(scene: THREE.Scene, anim: Anim, x: number, z: number) {
   anim.push((t) => {
     tex.offset.y = t * 1.2;
     foam.forEach((s, i) => s.scale.setScalar(0.55 + Math.sin(t * 3 + i) * 0.12));
+  });
+}
+
+function ravens(scene: THREE.Scene, anim: Anim) {
+  const mat = new THREE.MeshStandardMaterial({ color: 0x0c0c0e, roughness: 0.6, side: THREE.DoubleSide, flatShading: true });
+  const birds = Array.from({ length: 4 }, (_, i) => {
+    const g = new THREE.Group();
+    const body = new THREE.Mesh(new THREE.ConeGeometry(0.04, 0.22, 4), mat);
+    body.rotation.x = Math.PI / 2;
+    const wl = new THREE.Mesh(new THREE.PlaneGeometry(0.26, 0.09), mat);
+    wl.position.x = -0.13;
+    const wr = wl.clone();
+    wr.position.x = 0.13;
+    const pl = new THREE.Group();
+    pl.add(wl);
+    const pr = new THREE.Group();
+    pr.add(wr);
+    g.add(body, pl, pr);
+    scene.add(g);
+    return { g, pl, pr, ph: i * 1.7, r: 2.2 + i * 0.6, h: 3.2 + i * 0.4 };
+  });
+  anim.push((t) => {
+    for (const b of birds) {
+      const a = t * 0.25 + b.ph;
+      b.g.position.set(Math.cos(a) * b.r, b.h + Math.sin(t * 0.6 + b.ph) * 0.3, Math.sin(a) * b.r * 1.4 - 1);
+      b.g.rotation.y = -a;
+      const f = Math.sin(t * 7 + b.ph) * 0.6;
+      b.pl.rotation.z = f;
+      b.pr.rotation.z = -f;
+    }
   });
 }
