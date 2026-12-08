@@ -134,7 +134,7 @@ export function startMatch(root: HTMLElement, opts: MatchOptions): void {
     return `${b1}<div class="hqhp ${side}${state.active === side && !state.winner ? ' active' : ''}${hitCls}"${hitStyle}><span class="hpbar">${ghost}<i style="width:${pct}%"></i></span><b>${hp}</b><span class="crystals" title="Mana ${p.mana}/${p.maxMana}">${cry}</span>${delta}</div>${b2}`;
   }
   function placeHqHuds() {
-    if (!board || !isDesktop()) return;
+    if (!board) return;
     const sr = stage.getBoundingClientRect();
     for (const el of hqHuds) {
       const side = el.dataset.side as Side;
@@ -353,19 +353,10 @@ export function startMatch(root: HTMLElement, opts: MatchOptions): void {
       board.setInsets({ top: 96, bottom: 190, left: pw * 0.4, right: pw * 0.4 });
       return;
     }
-    for (const sel of ['.status', '.bar']) {
-      const el = hud.querySelector(sel);
-      if (el && !desktop) top = Math.max(top, el.getBoundingClientRect().bottom - sr.top);
-    }
-    if (!desktop) {
-      const lows = ['.buttons', '.hand']
-        .map((sel) => hud.querySelector<HTMLElement>(sel))
-        .filter((el): el is HTMLElement => !!el && el.offsetHeight > 0)
-        .map((el) => el.getBoundingClientRect().top);
-      if (lows.length) bottom = Math.max(0, sr.bottom - Math.min(...lows));
-    }
-    top = Math.round(top + 34);
-    bottom = Math.round(bottom + 30);
+    // Handy: oben Leiste + Langhaus-Anzeige des Gegners, unten Hand + Knöpfe + eigene Langhaus-Anzeige
+    top = 112;
+    bottom = Math.round(Math.min(300, Math.max(240, sr.height * 0.3)));
+    void desktop;
     stage.style.setProperty('--inset-top', `${top}px`);
     stage.style.setProperty('--inset-bottom', `${bottom}px`);
     board.setInsets({ top, bottom, left: 0, right: 0 });
@@ -731,7 +722,7 @@ export function startMatch(root: HTMLElement, opts: MatchOptions): void {
 
   function boardView() {
     const hl = aiIntent ?? highlight();
-    return { selected: hl.selected, highlight: hl.places, targets: hl.targets, pending: dragTarget ?? hl.pending, fx, hideHqHp: isDesktop() };
+    return { selected: hl.selected, highlight: hl.places, targets: hl.targets, pending: dragTarget ?? hl.pending, fx, hideHqHp: true };
   }
 
   /** Münzwurf: goldene Wikingermünze entscheidet, wer beginnt. */

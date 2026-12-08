@@ -132,7 +132,10 @@ export function renderHud(root: HTMLElement, state: MatchState, view: HudView, h
   root.innerHTML = `
     ${sidePanel(opp, 'Gegner')}
     ${sidePanel(view.humanSide, 'Du')}
-    <div class="dtools"><span class="rnd">Runde ${state.players[state.active].round}${state.players[state.active].round % 3 === 2 ? ' · Draft bald' : ''}</span><button class="help hist" aria-label="Verlauf">☰</button><button class="help" aria-label="Regeln">?</button></div>
+    <button class="drawertab left" data-drawer="left"><span>Gegner</span><b>${state.units.filter((u) => u.side === opp).length}</b></button>
+    <button class="drawertab right" data-drawer="right"><span>Du</span><b>${state.units.filter((u) => u.side === view.humanSide).length}</b></button>
+    <div class="drawerscrim" data-drawer="close"></div>
+    <div class="dtools"><span class="mturn">${turnLabel}</span><span class="rnd">Runde ${state.players[state.active].round}${state.players[state.active].round % 3 === 2 ? ' · Draft bald' : ''}</span><button class="help hist" aria-label="Verlauf">☰</button><button class="help" aria-label="Regeln">?</button></div>
     <div class="sidebtn left"></div><div class="sidebtn right">${apBar}</div>
     <div class="status">
       ${hpBox('A')}
@@ -172,14 +175,32 @@ export function renderHud(root: HTMLElement, state: MatchState, view: HudView, h
     for (const c of view.slotChoices) add(c.label, () => h.onSlot(c.slot), true);
     if (view.canSkipKarte) add('Keine Karte – Zug beenden', h.onSkipKarte);
     const side = (cls: 'left' | 'right', label: string, fn: () => void) => {
-      if (!desktop) return add(label, fn);
       const b = document.createElement('button');
       b.innerHTML = label;
       b.onclick = fn;
       root.querySelector('.sidebtn.' + cls)!.append(b);
     };
-    if (view.canEndTurn) side('left', desktop ? '<span class="ic">⏎</span>Zug beenden' : 'Zug beenden', h.onEndTurn);
-    if (view.canDraw) side('right', desktop ? '<span class="deck"><i></i><i></i><i></i></span><span class="lbl">Karte ziehen</span><small>kostet 1 Aktion</small>' : 'Karte ziehen (1 Aktion)', h.onDraw);
+    if (view.canEndTurn) side('left', '<span class="ic">⏎</span>Zug beenden', h.onEndTurn);
+    if (view.canDraw) side('right', '<span class="deck"><i></i><i></i><i></i></span><span class="lbl">Karte ziehen</span><small>kostet 1 Aktion</small>', h.onDraw);
+  }
+
+  // Schubladen (Handy): Einheiten-Infos von links/rechts ausfahren
+  root.querySelectorAll<HTMLElement>('[data-drawer]').forEach((b) => {
+    b.onclick = () => {
+      const d = b.dataset.drawer;
+      const open = d === 'close' ? null : root.classList.contains(`open-${d}`) ? null : d;
+      root.classList.remove('open-left', 'open-right');
+      if (open) root.classList.add(`open-${open}`);
+    };
+  });
+  // Großansicht der gewählten Karte (Handy)
+  if (!desktop && view.selectedCard !== null && me.hand[view.selectedCard] && view.dragIdx == null) {
+    const id = me.hand[view.selectedCard];
+    const c = CARDS[id];
+    const z = document.createElement('div');
+    z.className = `cardzoom ${c.rarity}`;
+    z.innerHTML = `<span class="gem"></span><span class="cost">${c.cost}</span><span class="art" style="background-image:url('${artUrl(id)}')"></span><strong>${c.name}</strong><small>${cardText(id)}</small>${c.type === 'unit' ? `<span class="atk">${c.atk}</span><span class="hpv">${c.hp}</span>` : ''}`;
+    root.append(z);
   }
 
   const hand = root.querySelector<HTMLDivElement>('.hand')!;
