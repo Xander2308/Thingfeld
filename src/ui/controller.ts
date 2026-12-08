@@ -1,6 +1,6 @@
 import { applyAction, legalActions, type Action } from '../core/actions';
 import { chooseAction } from '../core/ai';
-import { effectiveAtk, effectiveMove } from '../core/abilities';
+import { cardCost, effectiveAtk, effectiveMove } from '../core/abilities';
 import { CARDS, KEYWORD_TEXT } from '../core/cards';
 import { previewAttack } from '../core/combat';
 import { createMatch } from '../core/match';
@@ -27,6 +27,7 @@ export interface MatchOptions {
 const AI_THINK = 650;
 const AI_INTENT = 900;
 const AI_AFTER = 1100;
+const AI_TURN_START = 2100;
 const FX_TIME = 1100;
 const sideName = (s: Side) => (s === 'A' ? 'Blau' : 'Rot');
 const TRIBE_NAME: Record<string, string> = { krieger: 'Krieger', bestie: 'Bestie', riese: 'Riese', gott: 'Gott', untoter: 'Untoter' };
@@ -37,22 +38,25 @@ const HELP = `
   <p>Du hast pro Zug <b>3 Aktionen</b>, frei kombinierbar:</p>
   <ul>
     <li><b>Einheit ziehen</b> – beliebig oft, auch mit derselben Einheit. <b>Angreifen</b> – jede Einheit höchstens 1× pro Zug, danach ist sie fertig. Tippe sie an: <span class="y">gelbe Ringe</span> = ziehen, <span class="r">rote Ringe</span> = angreifen (Ziel antippen zeigt die Vorschau, „Angreifen!“ bestätigt).</li>
-    <li><b>Karte spielen</b> – kostet zusätzlich Mana. Einheiten kommen auf deine Einstiege.</li>
+    <li><b>Karte spielen</b> – kostet zusätzlich Mana. Einheiten kommen auf deine drei Einstiege (die untereinander verbunden sind). Einheiten mit <b>Sprung</b> dürfen auf jeden freien Ort deiner Hälfte.</li>
     <li><b>Karte ziehen</b> – am Zugende wird nicht automatisch gezogen.</li>
     <li><b>Ereigniskarten</b> (☄) wirken auf die ganze Karte, z. B. Fjordfrost (niemand zieht) oder Bergnebel (auf den Höhen kein Kampf). Höchstens eine pro Zug.</li>
   </ul>
   <p>Nach 3 Aktionen endet der Zug automatisch, „Zug beenden“ geht jederzeit. Frisch eingesetzte Einheiten handeln erst im nächsten Zug.</p>
   <h2>Kampf</h2>
   <p>Nahkämpfer greifen benachbarte Feinde an, Fernkämpfer bis 2 Felder weit. Im Nahkampf schlägt der Verteidiger gleichzeitig zurück.
-  Auf deinen <b>Ausguck</b> führt vom Hain ein normaler Weg; alle anderen Aufstiege sind <b>Serpentinen</b> (gepunktet, kosten 2 Bewegung). Von der Höhe +15 % Schaden, von unten −15 %. Wer tötet, steigt eine Stufe auf (+10/+10); auf <b>Stufe 3</b> wird die Meisterschaft frei (goldener Rand).</p>
+  Auf deinen <b>Ausguck</b> führt vom Hain ein normaler Weg, weiter zum Runenstein ebenfalls; alle anderen Aufstiege sind <b>Serpentinen</b> (gepunktet, kosten 2 Bewegung). Von der Höhe +15 % Schaden, von unten −15 %. Wer tötet, steigt eine Stufe auf (+10/+10); auf <b>Stufe 3</b> wird die Meisterschaft frei (goldener Rand).</p>
   <p>Steht deine Einheit auf einem Einstieg des Gegners, kann sie sein <b>Langhaus</b> angreifen. Fällt es auf 0, hast du gewonnen.</p>
   <h2>Runen, Banner, Draft</h2>
-  <p>Jede Rune, auf der deine Einheit steht, macht am Ende deines Zugs 10 Schaden am gegnerischen Langhaus. Wer die Rune eines Plateaus hält, darf auf dem Ausguck daneben einsetzen.</p>
+  <p>Jede Rune, auf der deine Einheit steht, macht am Ende deines Zugs 10 Schaden am gegnerischen Langhaus. Runen erhöhen außerdem die Chance auf seltene Karten im Draft.</p><p><b>Wer beginnt</b>, entscheidet eine Münze. Wer als Zweiter dran ist, hat im ersten Zug ein Mana mehr.</p>
   <p><b>Banner</b> legst du neben dein Langhaus (2 Plätze); sie wirken dauerhaft. Alle 3 Runden darfst du eine Karte draften oder eine Einheit stärken. Höchstens <b>5 Einheiten</b> gleichzeitig.</p>
   <button class="primary close">Verstanden</button>`;
 
 export function startMatch(root: HTMLElement, opts: MatchOptions): void {
-  let state: MatchState = createMatch(opts.seed, opts.factions, opts.rules);
+  /** Münzwurf: wer beginnt (aus dem Seed, damit Partien reproduzierbar bleiben). */
+  const firstSide: Side = (Math.abs(opts.seed) >> 3) % 2 === 0 ? 'A' : 'B';
+  let state: MatchState = createMatch(opts.seed, opts.factions, opts.rules, firstSide);
+  let introDone = false;
   let selection: Selection = null;
   let inspect: Inspect = null;
   let pending: Action | null = null;
@@ -70,7 +74,7 @@ export function startMatch(root: HTMLElement, opts: MatchOptions): void {
 
   root.innerHTML = `
     <div class="game layout3d">
-      <div class="board3d"><div class="banners top"></div><div class="banners bottom"></div><div class="loading">Die Welt entsteht …</div><button class="zoomreset" aria-label="Gesamtansicht" title="Gesamtansicht">⤢</button><div class="toast" role="status"></div><div class="hqhud" data-side="A"></div><div class="hqhud" data-side="B"></div><div class="announce" aria-live="polite"></div></div>
+      <div class="board3d"><div class="banners top"></div><div class="banners bottom"></div><div class="loading"><div class="ldr"><span class="ring"></span><span class="rune">ᚦ</span></div><div class="ltxt">Die Welt entsteht …</div></div><button class="zoomreset" aria-label="Gesamtansicht" title="Gesamtansicht">⤢</button><div class="toast" role="status"></div><div class="hqhud" data-side="A"></div><div class="hqhud" data-side="B"></div><div class="announce" aria-live="polite"></div><div class="buffbanner" hidden></div></div>
       <div class="hud"></div>
       <div class="overlay" hidden></div>
       <div class="seed">Seed ${opts.seed}</div>
@@ -80,8 +84,22 @@ export function startMatch(root: HTMLElement, opts: MatchOptions): void {
   const bannersBottom = stage.querySelector<HTMLDivElement>('.banners.bottom')!;
   const toastEl = stage.querySelector<HTMLDivElement>('.toast')!;
   const announceEl = stage.querySelector<HTMLDivElement>('.announce')!;
+  const buffBanner = stage.querySelector<HTMLDivElement>('.buffbanner')!;
   const hqHuds = [...stage.querySelectorAll<HTMLDivElement>('.hqhud')];
   const isDesktop = () => window.matchMedia('(min-width: 900px) and (orientation: landscape)').matches;
+  /** Kleiner Hinweis über der Hand. */
+  let hintTimer = 0;
+  const hintEl = document.createElement('div');
+  hintEl.className = 'handhint';
+  stage.append(hintEl);
+  function hint(text: string) {
+    hintEl.textContent = text;
+    hintEl.classList.remove('on');
+    void hintEl.offsetWidth;
+    hintEl.classList.add('on');
+    clearTimeout(hintTimer);
+    hintTimer = window.setTimeout(() => hintEl.classList.remove('on'), 2200);
+  }
   /** Großer Schriftzug in der Bildmitte für jede Aktion. */
   let announceTimer = 0;
   function announce(main: string, sub = '', side?: Side) {
@@ -93,10 +111,19 @@ export function startMatch(root: HTMLElement, opts: MatchOptions): void {
     announceTimer = window.setTimeout(() => announceEl.classList.remove('on'), 1700);
   }
   /** Lebensleiste, Mana und Banner direkt am Langhaus – folgt der Kamera. */
+  const hqSeen: Record<Side, number> = { A: HQ_HP, B: HQ_HP };
+  const hqHit: Record<Side, { t: number; from: number; d: number }> = { A: { t: -1e9, from: 100, d: 0 }, B: { t: -1e9, from: 100, d: 0 } };
   function hqHudHtml(side: Side) {
     const p = state.players[side];
     const hp = Math.max(0, p.hqHp);
     const pct = Math.max(0, Math.min(100, (hp / HQ_HP) * 100));
+    if (hp < hqSeen[side]) hqHit[side] = { t: performance.now() + 420, from: Math.max(0, Math.min(100, (hqSeen[side] / HQ_HP) * 100)), d: hqSeen[side] - hp };
+    hqSeen[side] = hp;
+    const age = performance.now() - hqHit[side].t;
+    const hitCls = age < 1400 ? ' hit' : '';
+    const hitStyle = age < 1400 ? ` style="--from:${hqHit[side].from}%;animation-delay:${-Math.max(0, age)}ms"` : '';
+    const ghost = age < 1400 ? `<i class="ghost" style="--from:${hqHit[side].from}%;--to:${pct}%;animation-delay:${-Math.max(0, age)}ms"></i>` : '';
+    const delta = age < 1400 ? `<span class="hqdelta" style="animation-delay:${-Math.max(0, age)}ms">−${hqHit[side].d}</span>` : '';
     const cry = Array.from({ length: Math.max(p.maxMana, 1) }, (_, i) => `<i class="${i < p.mana ? 'on' : ''}"></i>`).join('');
     const [b1, b2] = [0, 1].map((slot) => {
       const id = state.banners[side][slot];
@@ -104,7 +131,7 @@ export function startMatch(root: HTMLElement, opts: MatchOptions): void {
         ? `<button class="bchip ${side}" data-banner="${side}:${slot}" title="${CARDS[id].name}: ${CARDS[id].text ?? ''}"><span class="th" style="background-image:url('${artUrl(id)}')"></span></button>`
         : `<span class="bchip empty" title="Freier Bannerplatz">⚑</span>`;
     });
-    return `${b1}<div class="hqhp ${side}${state.active === side && !state.winner ? ' active' : ''}"><span class="hpbar"><i style="width:${pct}%"></i></span><b>${hp}</b><span class="crystals" title="Mana ${p.mana}/${p.maxMana}">${cry}</span></div>${b2}`;
+    return `${b1}<div class="hqhp ${side}${state.active === side && !state.winner ? ' active' : ''}${hitCls}"${hitStyle}><span class="hpbar">${ghost}<i style="width:${pct}%"></i></span><b>${hp}</b><span class="crystals" title="Mana ${p.mana}/${p.maxMana}">${cry}</span>${delta}</div>${b2}`;
   }
   function placeHqHuds() {
     if (!board || !isDesktop()) return;
@@ -127,7 +154,11 @@ export function startMatch(root: HTMLElement, opts: MatchOptions): void {
     if (disposed) return;
     const q = new URLSearchParams(location.search).get('q');
     board = createBoard3D(stage, state, { quality: q === 'low' || q === 'mid' || q === 'high' ? q : undefined });
-    stage.querySelector('.loading')?.remove();
+    const ld = stage.querySelector<HTMLElement>('.loading');
+    ld?.classList.add('out');
+    setTimeout(() => ld?.remove(), 900);
+    root.querySelector('.game')!.classList.add('intro');
+    board.intro(() => { root.querySelector('.game')!.classList.remove('intro'); coinFlip(); });
     if (location.search.includes('debug')) (window as unknown as Record<string, unknown>).__tf = { screenOf: (id: string, h?: number) => board!.screenOf(id, h), state: () => state, mutate: (f: (s: MatchState) => MatchState) => { state = f(state); render(); } };
     render();
   }, 30));
@@ -201,10 +232,12 @@ export function startMatch(root: HTMLElement, opts: MatchOptions): void {
       const now = after.units.find((x) => x.uid === u.uid);
       if (!now) pops.push({ place: u.place, text: '✝' });
       else if (now.hp < u.hp) pops.push({ place: now.place, text: `−${u.hp - now.hp}` });
+      else if (now.hp > u.hp) pops.push({ place: now.place, text: `+${now.hp - u.hp}` });
     }
     for (const side of ['A', 'B'] as const) {
       const d = before.players[side].hqHp - after.players[side].hqHp;
-      if (d > 0 && a.type === 'attack') pops.push({ place: hqPlace(side), text: `−${d}` });
+      if (d > 0) pops.push({ place: hqPlace(side), text: `−${d}` });
+      else if (d < 0) pops.push({ place: hqPlace(side), text: `+${-d}` });
     }
     let arrow: Fx['arrow'];
     if (a.type === 'attack') {
@@ -231,8 +264,7 @@ export function startMatch(root: HTMLElement, opts: MatchOptions): void {
     const sub = rest.slice(0, 2).join(' · ');
     if (a.type === 'play') {
       const id = state.log.length ? (lines.find((l) => / spielt /.test(l))?.match(/spielt (.+?)( auf| an|$)/)?.[1] ?? '') : '';
-      const pl = a.place ? state.map.places.find((x) => x.id === a.place) : undefined;
-      const how = pl?.neutralEntry ? 'auf den Ausguck – dank gehaltenem Runenstein' : CARDS[state.units.find((u) => u.place === a.place)?.cardId ?? '']?.keywords?.includes('sprung') ? 'per Sprung' : '';
+      const how = CARDS[state.units.find((u) => u.place === a.place)?.cardId ?? '']?.keywords?.includes('sprung') ? 'per Sprung' : '';
       announce(id || 'Karte gespielt', [who === 'Du' ? 'ausgespielt' : 'vom Gegner', how].filter(Boolean).join(' · '), actor);
     } else if (a.type === 'attack') announce('Angriff!', sub, actor);
     else if (a.type === 'move') announce('Vorrücken', sub, actor);
@@ -261,10 +293,14 @@ export function startMatch(root: HTMLElement, opts: MatchOptions): void {
   }
 
   let aiIntent: Highlight | null = null;
+  let aiTurnSeen = -1;
   function scheduleAi() {
-    if (!opts.ai || state.winner || state.active !== opts.ai || aiThinking) return;
+    if (!opts.ai || state.winner || state.active !== opts.ai || aiThinking || !introDone) return;
     aiThinking = true;
     render();
+    // Zu Zugbeginn länger warten, damit die Ansage „Gegner ist am Zug“ ausklingt
+    const turnStart = aiTurnSeen !== state.turn;
+    aiTurnSeen = state.turn;
     aiTimer = window.setTimeout(() => {
       if (disposed) return;
       const a = chooseAction(state, { depth: opts.aiDepth ?? 1 });
@@ -299,7 +335,7 @@ export function startMatch(root: HTMLElement, opts: MatchOptions): void {
           scheduleAi();
         }, a.type === 'endTurn' || a.type === 'draw' ? AI_THINK : AI_AFTER);
       }, showIntent ? AI_INTENT : 200);
-    }, AI_THINK);
+    }, turnStart ? AI_TURN_START : AI_THINK);
   }
 
   /** Wie viel Fläche die schwebenden Anzeigen über der Karte belegen. */
@@ -635,14 +671,21 @@ export function startMatch(root: HTMLElement, opts: MatchOptions): void {
     const rarityName: Record<string, string> = { gewoehnlich: 'gewöhnlich', selten: 'selten', episch: 'episch', legendaer: 'legendär' };
     const cards = offer.cards.map((id, i) => {
       const c = CARDS[id];
-      const stats = c.type === 'unit' ? `${c.atk}/${c.hp}` : c.type === 'banner' ? 'Banner' : c.event ? 'Ereignis' : 'Zauber';
-      return `<button class="dcard ${c.rarity}" data-pick="${i}"><span class="cost">${c.cost}</span><strong>${c.name}</strong><em>${rarityName[c.rarity]}</em><small>${stats}<br>${c.abilityText ?? c.text ?? ''}</small></button>`;
+      const kind = c.type === 'unit' ? '' : c.type === 'banner' ? 'Banner' : c.event ? 'Ereignis' : 'Zauber';
+      return `<button class="dcard2 ${c.rarity}" data-pick="${i}" style="--d:${i * 0.09}s">
+        <span class="cost">${c.cost}</span>
+        <span class="art" style="background-image:url('${artUrl(id)}')"></span>
+        <strong>${c.name}</strong>
+        <em>${rarityName[c.rarity]}${kind ? ` · ${kind}` : ''}</em>
+        <small>${c.abilityText ?? c.text ?? ''}</small>
+        ${c.type === 'unit' ? `<span class="atk">${c.atk}</span><span class="hpv">${c.hp}</span>` : ''}
+      </button>`;
     }).join('');
     const runes = runesHeld(state, state.active);
-    const up = offer.upgradeAvailable ? `<button data-pick="3">Stattdessen eine Einheit stärken (+10/+10)</button>` : '';
-    return `<div class="helpbox draft"><h2>Draft – wähle eine Karte</h2>
-      <p class="hint">Die Karte wird in dein Deck gemischt. Gehaltene Runen: ${runes} (erhöhen die Chance auf seltene Karten).</p>
-      <div class="dcards">${cards}</div>${up}</div>`;
+    const up = offer.upgradeAvailable ? `<button class="dupgrade" data-pick="3"><span class="ic">✦</span><span><b>Stattdessen eine Einheit stärken</b><br>Eine deiner Einheiten auf dem Feld bekommt dauerhaft +10/+10</span></button>` : '';
+    return `<div class="draft2"><h2>Wähle eine Karte</h2>
+      <p class="hint">Sie wird in dein Deck gemischt · gehaltene Runen: ${runes} (mehr Runen = seltenere Karten)</p>
+      <div class="dcards2">${cards}</div>${up}</div>`;
   }
 
   let lastHand: string[] = [];
@@ -691,8 +734,46 @@ export function startMatch(root: HTMLElement, opts: MatchOptions): void {
     return { selected: hl.selected, highlight: hl.places, targets: hl.targets, pending: dragTarget ?? hl.pending, fx, hideHqHp: isDesktop() };
   }
 
+  /** Münzwurf: goldene Wikingermünze entscheidet, wer beginnt. */
+  function coinFlip() {
+    if (disposed) return;
+    const youStart = !opts.ai || firstSide === humanSide();
+    const el = document.createElement('div');
+    el.className = 'coinflip';
+    el.innerHTML = `<div class="coinstage"><div class="coin ${youStart ? 'you' : 'foe'}"><div class="face front"><span>ᚱ</span><em>Du</em></div><div class="face back"><span>ᚹ</span><em>Gegner</em></div></div><div class="cshadow"></div></div>
+      <div class="cres"><b>${!opts.ai ? `${sideName(firstSide)} beginnt` : youStart ? 'Du beginnst' : 'Der Gegner beginnt'}</b><span>${youStart && opts.ai ? 'Der Gegner erhält im ersten Zug +1 Mana' : 'Du erhältst im ersten Zug +1 Mana'}</span></div>`;
+    root.querySelector('.game')!.append(el);
+    setTimeout(() => el.classList.add('done'), 2200);
+    setTimeout(() => {
+      el.classList.add('out');
+      setTimeout(() => el.remove(), 500);
+      introDone = true;
+      announce(youStart ? 'Du bist am Zug' : 'Gegner ist am Zug', '', firstSide);
+      render();
+      scheduleAi();
+    }, 3900);
+  }
+
+  /** Ende: Sieg oder Niederlage als großer Abschluss. */
+  let endShown = false;
+  function showEnd() {
+    if (endShown || !state.winner) return;
+    endShown = true;
+    const win = state.winner !== 'draw' && (!opts.ai || state.winner === humanSide());
+    const title = state.winner === 'draw' ? 'Unentschieden' : !opts.ai ? `${sideName(state.winner)} siegt!` : win ? 'Sieg!' : 'Niederlage';
+    const sub = state.winner === 'draw' ? 'Beide Langhäuser sind gefallen.' : win ? 'Das feindliche Langhaus liegt in Trümmern. Walhall erwartet dich.' : 'Dein Langhaus ist gefallen. Die Skalden werden von dir singen … irgendwann.';
+    setTimeout(() => {
+      const el = document.createElement('div');
+      el.className = `endscreen ${win ? 'win' : 'lose'}`;
+      el.innerHTML = `<div class="rays"></div><div class="endbox"><span class="crest">${win ? 'ᛏ' : 'ᚺ'}</span><h1>${title}</h1><p>${sub}</p><button class="again">Neue Partie</button></div>`;
+      root.querySelector('.game')!.append(el);
+      el.querySelector<HTMLButtonElement>('.again')!.onclick = () => { disposed = true; clearTimeout(aiTimer); clearTimeout(fxTimer); ro.disconnect(); board?.dispose(); opts.onExit(); };
+    }, 1600);
+  }
+
   function render() {
     autoSkipFeld();
+    if (state.winner) showEnd();
     trackDraws();
     const acts = legal();
     const playable = new Set<number>();
@@ -741,7 +822,13 @@ export function startMatch(root: HTMLElement, opts: MatchOptions): void {
         onCard: (i) => {
           if (suppressCardClick) return;
           inspect = { kind: 'card', id: state.players[humanSide()].hand[i] };
-          if (!playable.has(i)) return render();
+          if (!playable.has(i)) {
+            const c = CARDS[state.players[humanSide()].hand[i]];
+            const mine = state.units.filter((u) => u.side === humanSide()).length;
+            if (c.type === 'unit' && mine >= 5) hint('Schon 5 Einheiten auf dem Feld – mehr geht nicht.');
+            else if (isHumanTurn() && cardCost(state, humanSide(), c) > state.players[humanSide()].mana) hint('Nicht genug Mana.');
+            return render();
+          }
           selection = selection?.kind === 'card' && selection.handIndex === i ? null : { kind: 'card', handIndex: i };
           cryPlace = null;
           render();
@@ -759,6 +846,12 @@ export function startMatch(root: HTMLElement, opts: MatchOptions): void {
       },
     );
     overlay.hidden = !handover && !help && !history && !draftOpen();
+    overlay.classList.toggle('draftmode', draftOpen());
+    // Verstärkungs-Modus: goldener Mauszeiger und klare Ansage
+    const buffing = (draftUpgrade && state.phase === 'draft') || (!!cryPlace && selection?.kind === 'card');
+    root.querySelector('.game')!.classList.toggle('buffmode', buffing);
+    buffBanner.hidden = !buffing;
+    if (buffing) buffBanner.innerHTML = draftUpgrade ? '<b>✦ Verstärkung</b><span>Wähle eine deiner Einheiten: +10/+10 dauerhaft</span><button data-cancel-upgrade>Abbrechen</button>' : `<b>✦ Kampfschrei</b><span>${CARDS[state.players[state.active].hand[selection!.kind === 'card' ? selection!.handIndex : 0]]?.abilityText ?? 'Wähle das Ziel'}</span>`;
     const setOverlay = (html: string) => { if (overlay.dataset.html !== html) { overlay.innerHTML = html; overlay.dataset.html = html; } };
     if (draftOpen()) setOverlay(draftHtml());
     else if (history) {

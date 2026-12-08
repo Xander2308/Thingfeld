@@ -30,6 +30,7 @@ export interface BoardFx {
 }
 
 const MOVE_DUR = 0.62;
+const INTRO_DUR = 3.2;
 const MELEE_DUR = 0.82;
 const RANGED_DUR = 0.6;
 const HIT_DUR = 0.55;
@@ -63,6 +64,8 @@ export interface Board3D {
   resetView(): void;
   /** Freiräume für Anzeigen über der Karte setzen (px). */
   setInsets(i: { top: number; right: number; bottom: number; left: number }): void;
+  /** Auftakt: Kamera fährt aus dem Nebel heran, danach leuchten die Wege auf. */
+  intro(onDone?: () => void): void;
   isZoomed(): boolean;
   resize(): void;
   dispose(): void;
@@ -139,7 +142,7 @@ export function createBoard3D(container: HTMLElement, state: MatchState, opts: {
   buildProps(scene, layout, anim);
   buildVegetation(scene, layout);
   const { pickables, markers } = buildPlaces(scene, state, P);
-  buildPathLines(scene, state, layout);
+  const pathLines = buildPathLines(scene, state, layout);
   buildParticles(scene, anim);
 
 
@@ -166,6 +169,7 @@ export function createBoard3D(container: HTMLElement, state: MatchState, opts: {
   let lastFx: BoardFx | undefined;
   let now = 0;
   let shakeT0 = -9;
+  let introT0 = -99;
   let shakeAmp = 0;
   let flooded = false;
   let view: BoardView = {};
@@ -262,6 +266,107 @@ export function createBoard3D(container: HTMLElement, state: MatchState, opts: {
         spr.position.set(base.x + spread.x * speed * e * 0.6, base.y + spread.y * speed * e * 0.6 - 1.2 * k * k, base.z + spread.z * speed * e * 0.6);
         spr.scale.set(0.09 + 0.18 * (1 - k), 0.09 + 0.18 * (1 - k), 1);
         spr.material.opacity = 1 - k;
+      } });
+    }
+  }
+
+  /** Nordischer Grabstein erscheint, steht kurz und wird dann als Pixel vom Wind verweht. */
+  function gravestone(at: THREE.Vector3) {
+    const W = 64, H = 84;
+    const cnv = document.createElement('canvas');
+    cnv.width = W; cnv.height = H;
+    const c = cnv.getContext('2d')!;
+    c.fillStyle = '#07090a';
+    c.beginPath(); c.moveTo(8, H - 4); c.lineTo(8, 26); c.quadraticCurveTo(10, 3, 32, 3); c.quadraticCurveTo(54, 3, 56, 26); c.lineTo(56, H - 4); c.closePath(); c.fill();
+    const g = c.createLinearGradient(0, 0, W, H);
+    g.addColorStop(0, '#9aa3a6'); g.addColorStop(0.6, '#6c7578'); g.addColorStop(1, '#4b5356');
+    c.fillStyle = g;
+    c.beginPath(); c.moveTo(11, H - 6); c.lineTo(11, 27); c.quadraticCurveTo(13, 6, 32, 6); c.quadraticCurveTo(51, 6, 53, 27); c.lineTo(53, H - 6); c.closePath(); c.fill();
+    c.fillStyle = '#5b7a3a'; c.fillRect(11, H - 14, 42, 8); c.fillRect(13, H - 18, 10, 4); c.fillRect(40, H - 17, 9, 3);
+    c.strokeStyle = '#2b3133'; c.lineWidth = 3; c.lineCap = 'round';
+    c.beginPath(); c.arc(32, 32, 11, 0, Math.PI * 2); c.moveTo(32, 18); c.lineTo(32, 46); c.moveTo(18, 32); c.lineTo(46, 32); c.stroke();
+    c.fillStyle = '#2b3133'; c.font = 'bold 13px serif'; c.textAlign = 'center'; c.fillText('ᚱᛁᛈ', 32, 63);
+    const tex = new THREE.CanvasTexture(cnv);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.magFilter = THREE.NearestFilter;
+    const spr = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false }));
+    spr.renderOrder = 120;
+    spr.center.set(0.5, 0.05);
+    const base = at.clone().add(new THREE.Vector3(0, 0.05, 0));
+    spr.position.copy(base);
+    scene.add(spr);
+    const sw = 0.75, sh = sw * (H / W);
+    // Pixel für das Verwehen aus dem Bild abtasten
+    const data = c.getImageData(0, 0, W, H).data;
+    const pts: { x: number; y: number; col: THREE.Color; d: number; j: number }[] = [];
+    const step = 3;
+    for (let y = 0; y < H; y += step) for (let x = 0; x < W; x += step) {
+      const i = (y * W + x) * 4;
+      if (data[i + 3] < 128) continue;
+      pts.push({ x: (x / W - 0.5) * sw, y: (1 - y / H) * sh, col: new THREE.Color(data[i] / 255, data[i + 1] / 255, data[i + 2] / 255).convertSRGBToLinear(), d: x / W, j: Math.random() });
+    }
+    const geo = new THREE.BufferGeometry();
+    const pos = new Float32Array(pts.length * 3);
+    const col = new Float32Array(pts.length * 3);
+    pts.forEach((p, i) => { col.set([p.col.r, p.col.g, p.col.b], i * 3); });
+    geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+    const mat = new THREE.PointsMaterial({ size: 0.075, vertexColors: true, transparent: true, depthTest: false, sizeAttenuation: true });
+    const cloud = new THREE.Points(geo, mat);
+    cloud.renderOrder = 121;
+    cloud.visible = false;
+    scene.add(cloud);
+    const STAND = 1.0, BLOW = 2.0;
+    effects.push({ obj: spr, t0: now, dur: STAND + 0.35, step: (k) => {
+      const tt = k * (STAND + 0.35);
+      // aus dem Boden springen mit Überschwingen, dann stehen
+      const rise = outBack(clamp01(tt / 0.35), 2.4);
+      spr.scale.set(sw * (1 + 0.15 * wobble(clamp01(tt / 0.6), 2, 5)), sh * Math.max(0.01, rise), 1);
+      spr.material.opacity = tt > STAND ? 1 - (tt - STAND) / 0.35 : 1;
+    } });
+    effects.push({ obj: cloud, t0: now + STAND, dur: BLOW, step: (k) => {
+      if (k < 0) return;
+      cloud.visible = true;
+      const a = geo.attributes.position as THREE.BufferAttribute;
+      pts.forEach((p, i) => {
+        // Wind von links: Pixel lösen sich spaltenweise, treiben nach rechts oben und flattern
+        const lk = clamp01((k - p.d * 0.35 - p.j * 0.12) / 0.6);
+        const e = inQuad(lk);
+        a.setXYZ(i, base.x + p.x + e * (2.6 + p.j * 1.4), base.y + p.y + e * (0.9 + p.j) + Math.sin(lk * 9 + p.j * 6) * 0.08 * lk, base.z + Math.sin(lk * 5 + p.j * 3) * 0.25 * lk);
+      });
+      a.needsUpdate = true;
+      mat.opacity = 1 - inQuad(clamp01((k - 0.45) / 0.55));
+    } });
+  }
+
+  /** Langhaus getroffen: starkes Beben, rotes Aufblitzen, Holzsplitter und Rauch. */
+  function hqHit(place: string, amount: number) {
+    const base = P(place);
+    shakeT0 = clock.getElapsedTime();
+    shakeAmp = Math.min(0.45, 0.18 + amount * 0.006);
+    flash(place, 0xff3a20);
+    const ring = new THREE.Mesh(new THREE.RingGeometry(0.8, 1.05, 48), new THREE.MeshBasicMaterial({ color: 0xff7040, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false, side: THREE.DoubleSide }));
+    ring.rotation.x = -Math.PI / 2;
+    ring.position.copy(base).add(new THREE.Vector3(0, 0.1, 0));
+    ring.renderOrder = 345;
+    scene.add(ring);
+    effects.push({ obj: ring, t0: now, dur: 0.6, step: (k) => { ring.scale.setScalar(0.8 + 3.5 * outExpo(k)); (ring.material as THREE.MeshBasicMaterial).opacity = 1 - outQuad(k); } });
+    for (let i = 0; i < 26; i++) {
+      const wood = i % 3 !== 0;
+      const spr = new THREE.Sprite(new THREE.SpriteMaterial({ map: wood ? null : circleTexture(), color: wood ? (i % 2 ? 0x6b4428 : 0x8a5a32) : 0x50484a, transparent: true, depthTest: false }));
+      spr.renderOrder = 356;
+      const v = new THREE.Vector3((Math.random() - 0.5) * 2.4, 1.6 + Math.random() * 2.2, (Math.random() - 0.5) * 1.6);
+      const st = base.clone().add(new THREE.Vector3((Math.random() - 0.5) * 2, 1.0 + Math.random() * 0.8, (Math.random() - 0.5) * 0.8));
+      const rot = (Math.random() - 0.5) * 12;
+      spr.position.copy(st);
+      scene.add(spr);
+      effects.push({ obj: spr, t0: now, dur: wood ? 0.9 : 1.4, step: (k) => {
+        const tt = k * (wood ? 0.9 : 1.4);
+        spr.position.set(st.x + v.x * tt, st.y + v.y * tt - (wood ? 4.5 : 0.6) * tt * tt, st.z + v.z * tt);
+        spr.material.rotation = rot * tt;
+        const sz = wood ? 0.12 : 0.3 + tt * 0.5;
+        spr.scale.set(sz * (wood ? 1.8 : 1), sz, 1);
+        spr.material.opacity = wood ? 1 - inQuad(k) : 0.6 * (1 - k);
       } });
     }
   }
@@ -379,7 +484,10 @@ export function createBoard3D(container: HTMLElement, state: MatchState, opts: {
           shakeAmp = Math.max(shakeAmp * 0.5, 0.06);
         }, impact * 1000);
       }
-      opts.fx.pops.forEach((pp, i) => setTimeout(() => popText(pp.place, pp.text), impact * 1000 + 40 + i * 110));
+      opts.fx.pops.forEach((pp, i) => setTimeout(() => {
+        popText(pp.place, pp.text);
+        if (pp.place.startsWith('hq_')) hqHit(pp.place, Math.abs(parseInt(pp.text.replace('−', '-'), 10)) || 10);
+      }, impact * 1000 + 40 + i * 110));
       for (const sm of opts.fx.summons ?? []) setTimeout(() => summon(sm.place, sm.rarity), 260);
     }
   }
@@ -559,7 +667,7 @@ export function createBoard3D(container: HTMLElement, state: MatchState, opts: {
           if (kd < 0.25) { pc.g.position.x += Math.sin(t * 70) * 0.05; flashW = Math.max(flashW, kd / 0.25); }
           else {
             const q = seg(kd, 0.25, 1);
-            if (!pc.embers) { pc.embers = true; embers(pc.g.position.clone()); }
+            if (!pc.embers) { pc.embers = true; embers(pc.g.position.clone()); gravestone(pc.g.position.clone()); }
             sx *= 1 + 0.5 * outCubic(q); sy *= 1 - 0.85 * inBack(Math.min(1, q * 1.1)) ; op = 1 - outExpo(q);
             flashW = Math.max(0, 1 - q * 3);
           }
@@ -768,6 +876,25 @@ export function createBoard3D(container: HTMLElement, state: MatchState, opts: {
     const pitch = THREE.MathUtils.degToRad(basePitch + (zoom - 1) * 4);
     const dist = camDist / zoom;
     camera.position.set(pan.x + tilt.x * 0.8, Math.sin(pitch) * dist, pan.y + Math.cos(pitch) * dist + 0.9 / zoom + tilt.y * 0.4);
+    const ik = (t - introT0) / INTRO_DUR;
+    if (ik >= 0 && ik < 1.4) {
+      // Kamerafahrt: von hoch oben und weit weg heran, leicht schwenkend
+      const cam = clamp01(ik / 0.62);
+      const e = 1 - Math.pow(1 - cam, 4);
+      const far = 1 - e;
+      camera.position.multiplyScalar(1 + far * 1.4);
+      camera.position.y += far * 9;
+      camera.position.x += Math.sin(far * 1.6) * 6 * far;
+      camera.lookAt(pan.x, -0.3 / zoom, pan.y + 0.9 / zoom);
+      if (scene.fog instanceof THREE.FogExp2) scene.fog.density = 0.012 + far * 0.05;
+      // Wege leuchten nacheinander auf (von der Mitte nach außen), mit kurzem Überstrahlen
+      for (const l of pathLines) {
+        const lk = clamp01((ik - 0.55 - l.d * 0.025) / 0.18);
+        const glow = lk < 1 ? outBack(lk, 3) : 1;
+        (l.m.material as THREE.MeshBasicMaterial).opacity = l.base * (lk <= 0 ? 0 : glow * (1 + 1.2 * Math.sin(lk * Math.PI)));
+      }
+      if (ik > 0.62) for (const [, m] of markers) m.visible = true;
+    }
     const sk = t - shakeT0;
     if (sk < 0.6) {
       const a = shakeAmp * (1 - sk / 0.6);
@@ -814,6 +941,12 @@ export function createBoard3D(container: HTMLElement, state: MatchState, opts: {
       insets = i;
       resize();
     },
+    intro(onDone) {
+      introT0 = clock.getElapsedTime();
+      for (const l of pathLines) (l.m.material as THREE.MeshBasicMaterial).opacity = 0;
+      for (const [, m] of markers) m.visible = false;
+      if (onDone) setTimeout(onDone, INTRO_DUR * 1000 + 300);
+    },
     resetView() {
       zoomTarget = 1;
       panTarget.set(0, 0);
@@ -849,6 +982,7 @@ function buildPathLines(scene: THREE.Scene, state: MatchState, L: Layout) {
     c.fill();
   });
   dashed.wrapT = THREE.RepeatWrapping;
+  const lines: { m: THREE.Mesh; base: number; d: number }[] = [];
   const bridges = L.places.filter((q) => q.p.terrain === 'bruecke');
   const pos = new Map(L.places.map((q) => [q.p.id, q]));
   for (const e of state.map.edges) {
@@ -896,7 +1030,9 @@ function buildPathLines(scene: THREE.Scene, state: MatchState, L: Layout) {
     );
     m.renderOrder = 5;
     scene.add(m);
+    lines.push({ m, base: (m.material as THREE.MeshBasicMaterial).opacity, d: Math.min(a.w.length(), b.w.length()) });
   }
+  return lines;
 }
 
 /* ---------- Orte: feine Runenkreise als Marke + Klickflächen ---------- */
