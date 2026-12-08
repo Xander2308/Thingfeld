@@ -8,6 +8,12 @@ export interface Highlight {
   places: string[];
   targets: string[];
   selected?: string;
+  pending?: string;
+}
+
+export interface Fx {
+  arrow?: { from: string; to: string };
+  pops: { place: string; text: string }[];
 }
 
 function el<K extends keyof SVGElementTagNameMap>(tag: K, attrs: Record<string, string | number>, text?: string) {
@@ -36,7 +42,7 @@ function placeColor(p: Place): string {
   return '#7d9a62';
 }
 
-export function renderMap(svg: SVGSVGElement, state: MatchState, highlight: Highlight): void {
+export function renderMap(svg: SVGSVGElement, state: MatchState, highlight: Highlight, fx: Fx = { pops: [] }): void {
   svg.replaceChildren();
   svg.setAttribute('viewBox', '0 0 680 720');
   background(svg);
@@ -66,7 +72,8 @@ export function renderMap(svg: SVGSVGElement, state: MatchState, highlight: High
     const r = p.kind === 'hq' ? 30 : 22;
     g.append(el('circle', { cx: p.x, cy: p.y, r: 38, fill: 'transparent' }));
     if (isMove || isTarget) {
-      g.append(el('circle', { cx: p.x, cy: p.y, r: r + 8, fill: 'none', stroke: isTarget ? '#ff6b4a' : '#ffe27a', 'stroke-width': 4 }));
+      const pend = highlight.pending === p.id;
+      g.append(el('circle', { cx: p.x, cy: p.y, r: r + (pend ? 12 : 8), fill: 'none', stroke: isTarget ? '#ff6b4a' : '#ffe27a', 'stroke-width': pend ? 7 : 4 }));
     }
     g.append(el('circle', { cx: p.x, cy: p.y, r, fill: placeColor(p), stroke: '#1d2124', 'stroke-width': 2 }));
     if (flooded) g.append(el('circle', { cx: p.x, cy: p.y, r, fill: '#3fa0ff', opacity: 0.55 }));
@@ -88,5 +95,23 @@ export function renderMap(svg: SVGSVGElement, state: MatchState, highlight: High
       g.append(el('text', { x: p.x, y: p.y + 6, 'text-anchor': 'middle', 'font-size': 18, 'font-weight': 700, fill: '#fff' }, String(Math.max(0, state.players[p.side].hqHp))));
     }
     svg.append(g);
+  }
+
+  if (fx.arrow) {
+    const a = byId.get(fx.arrow.from)!;
+    const b = byId.get(fx.arrow.to)!;
+    const len = Math.hypot(b.x - a.x, b.y - a.y) || 1;
+    const ux = (b.x - a.x) / len;
+    const uy = (b.y - a.y) / len;
+    const x2 = b.x - ux * 26;
+    const y2 = b.y - uy * 26;
+    svg.append(
+      el('line', { x1: a.x + ux * 22, y1: a.y + uy * 22, x2, y2, stroke: '#ff6b4a', 'stroke-width': 6, 'stroke-linecap': 'round', class: 'fx' }),
+      el('path', { d: `M${x2 + ux * 4} ${y2 + uy * 4} L${x2 - ux * 14 - uy * 10} ${y2 - uy * 14 + ux * 10} L${x2 - ux * 14 + uy * 10} ${y2 - uy * 14 - ux * 10} Z`, fill: '#ff6b4a', class: 'fx' }),
+    );
+  }
+  for (const pop of fx.pops) {
+    const p = byId.get(pop.place)!;
+    svg.append(el('text', { x: p.x + 24, y: p.y - 22, 'font-size': 26, 'font-weight': 800, fill: '#ff5a3c', class: 'pop label' }, pop.text));
   }
 }

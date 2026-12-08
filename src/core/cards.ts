@@ -1,4 +1,4 @@
-import type { CardDef, Faction } from './types';
+import type { CardDef, Faction, Keyword } from './types';
 
 const list: CardDef[] = [
   { id: 'schildmaid', name: 'Schildmaid', faction: 'asen', rarity: 'gewoehnlich', cost: 1, type: 'unit', atk: 1, hp: 3, keywords: ['schild'] },
@@ -45,3 +45,11 @@ export function draftPool(faction: Faction): string[] {
   const neutral = list.filter((c) => c.faction === 'neutral').map((c) => c.id);
   return [...own, ...own, ...neutral];
 }
+
+export const KEYWORD_TEXT: Record<Keyword, string> = {
+  schild: 'Schild: Der erste Schaden wird komplett abgewehrt.',
+  fernkampf: 'Fernkampf: Greift auf Distanz an; von der Höhe 1 Feld weiter. Nur im Nahkampf gibt es Rückschlag.',
+  schwimmen: 'Schwimmen: Bewegt sich auch durch das geflutete Tal.',
+  wut: 'Wut: +1 Angriff, solange verletzt.',
+  sprung: 'Sprung: Kann auf jedem freien Ort eingesetzt werden.',
+};

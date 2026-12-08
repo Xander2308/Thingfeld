@@ -27,3 +27,8 @@ describe('Karten', () => {
     expect(pool).not.toContain('fenrir');
   });
 });
+
+test('jedes Schlüsselwort hat einen Erklärtext', async () => {
+  const { KEYWORD_TEXT } = await import('../../src/core/cards');
+  for (const k of ['schild', 'fernkampf', 'schwimmen', 'wut', 'sprung']) expect(KEYWORD_TEXT[k as keyof typeof KEYWORD_TEXT]).toBeTruthy();
+});

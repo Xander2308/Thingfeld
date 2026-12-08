@@ -1,11 +1,14 @@
 import { applyAction, legalActions, type Action } from '../core/actions';
 import { chooseAction } from '../core/ai';
+import { CARDS, KEYWORD_TEXT } from '../core/cards';
+import { previewAttack } from '../core/combat';
 import { createMatch } from '../core/match';
-import type { Faction, MatchState, Side } from '../core/types';
+import type { Faction, MatchState, Side, Unit } from '../core/types';
 import { renderHud } from './render-hud';
-import { renderMap, type Highlight } from './render-map';
+import { renderMap, type Fx, type Highlight } from './render-map';
 
 type Selection = { kind: 'unit'; uid: string } | { kind: 'card'; handIndex: number } | null;
+type Inspect = { kind: 'unit'; uid: string } | { kind: 'card'; id: string } | null;
 
 export interface MatchOptions {
   seed: number;
@@ -14,13 +17,36 @@ export interface MatchOptions {
   onExit(): void;
 }
 
-const AI_DELAY = 550;
+const AI_DELAY = 900;
+const FX_TIME = 1100;
+const sideName = (s: Side) => (s === 'A' ? 'Blau' : 'Rot');
+
+const HELP = `
+  <h2>So funktioniert ein Zug</h2>
+  <ol>
+    <li><b>Feldzug:</b> Tippe eine deiner Einheiten an. <span class="y">Gelbe Ringe</span> = dorthin ziehen.
+      <span class="r">Rote Ringe</span> = angreifen. Ein Ziel antippen zeigt die Vorschau, „Angreifen!“ bestätigt.
+      Pro Zug darf <b>eine</b> Einheit ziehen <b>oder</b> angreifen.</li>
+    <li><b>Karte:</b> Danach spielst du höchstens eine Karte (Kosten ≤ Mana). Einheiten kommen auf deine Einstiege.</li>
+    <li>Am Zugende ziehst du eine Karte, dann ist der Gegner dran.</li>
+  </ol>
+  <h2>Kampf</h2>
+  <p>Nahkämpfer greifen benachbarte Feinde an, Fernkämpfer bis 2 Felder weit. Im Nahkampf schlägt der Verteidiger gleichzeitig zurück.
+  Von der Höhe +1 Schaden, von unten −1. Wer tötet, steigt eine Stufe auf (+1/+1).</p>
+  <p>Steht deine Einheit auf einem Einstieg des Gegners, kann sie sein <b>Langhaus</b> angreifen. Fällt es auf 0, hast du gewonnen.</p>
+  <p>Frisch eingesetzte Einheiten handeln erst im nächsten Zug. Halte die Rune auf einem Plateau, dann darfst du auf dem Ausguck daneben einsetzen.</p>
+  <button class="primary close">Verstanden</button>`;
 
 export function startMatch(root: HTMLElement, opts: MatchOptions): void {
   let state: MatchState = createMatch(opts.seed, opts.factions);
   let selection: Selection = null;
+  let inspect: Inspect = null;
+  let pending: Action | null = null;
   let handover = false;
   let aiThinking = false;
+  let fx: Fx = { pops: [] };
+  let fxTimer = 0;
+  let help = false;
 
   root.innerHTML = `
     <div class="game">
@@ -36,9 +62,9 @@ export function startMatch(root: HTMLElement, opts: MatchOptions): void {
   const humanSide = (): Side => (opts.ai ? (opts.ai === 'A' ? 'B' : 'A') : state.active);
   const isHumanTurn = () => !state.winner && state.active === humanSide();
   const legal = () => (isHumanTurn() ? legalActions(state) : []);
-
   const firstIndexOf = (i: number) => state.players[state.active].hand.indexOf(state.players[state.active].hand[i]);
   const unitAt = (placeId: string) => state.units.find((u) => u.place === placeId);
+  const unitById = (uid: string) => state.units.find((u) => u.uid === uid);
   const hqPlace = (side: Side) => state.map.places.find((p) => p.kind === 'hq' && p.side === side)!.id;
 
   function actionsForSelection(): Action[] {
@@ -51,30 +77,66 @@ export function startMatch(root: HTMLElement, opts: MatchOptions): void {
     );
   }
 
-  function placeOfAction(a: Action): string | undefined {
+  function placeOfAction(a: Action, s: MatchState = state): string | undefined {
     if (a.type === 'move') return a.to;
-    if (a.type === 'attack') return a.target.kind === 'hq' ? hqPlace(a.target.side) : state.units.find((u) => u.uid === (a.target as { uid: string }).uid)?.place;
-    if (a.type === 'play') return a.place ?? (a.targetUid ? state.units.find((u) => u.uid === a.targetUid)?.place : undefined);
+    if (a.type === 'attack') {
+      const t = a.target;
+      return t.kind === 'hq' ? hqPlace(t.side) : s.units.find((u) => u.uid === t.uid)?.place;
+    }
+    if (a.type === 'play') return a.place ?? (a.targetUid ? s.units.find((u) => u.uid === a.targetUid)?.place : undefined);
     return undefined;
   }
 
   function highlight(): Highlight {
-    const acts = actionsForSelection();
     const places: string[] = [];
     const targets: string[] = [];
-    for (const a of acts) {
+    for (const a of actionsForSelection()) {
       const p = placeOfAction(a);
       if (!p) continue;
       if (a.type === 'move' || (a.type === 'play' && a.place && !a.targetUid)) places.push(p);
       else targets.push(p);
     }
-    return { places, targets, selected: selection?.kind === 'unit' ? selection.uid : undefined };
+    return {
+      places,
+      targets,
+      selected: selection?.kind === 'unit' ? selection.uid : undefined,
+      pending: pending ? placeOfAction(pending) : undefined,
+    };
+  }
+
+  function effectsOf(before: MatchState, a: Action, after: MatchState): Fx {
+    const pops: Fx['pops'] = [];
+    for (const u of before.units) {
+      const now = after.units.find((x) => x.uid === u.uid);
+      if (!now) pops.push({ place: u.place, text: '✝' });
+      else if (now.hp < u.hp) pops.push({ place: now.place, text: `−${u.hp - now.hp}` });
+    }
+    for (const side of ['A', 'B'] as const) {
+      const d = before.players[side].hqHp - after.players[side].hqHp;
+      if (d > 0 && a.type === 'attack') pops.push({ place: hqPlace(side), text: `−${d}` });
+    }
+    let arrow: Fx['arrow'];
+    if (a.type === 'attack') {
+      const from = before.units.find((u) => u.uid === a.uid)?.place;
+      const to = placeOfAction(a, before);
+      if (from && to) arrow = { from, to };
+    }
+    return { arrow, pops };
+  }
+
+  function apply(a: Action) {
+    const before = state;
+    state = applyAction(state, a);
+    fx = effectsOf(before, a, state);
+    clearTimeout(fxTimer);
+    if (fx.pops.length || fx.arrow) fxTimer = window.setTimeout(() => { fx = { pops: [] }; render(); }, FX_TIME);
   }
 
   function act(a: Action) {
     const before = state.active;
-    state = applyAction(state, a);
+    apply(a);
     selection = null;
+    pending = null;
     if (!opts.ai && !state.winner && state.active !== before) handover = true;
     render();
     scheduleAi();
@@ -85,7 +147,7 @@ export function startMatch(root: HTMLElement, opts: MatchOptions): void {
     aiThinking = true;
     render();
     setTimeout(() => {
-      state = applyAction(state, chooseAction(state));
+      apply(chooseAction(state));
       aiThinking = false;
       render();
       scheduleAi();
@@ -93,13 +155,20 @@ export function startMatch(root: HTMLElement, opts: MatchOptions): void {
   }
 
   function onPlace(placeId: string) {
-    if (!isHumanTurn() || handover) return;
-    const match = actionsForSelection().find((a) => placeOfAction(a) === placeId);
-    if (match) return act(match);
     const u = unitAt(placeId);
+    inspect = u ? { kind: 'unit', uid: u.uid } : inspect;
+    if (!isHumanTurn() || handover) return render();
+    const match = actionsForSelection().find((a) => placeOfAction(a) === placeId);
+    if (match) {
+      if (match.type !== 'attack') return act(match);
+      if (pending && JSON.stringify(pending) === JSON.stringify(match)) return act(match);
+      pending = match;
+      return render();
+    }
+    pending = null;
     if (u && u.side === state.active && state.phase === 'feld' && legal().some((a) => (a.type === 'move' || a.type === 'attack') && a.uid === u.uid)) {
       selection = selection?.kind === 'unit' && selection.uid === u.uid ? null : { kind: 'unit', uid: u.uid };
-    } else {
+    } else if (!u) {
       selection = null;
     }
     render();
@@ -109,11 +178,56 @@ export function startMatch(root: HTMLElement, opts: MatchOptions): void {
     const g = (ev.target as Element).closest('[data-place]');
     if (g) onPlace(g.getAttribute('data-place')!);
   });
-
-  overlay.addEventListener('click', () => {
+  svg.addEventListener('mouseover', (ev) => {
+    const g = (ev.target as Element).closest('[data-place]');
+    const u = g && unitAt(g.getAttribute('data-place')!);
+    if (u && !(inspect?.kind === 'unit' && inspect.uid === u.uid)) {
+      inspect = { kind: 'unit', uid: u.uid };
+      render();
+    }
+  });
+  overlay.addEventListener('click', (ev) => {
+    if (help && !(ev.target as Element).closest('.close')) return;
     handover = false;
+    help = false;
     render();
   });
+
+  function unitInfo(u: Unit): string {
+    const c = CARDS[u.cardId];
+    const kws = u.keywords.map((k) => `<li>${KEYWORD_TEXT[k]}</li>`).join('');
+    const fresh = u.summonedOnTurn >= state.turn ? ' · <i>gerade eingesetzt, handelt nächsten Zug</i>' : '';
+    return `<div class="title"><b>${c.name}</b> <span class="tag ${u.side}">${sideName(u.side)}</span> Stufe ${u.level}${fresh}</div>
+      <div>⚔ ${u.atk} Angriff · ♥ ${u.hp}/${u.maxHp} · Bewegung ${u.move} · Reichweite ${u.range}</div>
+      ${c.text ? `<div>Beim Ausspielen: ${c.text}</div>` : ''}${kws ? `<ul>${kws}</ul>` : ''}`;
+  }
+
+  function cardInfo(id: string): string {
+    const c = CARDS[id];
+    const kws = (c.keywords ?? []).map((k) => `<li>${KEYWORD_TEXT[k]}</li>`).join('');
+    const stats = c.type === 'unit' ? `⚔ ${c.atk} · ♥ ${c.hp} · Bewegung ${c.move ?? 2} · Reichweite ${c.range ?? 1}` : 'Zauber';
+    return `<div class="title"><b>${c.name}</b> · ${c.cost} Mana</div><div>${stats}</div>${c.text ? `<div>${c.text}</div>` : ''}${kws ? `<ul>${kws}</ul>` : ''}`;
+  }
+
+  function pendingInfo(a: Extract<Action, { type: 'attack' }>): string {
+    const att = unitById(a.uid)!;
+    const pv = previewAttack(state, a.uid, a.target);
+    const tName = a.target.kind === 'hq' ? `das Langhaus von ${sideName(a.target.side)}` : CARDS[unitById(a.target.uid)!.cardId].name;
+    const back = a.target.kind === 'hq' ? '' : pv.toAttacker ? ` · Rückschlag ${pv.toAttacker}${pv.attackerDies ? ' <b>(stirbt)</b>' : ''}` : ' · kein Rückschlag';
+    return `<div class="title"><b>${CARDS[att.cardId].name}</b> greift ${tName} an</div>
+      <div>${pv.toDefender} Schaden${pv.defenderDies ? ' <b>(tötet)</b>' : ''}${back}</div>
+      <div class="hint">Nochmal auf das Ziel tippen oder „Angreifen!“</div>`;
+  }
+
+  function info(): string {
+    if (pending?.type === 'attack') return pendingInfo(pending);
+    if (selection?.kind === 'card') return cardInfo(state.players[state.active].hand[selection.handIndex]);
+    const u = inspect?.kind === 'unit' ? unitById(inspect.uid) : undefined;
+    if (u) return unitInfo(u);
+    if (inspect?.kind === 'card') return cardInfo(inspect.id);
+    if (isHumanTurn() && state.phase === 'feld') return '<div class="hint">Tippe eine eigene Einheit an. Tippe beliebige Einheiten an, um ihre Werte zu sehen. „?“ erklärt die Regeln.</div>';
+    return '<div class="hint">Tippe eine Einheit an, um ihre Werte zu sehen.</div>';
+  }
 
   function render() {
     const acts = legal();
@@ -123,10 +237,9 @@ export function startMatch(root: HTMLElement, opts: MatchOptions): void {
         if (acts.some((a) => a.type === 'play' && a.handIndex === firstIndexOf(i))) playable.add(i);
       });
     }
-    const selActs = actionsForSelection();
-    const untargeted = selection?.kind === 'card' ? selActs.find((a) => a.type === 'play' && !a.place && !a.targetUid) : undefined;
+    const untargeted = selection?.kind === 'card' ? actionsForSelection().find((a) => a.type === 'play' && !a.place && !a.targetUid) : undefined;
 
-    renderMap(svg, state, highlight());
+    renderMap(svg, state, highlight(), fx);
     renderHud(
       hud,
       state,
@@ -138,10 +251,13 @@ export function startMatch(root: HTMLElement, opts: MatchOptions): void {
         aiThinking,
         canSkipFeld: acts.some((a) => a.type === 'skipFeld'),
         canSkipKarte: acts.some((a) => a.type === 'skipKarte'),
+        infoHtml: info(),
+        attackPending: pending?.type === 'attack',
       },
       {
         onCard: (i) => {
-          if (!playable.has(i)) return;
+          inspect = { kind: 'card', id: state.players[humanSide()].hand[i] };
+          if (!playable.has(i)) return render();
           selection = selection?.kind === 'card' && selection.handIndex === i ? null : { kind: 'card', handIndex: i };
           render();
         },
@@ -149,13 +265,13 @@ export function startMatch(root: HTMLElement, opts: MatchOptions): void {
         onSkipKarte: () => act({ type: 'skipKarte' }),
         onPlayUntargeted: () => untargeted && act(untargeted),
         onNewGame: opts.onExit,
+        onConfirmAttack: () => pending && act(pending),
+        onHelp: () => { help = true; render(); },
       },
     );
-    overlay.hidden = !handover;
-    if (handover) {
-      const name = state.active === 'A' ? 'Blau' : 'Rot';
-      overlay.innerHTML = `<div class="handover"><strong>${name} ist dran</strong><span>Gerät übergeben und tippen</span></div>`;
-    }
+    overlay.hidden = !handover && !help;
+    if (help) overlay.innerHTML = `<div class="helpbox">${HELP}</div>`;
+    else if (handover) overlay.innerHTML = `<div class="handover"><strong>${sideName(state.active)} ist dran</strong><span>Gerät übergeben und tippen</span></div>`;
   }
 
   render();

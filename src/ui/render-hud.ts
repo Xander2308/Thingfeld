@@ -7,6 +7,8 @@ export interface HudHandlers {
   onSkipKarte(): void;
   onPlayUntargeted(): void;
   onNewGame(): void;
+  onConfirmAttack(): void;
+  onHelp(): void;
 }
 
 export interface HudView {
@@ -17,6 +19,8 @@ export interface HudView {
   aiThinking: boolean;
   canSkipFeld: boolean;
   canSkipKarte: boolean;
+  infoHtml: string;
+  attackPending: boolean;
 }
 
 const sideName = (s: 'A' | 'B') => (s === 'A' ? 'Blau' : 'Rot');
@@ -48,11 +52,13 @@ export function renderHud(root: HTMLElement, state: MatchState, view: HudView, h
       <span class="hq a">Blau ${Math.max(0, state.players.A.hqHp)}♥</span>
       <span class="phase">${phaseText}</span>
       <span class="hq b">Rot ${Math.max(0, state.players.B.hqHp)}♥</span>
+      <button class="help" aria-label="Regeln">?</button>
     </div>
     <div class="bar">
       <span class="mana">Mana ${me.mana}/${me.maxMana}</span>
       <span class="who">Am Zug: ${sideName(state.active)} · Runde ${state.players[state.active].round}</span>
     </div>
+    <div class="info">${view.infoHtml}</div>
     <div class="buttons"></div>
     <div class="hand"></div>
     <div class="log">${state.log.slice(-3).map((l) => `<div>${friendly(l)}</div>`).join('')}</div>
@@ -65,8 +71,10 @@ export function renderHud(root: HTMLElement, state: MatchState, view: HudView, h
     b.onclick = fn;
     buttons.append(b);
   };
+  root.querySelector<HTMLButtonElement>('.help')!.onclick = h.onHelp;
   if (state.winner) add('Neues Spiel', h.onNewGame, true);
   else if (!view.aiThinking) {
+    if (view.attackPending) add('Angreifen!', h.onConfirmAttack, true);
     if (view.canSkipFeld) add('Bewegung überspringen', h.onSkipFeld);
     if (view.untargetedReady) add('Ausspielen', h.onPlayUntargeted, true);
     if (view.canSkipKarte) add('Keine Karte – Zug beenden', h.onSkipKarte);

@@ -116,3 +116,29 @@ describe('Kampfauflösung', () => {
     expect(r.board.units.find((u) => u.uid === 'a')!.hp).toBe(2);
   });
 });
+
+describe('Angriffsvorschau', () => {
+  test('zeigt Schaden, Rückschlag und Ausgang wie die echte Auflösung', async () => {
+    const { previewAttack } = await import('../../src/core/combat');
+    const a = unit('A', 'bach_A', { uid: 'a', atk: 3, hp: 2, maxHp: 2 });
+    const d = unit('B', 'furt', { uid: 'd', atk: 2, hp: 3, maxHp: 3 });
+    expect(previewAttack(boardWith([a, d]), 'a', { kind: 'unit', uid: 'd' })).toEqual({
+      toDefender: 3, toAttacker: 2, defenderDies: true, attackerDies: true,
+    });
+  });
+
+  test('Schild: Vorschau zeigt 0 Schaden', async () => {
+    const { previewAttack } = await import('../../src/core/combat');
+    const a = unit('A', 'bach_A', { uid: 'a', atk: 3 });
+    const d = unit('B', 'furt', { uid: 'd', atk: 0, hp: 3, maxHp: 3, keywords: ['schild'] });
+    expect(previewAttack(boardWith([a, d]), 'a', { kind: 'unit', uid: 'd' }).toDefender).toBe(0);
+  });
+
+  test('HQ: Schaden ohne Rückschlag', async () => {
+    const { previewAttack } = await import('../../src/core/combat');
+    const a = unit('A', 'e2_B', { uid: 'a', atk: 4 });
+    expect(previewAttack(boardWith([a]), 'a', { kind: 'hq', side: 'B' })).toEqual({
+      toDefender: 4, toAttacker: 0, defenderDies: false, attackerDies: false,
+    });
+  });
+});
