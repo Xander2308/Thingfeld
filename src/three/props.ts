@@ -17,7 +17,7 @@ class Kit {
     x: number,
     y: number,
     z: number,
-    o: { rx?: number; ry?: number; rz?: number; s?: number | [number, number, number] } = {},
+    o: { rx?: number; ry?: number; rz?: number; s?: number | [number, number, number]; k?: number } = {},
   ) {
     const s = o.s ?? 1;
     const scale = typeof s === 'number' ? new THREE.Vector3(s, s, s) : new THREE.Vector3(...s);
@@ -29,22 +29,106 @@ class Kit {
     const arr = new Float32Array(g.attributes.position.count * 3);
     for (let i = 0; i < g.attributes.position.count; i++) arr.set([c.r, c.g, c.b], i * 3);
     g.setAttribute('color', new THREE.BufferAttribute(arr, 3));
+    const kind = new Float32Array(g.attributes.position.count).fill(o.k ?? kindOf(color));
+    g.setAttribute('kind', new THREE.BufferAttribute(kind, 1));
     this.parts.push(g);
   }
   /** Lokales Koordinatensystem (gedreht um y) für Gebäude. */
   at(cx: number, cy: number, cz: number, rot: number) {
     const cos = Math.cos(rot);
     const sin = Math.sin(rot);
-    return (geo: THREE.BufferGeometry, color: number, lx: number, ly: number, lz: number, o: { rx?: number; ry?: number; rz?: number; s?: number | [number, number, number] } = {}) =>
+    return (geo: THREE.BufferGeometry, color: number, lx: number, ly: number, lz: number, o: { rx?: number; ry?: number; rz?: number; s?: number | [number, number, number]; k?: number } = {}) =>
       this.add(geo, color, cx + lx * cos + lz * sin, cy + ly, cz - lx * sin + lz * cos, { ...o, ry: (o.ry ?? 0) + rot });
   }
   mesh(): THREE.Mesh {
     const geo = mergeGeometries(this.parts)!;
     geo.computeVertexNormals();
-    const mesh = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.85 }));
+    const mesh = new THREE.Mesh(geo, propMaterial());
     mesh.castShadow = mesh.receiveShadow = true;
     return mesh;
   }
+}
+
+/** Materialart: 0 schlicht, 1 Holz, 2 Stein, 3 Schindeln, 4 Metall, 5 Stoff/Fell. */
+export const K = { plain: 0, wood: 1, stone: 2, roof: 3, metal: 4, cloth: 5 } as const;
+const WOOD_SET = new Set([0x6e5036, 0x7d5c3e, 0x664a32, 0x3a2a1c, 0x4a3726, 0x5a4128, 0x5f452b, 0x6b4f33, 0x3a332c, 0x3d362f]);
+const STONE_SET = new Set([0x60666a, 0x5a5f63, 0x4b5156, 0x464c51, 0x5d6266, 0x6a6f72, 0x4c5257, 0x55595c]);
+const ROOF_SET = new Set([0x4b3b2c, 0x564433, 0x433426]);
+const METAL_SET = new Set([0xb98a3a, 0x2a2826, 0x1d1c1b]);
+function kindOf(c: number): number {
+  if (WOOD_SET.has(c)) return K.wood;
+  if (STONE_SET.has(c)) return K.stone;
+  if (ROOF_SET.has(c)) return K.roof;
+  if (METAL_SET.has(c)) return K.metal;
+  return K.plain;
+}
+
+/** Ein Material für die ganze Kulisse; Maserung, Gestein, Schindeln und Glanz entstehen im Shader. */
+function propMaterial(): THREE.MeshStandardMaterial {
+  const mat = new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.85 });
+  mat.onBeforeCompile = (sh) => {
+    sh.vertexShader = sh.vertexShader
+      .replace('#include <common>', '#include <common>\nattribute float kind;\nvarying float vKind;\nvarying vec3 vPW;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvKind = kind;\nvPW = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+    sh.fragmentShader = sh.fragmentShader
+      .replace(
+        '#include <common>',
+        `#include <common>
+varying float vKind;
+varying vec3 vPW;
+float ph(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float pn(vec2 p){ vec2 i = floor(p); vec2 f = fract(p); vec2 u = f*f*(3.0-2.0*f);
+  return mix(mix(ph(i), ph(i+vec2(1,0)), u.x), mix(ph(i+vec2(0,1)), ph(i+vec2(1,1)), u.x), u.y); }
+float pf(vec2 p){ return pn(p)*0.5 + pn(p*2.1)*0.3 + pn(p*4.3)*0.2; }`,
+      )
+      .replace(
+        '#include <roughnessmap_fragment>',
+        `#include <roughnessmap_fragment>
+{
+  vec3 n = normalize(cross(dFdx(vPW), dFdy(vPW)));
+  float up = abs(n.y);
+  vec2 side = abs(n.x) > abs(n.z) ? vPW.zy : vPW.xy;
+  vec3 col = diffuseColor.rgb;
+  if (vKind > 0.5 && vKind < 1.5) {
+    // Holz: Maserung entlang der Bohlen, Astlöcher, Fugen
+    vec2 q = up > 0.6 ? vPW.xz : side;
+    float grain = pf(vec2(q.x * 2.0, q.y * 55.0 + pf(q * 3.0) * 4.0));
+    float knots = smoothstep(0.82, 0.95, pn(q * 9.0));
+    float seam = smoothstep(0.92, 1.0, fract(q.y * 9.5));
+    col *= 0.72 + grain * 0.5;
+    col = mix(col, col * 0.45, knots * 0.7 + seam * 0.5);
+    roughnessFactor = 0.9;
+  } else if (vKind > 1.5 && vKind < 2.5) {
+    // Stein: Sprenkel, Risse, Moos auf Oberseiten
+    vec2 q = up > 0.6 ? vPW.xz : side;
+    float m = pf(q * 7.0);
+    float crack = smoothstep(0.035, 0.0, abs(pn(q * 4.0) - 0.5)) * 0.6;
+    col *= 0.78 + m * 0.42;
+    col *= 1.0 - crack;
+    float moss = smoothstep(0.55, 0.85, up) * smoothstep(0.45, 0.7, pf(vPW.xz * 3.0 + 7.0));
+    col = mix(col, vec3(0.20, 0.27, 0.13), moss * 0.75);
+    roughnessFactor = 0.95;
+  } else if (vKind > 2.5 && vKind < 3.5) {
+    // Schindeln: versetzte Reihen mit dunklen Kanten
+    float row = vPW.y * 16.0;
+    float off = mod(floor(row), 2.0) * 0.5;
+    float shx = fract((vPW.x + vPW.z) * 7.0 + off);
+    float edge = smoothstep(0.75, 1.0, fract(row)) + smoothstep(0.88, 1.0, shx) * 0.7;
+    col *= (0.8 + pf(vec2(floor((vPW.x + vPW.z) * 7.0 + off), floor(row))) * 0.45) * (1.0 - edge * 0.45);
+    roughnessFactor = 0.95;
+  } else if (vKind > 3.5 && vKind < 4.5) {
+    // Metall: Hämmerschlag-Glanz
+    col *= 0.85 + pf(vPW.xz * 30.0) * 0.3;
+    roughnessFactor = 0.35;
+  } else if (vKind > 4.5) {
+    col *= 0.85 + pf(vPW.xy * 40.0) * 0.25;
+  }
+  diffuseColor.rgb = col;
+}`,
+      )
+      .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nif (vKind > 3.5 && vKind < 4.5) metalnessFactor = 0.75;');
+  };
+  return mat;
 }
 
 const BOX = (w: number, h: number, d: number) => new THREE.BoxGeometry(w, h, d);
@@ -165,6 +249,57 @@ function longhouse(kit: Kit, scene: THREE.Scene, anim: Anim, side: Side, x: numb
     g(CYL(0.06, 0.07, h, 6), 0x4a3726, px, h / 2, pz);
     g(CONE(0.07, 0.16, 6), 0x4a3726, px, h + 0.08, pz);
   }
+  // Rahmenpfosten außen an den Längswänden und schräge Außenstützen
+  for (let i = -3; i <= 3; i++) {
+    for (const sz of [-1, 1]) {
+      g(BOX(0.07, 0.68, 0.07), DARK_WOOD, i * 0.42, 0.5, sz * 0.69);
+      if (i !== -2 || sz !== front) g(BOX(0.06, 0.7, 0.06), DARK_WOOD, i * 0.42, 0.42, sz * 0.86, { rx: sz * 0.42 });
+    }
+  }
+  // Traufbretter und Firstzier
+  for (const sz of [-1, 1]) g(BOX(3.25, 0.08, 0.04), 0x5a4128, 0, 0.74, sz * 0.93);
+  for (let i = -5; i <= 5; i++) g(CONE(0.05, 0.13, 4), 0x5a4128, i * 0.28, 1.79, 0, { ry: Math.PI / 4 });
+  // Tür: Bohlen mit Eisenbändern, halb geöffnet
+  const doorG = kit.at(x - 0.92, y, z + front * 0.73, front > 0 ? -0.9 : Math.PI + 0.9);
+  for (let i = 0; i < 4; i++) doorG(BOX(0.11, 0.6, 0.04), WOOD[i % 3], 0.06 + i * 0.11, 0.45, 0);
+  for (const hy of [0.25, 0.65]) doorG(BOX(0.46, 0.035, 0.05), 0x2a2826, 0.22, hy, 0.005, { k: K.metal });
+  doorG(new THREE.TorusGeometry(0.035, 0.008, 4, 10), GOLD, 0.38, 0.45, 0.03);
+  // Geweih über der Tür
+  g(BOX(0.12, 0.08, 0.06), 0xd8d0bc, -0.7, 0.92, front * 0.72);
+  for (const dx of [-1, 1]) {
+    g(CYL(0.012, 0.02, 0.26, 4), 0xd8d0bc, -0.7 + dx * 0.12, 1.02, front * 0.72, { rz: -dx * 0.8 });
+    g(CYL(0.01, 0.015, 0.12, 4), 0xd8d0bc, -0.7 + dx * 0.2, 1.12, front * 0.72, { rz: dx * 0.2 });
+  }
+  // Steinweg zur Tür
+  for (let i = 0; i < 5; i++) g(CYL(0.12, 0.13, 0.03, 6), 0x55595c, -0.7 + (i % 2) * 0.08 - 0.04, 0.02, front * (1.0 + i * 0.26), { ry: i, k: K.stone });
+  // Holzstapel an der Giebelseite
+  for (let r = 0; r < 3; r++) for (let i = 0; i < 5 - r; i++) g(CYL(0.055, 0.055, 0.5, 7), i % 2 ? 0x6b4f33 : 0x5a4128, -1.6, 0.06 + r * 0.1, -0.35 + i * 0.12 + r * 0.06, { rz: Math.PI / 2, k: K.wood });
+  // Waffengestell mit Speeren und Schild
+  g(BOX(0.05, 0.6, 0.05), DARK_WOOD, 1.25, 0.3, front * 1.2);
+  g(BOX(0.05, 0.6, 0.05), DARK_WOOD, 1.65, 0.3, front * 1.2);
+  g(BOX(0.46, 0.04, 0.05), DARK_WOOD, 1.45, 0.55, front * 1.2);
+  for (let i = 0; i < 3; i++) {
+    g(CYL(0.01, 0.012, 0.95, 4), 0x6e5036, 1.32 + i * 0.13, 0.48, front * 1.24, { rx: front * 0.15 });
+    g(CONE(0.025, 0.1, 4), 0x8a8f94, 1.32 + i * 0.13, 0.98, front * 1.31, { rx: front * 0.15, k: K.metal });
+  }
+  g(CYL(0.15, 0.15, 0.03, 12), side === 'A' ? 0x2a4f7d : 0x7a2a22, 1.08, 0.2, front * 1.28, { rx: Math.PI / 2 - front * 0.3 });
+  // glühende Fensterschlitze
+  for (const wx of [0.4, 1.0]) {
+    for (const sz of [-1, 1]) {
+      const slit = new THREE.Mesh(new THREE.PlaneGeometry(0.16, 0.06), new THREE.MeshBasicMaterial({ color: 0xffa040 }));
+      slit.position.set(x + wx, y + 0.62, z + sz * 0.682);
+      slit.rotation.y = sz > 0 ? 0 : Math.PI;
+      scene.add(slit);
+    }
+  }
+  // Laternen am Vordach
+  for (const dx of [-0.42, 0.42]) {
+    const lg = new THREE.Sprite(new THREE.SpriteMaterial({ map: mistTexture(), color: 0xffb060, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false }));
+    lg.position.set(x - 0.7 + dx, y + 0.85, z + front * 1.2);
+    lg.scale.setScalar(0.35);
+    scene.add(lg);
+    g(BOX(0.08, 0.1, 0.08), 0x2a2826, -0.7 + dx, 0.85, front * 1.2, { k: K.metal });
+  }
   // Türlicht
   const door = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.6), new THREE.MeshBasicMaterial({ color: 0xffa040 }));
   door.position.set(x - 0.7, y + 0.42, z + front * 0.695);
@@ -237,46 +372,210 @@ function watchtower(kit: Kit, scene: THREE.Scene, anim: Anim, x: number, y: numb
 }
 
 function runestone(kit: Kit, scene: THREE.Scene, anim: Anim, L: Layout, x: number, y: number, z: number, out: number) {
-  const g = kit.at(x, y, z, 0);
-  const sx = out * 0.5;
-  g(CYL(0.2, 0.26, 1.45, 5), 0x4c5257, sx, 0.72, -0.25, { s: [1, 1, 0.55], ry: 0.4 });
-  g(CONE(0.2, 0.22, 5), 0x4c5257, sx, 1.55, -0.25, { s: [1, 1, 0.55], ry: 0.4 });
-  // Steinkranz um die Kuppe (frei, wo Wege hinaufführen)
   const rand = rng(Math.round(x * 13 + z * 7));
-  for (let i = 0; i < 14; i++) {
-    const a = (i / 14) * Math.PI * 2;
+  // Steinplatten auf der Kuppe
+  for (let i = 0; i < 16; i++) {
+    const a = rand() * Math.PI * 2;
+    const r = 0.25 + rand() * 0.5;
+    const px = x + Math.cos(a) * r;
+    const pz = z + Math.sin(a) * r;
+    kit.add(CYL(0.11 + rand() * 0.06, 0.12 + rand() * 0.06, 0.035, 5 + Math.floor(rand() * 2)), 0x55595c, px, y + 0.012, pz, { ry: rand() * 3, k: K.stone });
+  }
+  // Kreis aus stehenden Steinen (frei, wo Wege hinaufführen)
+  for (let i = 0; i < 11; i++) {
+    const a = (i / 11) * Math.PI * 2 + 0.2;
     const px = x + Math.cos(a) * 0.86;
     const pz = z + Math.sin(a) * 0.86;
-    if (L.roadDist(px, pz) < 0.4) continue;
-    kit.add(ROCK(0.08 + rand() * 0.05), 0x5a5f63, px, y + 0.03, pz, { rx: rand() * 3, ry: rand() * 3, s: [1, 0.8 + rand() * 0.8, 1] });
+    if (L.roadDist(px, pz) < 0.42) continue;
+    const h = 0.22 + rand() * 0.22;
+    kit.add(CYL(0.06, 0.085, h, 5), 0x5d6266, px, y + h / 2 - 0.02, pz, { ry: a, rz: (rand() - 0.5) * 0.18, s: [1, 1, 0.6], k: K.stone });
+    kit.add(CONE(0.06, 0.08, 5), 0x5d6266, px, y + h + 0.015, pz, { ry: a, s: [1, 1, 0.6], k: K.stone });
   }
-  const glyph = new THREE.Mesh(
-    new THREE.PlaneGeometry(0.26, 0.7),
-    new THREE.MeshBasicMaterial({ map: runeGlyph(), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }),
+  // Opferschalen mit Kerzen
+  for (const [dx, dz] of [[-out * 0.45, -0.5], [out * 0.15, -0.62]]) {
+    const px = x + dx;
+    const pz = z + dz;
+    kit.add(CYL(0.07, 0.04, 0.05, 8), 0x2a2826, px, y + 0.04, pz, { k: K.metal });
+    kit.add(CYL(0.015, 0.015, 0.08, 5), 0xe8e0c8, px + 0.03, y + 0.1, pz);
+    addFire(scene, new THREE.Vector3(px + 0.03, y + 0.18, pz), 0xffc070, 0.12, anim, false);
+  }
+  // großer Runenstein, Schauseite zur Kamera, mit eingeritztem Schlangenband
+  const sx = x + out * 0.72;
+  const sz = z - 0.12;
+  const w = 0.62;
+  const h = 1.75;
+  const shape = new THREE.Shape();
+  shape.moveTo(-w / 2, 0);
+  shape.lineTo(w / 2, 0);
+  shape.lineTo(w / 2 + 0.02, h * 0.7);
+  shape.quadraticCurveTo(w / 2, h, 0.02, h);
+  shape.quadraticCurveTo(-w / 2, h * 0.98, -w / 2 - 0.03, h * 0.68);
+  shape.closePath();
+  const slabGeo = new THREE.ExtrudeGeometry(shape, { depth: 0.2, bevelEnabled: true, bevelThickness: 0.03, bevelSize: 0.03, bevelSegments: 2 });
+  // UVs der Schauseite auf die Steinform normieren
+  const uv = slabGeo.attributes.uv as THREE.BufferAttribute;
+  const pos = slabGeo.attributes.position as THREE.BufferAttribute;
+  for (let i = 0; i < uv.count; i++) uv.setXY(i, (pos.getX(i) + w / 2 + 0.05) / (w + 0.1), pos.getY(i) / (h + 0.05));
+  const tex = runestoneTextures();
+  const slab = new THREE.Mesh(
+    slabGeo,
+    new THREE.MeshStandardMaterial({ map: tex.color, emissiveMap: tex.glow, emissive: 0x7fe0ff, emissiveIntensity: 1.6, roughness: 0.92, bumpMap: tex.bump, bumpScale: 2.5 }),
   );
-  glyph.position.set(x + sx, y + 0.85, z - 0.25 + 0.115);
-  scene.add(glyph);
-  const light = new THREE.PointLight(0x7fe0ff, 1.6, 3, 1.8);
-  light.position.set(x + sx * 0.6, y + 0.9, z + 0.3);
+  slab.position.set(sx, y - 0.05, sz - 0.1);
+  slab.rotation.y = -out * 0.35;
+  slab.castShadow = slab.receiveShadow = true;
+  scene.add(slab);
+  // Fundamentsteine
+  for (let i = 0; i < 5; i++) kit.add(ROCK(0.1 + rand() * 0.05), 0x4c5257, sx + (i - 2) * 0.16, y + 0.04, sz + 0.12 + (rand() - 0.5) * 0.08, { rx: rand() * 3, ry: rand() * 3, s: [1, 0.6, 1] });
+  // leuchtender Runenring am Boden
+  const ring = new THREE.Mesh(
+    new THREE.PlaneGeometry(1.5, 1.5),
+    new THREE.MeshBasicMaterial({ map: groundRunes(), color: 0x7fe0ff, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0.5 }),
+  );
+  ring.rotation.x = -Math.PI / 2;
+  ring.position.set(x, y + 0.03, z);
+  scene.add(ring);
+  const light = new THREE.PointLight(0x7fe0ff, 1.8, 3.2, 1.8);
+  light.position.set(sx, y + 0.9, sz + 0.55);
   scene.add(light);
   anim.push((t) => {
-    light.intensity = 1.4 + Math.sin(t * 1.4 + x) * 0.35;
-    (glyph.material as THREE.MeshBasicMaterial).opacity = 0.8 + Math.sin(t * 1.4 + x) * 0.2;
+    const pulse = Math.sin(t * 1.3 + x) * 0.5 + 0.5;
+    light.intensity = 1.4 + pulse * 0.7;
+    (slab.material as THREE.MeshStandardMaterial).emissiveIntensity = 1.1 + pulse * 0.9;
+    ring.rotation.z = t * 0.05;
+    (ring.material as THREE.MeshBasicMaterial).opacity = 0.35 + pulse * 0.25;
   });
 }
 
-let glyphTex: THREE.Texture | null = null;
-function runeGlyph() {
-  glyphTex ??= canvasTex(64, 160, (c) => {
-    c.shadowColor = '#7fe0ff';
-    c.shadowBlur = 18;
-    c.fillStyle = '#d8f6ff';
-    c.font = 'bold 60px serif';
+let rsTex: { color: THREE.Texture; glow: THREE.Texture; bump: THREE.Texture } | null = null;
+function runestoneTextures() {
+  if (rsTex) return rsTex;
+  const W = 256;
+  const H = 640;
+  // Linienführung: Schlangenband entlang des Steinrands, Runen im Band, Knoten in der Mitte
+  const carve = (c: CanvasRenderingContext2D, stroke: string, glowOnly: boolean) => {
+    c.lineCap = 'round';
+    c.lineJoin = 'round';
+    const band = (inset: number, width: number) => {
+      c.lineWidth = width;
+      c.beginPath();
+      c.moveTo(inset + 6, H - 40);
+      c.lineTo(inset, H * 0.33);
+      c.quadraticCurveTo(inset + 4, 40 + inset * 0.4, W / 2, 34 + inset * 0.5);
+      c.quadraticCurveTo(W - inset - 4, 40 + inset * 0.4, W - inset, H * 0.33);
+      c.lineTo(W - inset - 6, H - 40);
+      c.stroke();
+    };
+    c.strokeStyle = stroke;
+    band(30, 4);
+    band(62, 4);
+    // Schlangenkopf und Schwanz
+    c.lineWidth = 5;
+    c.beginPath();
+    c.ellipse(W - 52, H - 40, 18, 11, 0.3, 0, Math.PI * 2);
+    c.stroke();
+    c.beginPath();
+    c.moveTo(46, H - 40);
+    c.quadraticCurveTo(30, H - 20, 60, H - 14);
+    c.stroke();
+    // Runen im Band
+    c.fillStyle = stroke;
+    c.font = 'bold 24px serif';
     c.textAlign = 'center';
-    c.fillText('ᛟ', 32, 64);
-    c.fillText('ᚱ', 32, 130);
+    c.textBaseline = 'middle';
+    const RUNE = 'ᚦᛁᚾᚷᚠᛖᛚᛞᚱᚢᚾᛟᛋᛏᚨᛁᚾᛒᛦᚴ';
+    for (let i = 0; i < 9; i++) {
+      c.save();
+      c.translate(46, H - 70 - i * 48);
+      c.rotate(-Math.PI / 2);
+      c.fillText(RUNE[i], 0, 0);
+      c.restore();
+      c.save();
+      c.translate(W - 46, H - 70 - i * 48);
+      c.rotate(Math.PI / 2);
+      c.fillText(RUNE[i + 9], 0, 0);
+      c.restore();
+    }
+    // Knotenmuster in der Mitte (Urnes-artige Schlingen)
+    c.lineWidth = glowOnly ? 4 : 5;
+    for (let k = 0; k < 3; k++) {
+      c.beginPath();
+      const cy = H * 0.42 + k * 78;
+      c.ellipse(W / 2, cy, 46, 32, k % 2 ? 0.6 : -0.6, 0, Math.PI * 2);
+      c.stroke();
+    }
+    c.beginPath();
+    c.moveTo(W / 2, H * 0.24);
+    c.lineTo(W / 2, H - 70);
+    c.stroke();
+  };
+  const color = canvasTex(W, H, (c) => {
+    const img = c.createImageData(W, H);
+    for (let y = 0; y < H; y++) {
+      for (let x = 0; x < W; x++) {
+        const v = 92 + (Math.sin(x * 0.07 + y * 0.03) + Math.sin(y * 0.11) * 0.6) * 9 + Math.random() * 26;
+        const o = (y * W + x) * 4;
+        img.data[o] = v * 0.92;
+        img.data[o + 1] = v * 0.97;
+        img.data[o + 2] = v;
+        img.data[o + 3] = 255;
+      }
+    }
+    c.putImageData(img, 0, 0);
+    // Flechten
+    for (let i = 0; i < 40; i++) {
+      c.fillStyle = `rgba(${120 + Math.random() * 40},${130 + Math.random() * 30},${70},${0.25 + Math.random() * 0.3})`;
+      c.beginPath();
+      c.arc(Math.random() * W, Math.random() * H, 3 + Math.random() * 12, 0, Math.PI * 2);
+      c.fill();
+    }
+    carve(c, 'rgba(25,28,30,0.95)', false);
   });
-  return glyphTex;
+  const glow = canvasTex(W, H, (c) => {
+    c.fillStyle = '#000';
+    c.fillRect(0, 0, W, H);
+    c.shadowColor = '#bff4ff';
+    c.shadowBlur = 8;
+    carve(c, '#dff8ff', true);
+  });
+  const bump = canvasTex(W, H, (c) => {
+    c.fillStyle = '#fff';
+    c.fillRect(0, 0, W, H);
+    carve(c, '#000', false);
+  });
+  bump.colorSpace = THREE.NoColorSpace;
+  rsTex = { color, glow, bump };
+  return rsTex;
+}
+
+let groundTex: THREE.Texture | null = null;
+function groundRunes() {
+  groundTex ??= canvasTex(256, 256, (c) => {
+    c.strokeStyle = '#fff';
+    c.fillStyle = '#fff';
+    c.shadowColor = '#fff';
+    c.shadowBlur = 6;
+    c.lineWidth = 2;
+    c.beginPath();
+    c.arc(128, 128, 118, 0, Math.PI * 2);
+    c.stroke();
+    c.beginPath();
+    c.arc(128, 128, 96, 0, Math.PI * 2);
+    c.stroke();
+    c.font = '18px serif';
+    c.textAlign = 'center';
+    c.textBaseline = 'middle';
+    const R = 'ᚠᚢᚦᚨᚱᚲᚷᚹᚺᚾᛁᛃᛇᛈᛉᛊᛏᛒᛖᛗᛚᛜᛞᛟ';
+    for (let i = 0; i < 24; i++) {
+      const a = (i / 24) * Math.PI * 2;
+      c.save();
+      c.translate(128 + Math.cos(a) * 107, 128 + Math.sin(a) * 107);
+      c.rotate(a + Math.PI / 2);
+      c.fillText(R[i], 0, 0);
+      c.restore();
+    }
+  });
+  return groundTex;
 }
 
 function bridge(kit: Kit, x: number, y: number, z: number) {
