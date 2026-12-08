@@ -194,7 +194,7 @@ export function renderHud(root: HTMLElement, state: MatchState, view: HudView, h
     d.style.setProperty('--r', `${(i - mid) * Math.min(7, 40 / Math.max(1, me.hand.length))}deg`);
     d.style.setProperty('--y', `${Math.abs(i - mid) ** 1.4 * 4}px`);
     d.style.setProperty('--i', String(i));
-    d.innerHTML = `<span class="cost">${c.cost}</span><span class="art ${c.event ? 'event' : c.type}" style="background-image:url('${artUrl(id)}')"></span><strong>${c.name}</strong><small>${cardText(id)}</small>${c.type === 'unit' ? `<span class="atk">${c.atk}</span><span class="hpv">${c.hp}</span>` : ''}`;
+    d.innerHTML = `<span class="gem" title="${c.rarity}"></span><span class="cost">${c.cost}</span><span class="art ${c.event ? 'event' : c.type}" style="background-image:url('${artUrl(id)}')"></span><strong>${c.name}</strong><small>${cardText(id)}</small>${c.type === 'unit' ? `<span class="atk">${c.atk}</span><span class="hpv">${c.hp}</span>` : ''}`;
     const t0 = view.drawn?.get(i);
     if (t0 !== undefined) {
       d.classList.add('drawn');

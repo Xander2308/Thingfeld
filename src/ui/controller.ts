@@ -457,7 +457,7 @@ export function startMatch(root: HTMLElement, opts: MatchOptions): void {
       const c = CARDS[dragStart.id];
       dragGhost = document.createElement('div');
       dragGhost.className = `card flying dragghost ${c.rarity}`;
-      dragGhost.innerHTML = `<span class="art" style="background-image:url('${artUrl(dragStart.id)}')"></span><strong>${c.name}</strong>`;
+      dragGhost.innerHTML = `<span class="gem"></span><span class="art" style="background-image:url('${artUrl(dragStart.id)}')"></span><strong>${c.name}</strong>`;
       root.querySelector('.game')!.append(dragGhost);
       render();
     }
@@ -673,7 +673,7 @@ export function startMatch(root: HTMLElement, opts: MatchOptions): void {
       const c = CARDS[id];
       const kind = c.type === 'unit' ? '' : c.type === 'banner' ? 'Banner' : c.event ? 'Ereignis' : 'Zauber';
       return `<button class="dcard2 ${c.rarity}" data-pick="${i}" style="--d:${i * 0.09}s">
-        <span class="cost">${c.cost}</span>
+        <span class="gem"></span><span class="cost">${c.cost}</span>
         <span class="art" style="background-image:url('${artUrl(id)}')"></span>
         <strong>${c.name}</strong>
         <em>${rarityName[c.rarity]}${kind ? ` · ${kind}` : ''}</em>
@@ -709,7 +709,7 @@ export function startMatch(root: HTMLElement, opts: MatchOptions): void {
     const c = CARDS[cardId];
     const g = document.createElement('div');
     g.className = `card flying ${c.rarity}`;
-    g.innerHTML = `<span class="art" style="background-image:url('${artUrl(cardId)}')"></span><strong>${c.name}</strong>`;
+    g.innerHTML = `<span class="gem"></span><span class="art" style="background-image:url('${artUrl(cardId)}')"></span><strong>${c.name}</strong>`;
     Object.assign(g.style, { left: `${start.left}px`, top: `${start.top}px`, width: `${start.width}px`, height: `${start.height}px` });
     root.querySelector('.game')!.append(g);
     const dx = to.x - (start.left + start.width / 2);

@@ -741,3 +741,73 @@ html, body { height: 100%; overflow: hidden; }
 .hqdelta { position: absolute; left: 50%; top: -6px; transform: translateX(-50%); font-family: var(--f-num, serif); font-weight: 800; font-size: 34px; color: #ff6a3c;
   -webkit-text-stroke: 3px #07090a; paint-order: stroke fill; text-shadow: 3px 3px 0 #07090a; pointer-events: none; animation: hqDelta 1.3s cubic-bezier(.2,.9,.25,1) both; }
 @keyframes hqDelta { 0% { opacity: 0; transform: translate(-50%, 10px) scale(.4); } 18% { opacity: 1; transform: translate(-50%, -26px) scale(1.35); } 30% { transform: translate(-50%, -30px) scale(1); } 75% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, -54px); } }
+
+/* ---------- Kartenrahmen je Seltenheit: Eisen · Silber · Runen-Holo · Gold ---------- */
+.card, .dcard2 { --metal: linear-gradient(150deg, #9aa1a4 0%, #545b5e 32%, #b9c0c2 52%, #3c4245 74%, #7d8487 100%);
+  --plate: linear-gradient(#f3e9d2, #ddd0b2); --plate-ink: #07090a; --gemc: radial-gradient(circle at 35% 30%, #e9eef0, #8a9295 55%, #4b5255); --glow: transparent; }
+.card.selten, .dcard2.selten { --metal: linear-gradient(150deg, #e3f3fc 0%, #6d9cbd 28%, #f4fbff 48%, #3f6b8c 70%, #a9cfe6 100%);
+  --gemc: radial-gradient(circle at 35% 30%, #dff4ff, #3f9be0 50%, #154a7a); --glow: rgba(111,192,255,.35); }
+.card.episch, .dcard2.episch { --metal: linear-gradient(150deg, #f0e2ff 0%, #8456cc 26%, #fbf4ff 46%, #5b33a0 68%, #c39cf0 100%);
+  --plate: linear-gradient(#f5ecff, #ddcdf2); --gemc: radial-gradient(circle at 35% 30%, #f6ecff, #a46cf0 50%, #4a1f8a); --glow: rgba(185,140,255,.45); }
+.card.legendaer, .dcard2.legendaer { --metal: linear-gradient(150deg, #fff4c4 0%, #d4a43a 24%, #fff9e0 42%, #a87c22 60%, #f6d575 80%, #8a6418 100%);
+  --plate: linear-gradient(#fff3c8, #e9c66a); --gemc: radial-gradient(circle at 35% 30%, #fff8d8, #ff9a2a 45%, #a3400e); --glow: rgba(255,198,90,.6); }
+
+/* Rahmen: Metall als Rand, dunkles Inneres, Tusche-Kontur außen */
+.layout3d .card, .card.flying, .dcard2 {
+  border: 5px solid transparent !important;
+  background: var(--tex-dots, none), linear-gradient(#0f2a2f, #0a1d21) padding-box, var(--metal) border-box !important;
+  box-shadow: 0 0 0 2px #07090a, 0 0 18px var(--glow), 0 12px 26px rgba(0,0,0,.65) !important; }
+.layout3d .card.selected { box-shadow: 0 0 0 2px #07090a, 0 0 0 5px #ffd76a, 0 0 30px rgba(255,215,106,.8) !important; }
+.layout3d .card .art, .card.flying .art, .dcard2 .art { border: 2px solid #07090a !important; box-shadow: 0 0 0 2px rgba(255,255,255,.12); position: relative; overflow: hidden; }
+.layout3d .card strong, .card.flying strong, .dcard2 strong { background: var(--plate) !important; color: var(--plate-ink) !important; border-block: 2px solid #07090a !important;
+  margin-inline: -1px; box-shadow: inset 0 1px 0 rgba(255,255,255,.6); }
+/* Seltenheits-Edelstein unten mittig auf dem Rahmen */
+.card .gem, .dcard2 .gem { position: absolute; left: 50%; bottom: -9px; width: 18px; height: 18px; transform: translateX(-50%) rotate(45deg); z-index: 3;
+  background: var(--gemc); border: 2px solid #07090a; border-radius: 3px; box-shadow: 0 0 8px var(--glow); }
+.dcard2 .gem { width: 24px; height: 24px; bottom: -13px; }
+.card.flying .gem { bottom: 4px; }
+.card.gewoehnlich .gem { box-shadow: none; }
+/* Eisen: Nieten in den Ecken */
+.layout3d .card.gewoehnlich::before, .dcard2.gewoehnlich::before { content: ''; position: absolute; inset: -4px; pointer-events: none; border-radius: 10px;
+  background: radial-gradient(circle at 6px 6px, #c9cfd1 0 2.5px, #2b3133 3px, transparent 3.5px), radial-gradient(circle at calc(100% - 6px) 6px, #c9cfd1 0 2.5px, #2b3133 3px, transparent 3.5px),
+    radial-gradient(circle at 6px calc(100% - 6px), #c9cfd1 0 2.5px, #2b3133 3px, transparent 3.5px), radial-gradient(circle at calc(100% - 6px) calc(100% - 6px), #c9cfd1 0 2.5px, #2b3133 3px, transparent 3.5px); }
+/* Silber: kühler Glanz beim Überfahren */
+.layout3d .card.selten::after, .dcard2.selten::after, .layout3d .card.episch::after, .dcard2.episch::after, .layout3d .card.legendaer::after, .dcard2.legendaer::after, .card.flying.legendaer::after {
+  content: ''; position: absolute; inset: 0; border-radius: 6px; pointer-events: none; z-index: 2; mix-blend-mode: screen;
+  background: linear-gradient(105deg, transparent 35%, rgba(255,255,255,.55) 48%, transparent 60%) no-repeat; background-size: 250% 100%; background-position: 160% 0; }
+.layout3d .card.selten:hover::after, .dcard2.selten:hover::after { animation: sheen .9s cubic-bezier(.4,0,.2,1); }
+@keyframes sheen { from { background-position: 160% 0; } to { background-position: -60% 0; } }
+/* Episch: Runen-Holofolie über dem Bild + regelmäßiger Schimmer */
+.layout3d .card.episch .art::after, .dcard2.episch .art::after, .layout3d .card.legendaer .art::after, .dcard2.legendaer .art::after {
+  content: ''; position: absolute; inset: 0; pointer-events: none; mix-blend-mode: color-dodge; opacity: .45;
+  background: linear-gradient(115deg, rgba(255,0,170,.0) 10%, rgba(255,80,200,.55) 25%, rgba(80,200,255,.55) 40%, rgba(120,255,160,.5) 55%, rgba(255,240,90,.55) 70%, rgba(255,0,170,0) 85%);
+  background-size: 300% 300%; animation: holo 5s ease-in-out infinite alternate; }
+.layout3d .card.episch:hover .art::after, .dcard2.episch:hover .art::after { opacity: .75; animation-duration: 1.6s; }
+@keyframes holo { 0% { background-position: 0% 50%; } 100% { background-position: 100% 50%; } }
+.layout3d .card.episch::after, .dcard2.episch::after { background-image: linear-gradient(105deg, transparent 38%, rgba(230,200,255,.6) 49%, transparent 58%); animation: sheen 1.4s cubic-bezier(.4,0,.2,1) 1.5s infinite; animation-duration: 4.5s; }
+/* Legendär: Gold mit Ornament-Ecken, goldener Lichtlauf, Holo, pulsierendes Glühen */
+.layout3d .card.legendaer .art::after, .dcard2.legendaer .art::after { opacity: .35; mix-blend-mode: overlay;
+  background: linear-gradient(115deg, transparent 15%, rgba(255,230,140,.8) 35%, rgba(255,160,60,.6) 50%, rgba(255,250,210,.8) 65%, transparent 85%); background-size: 300% 300%; }
+.layout3d .card.legendaer::after, .dcard2.legendaer::after, .card.flying.legendaer::after { background-image: linear-gradient(105deg, transparent 36%, rgba(255,240,180,.85) 48%, rgba(255,200,90,.4) 52%, transparent 62%);
+  animation: sheen 3.6s cubic-bezier(.4,0,.2,1) .4s infinite; }
+.layout3d .card.legendaer::before, .dcard2.legendaer::before { content: ''; position: absolute; inset: -9px; pointer-events: none; z-index: 1;
+  background:
+    radial-gradient(circle at 10px 10px, #fff3c0 0 3px, #a87c22 3.5px 6px, #07090a 6.5px 8px, transparent 8.5px),
+    radial-gradient(circle at calc(100% - 10px) 10px, #fff3c0 0 3px, #a87c22 3.5px 6px, #07090a 6.5px 8px, transparent 8.5px),
+    radial-gradient(circle at 10px calc(100% - 10px), #fff3c0 0 3px, #a87c22 3.5px 6px, #07090a 6.5px 8px, transparent 8.5px),
+    radial-gradient(circle at calc(100% - 10px) calc(100% - 10px), #fff3c0 0 3px, #a87c22 3.5px 6px, #07090a 6.5px 8px, transparent 8.5px); }
+.layout3d .card.legendaer, .dcard2.legendaer { animation: legGlow 2.8s ease-in-out infinite; }
+.layout3d .card.legendaer.drawn { animation: drawIn2 .9s both, legGlow 2.8s ease-in-out .9s infinite; }
+@keyframes legGlow { 50% { filter: drop-shadow(0 0 10px rgba(255,200,90,.75)); } }
+.dcard2.legendaer { animation: dcardIn .7s cubic-bezier(.2,.9,.25,1) var(--d) both, legGlow 2.8s ease-in-out 1s infinite; }
+.card.legendaer .gem, .dcard2.legendaer .gem { animation: gemPulse 2.2s ease-in-out infinite; }
+@keyframes gemPulse { 50% { box-shadow: 0 0 14px rgba(255,170,60,.95), 0 0 4px #fff; } }
+/* Kosten, Angriff, Leben passend zum Metall eingefasst */
+.layout3d .card .cost, .dcard2 .cost { box-shadow: 0 0 0 2px #07090a, 0 0 0 4px rgba(255,255,255,.25); }
+.layout3d .card.legendaer .cost, .dcard2.legendaer .cost { box-shadow: 0 0 0 2px #07090a, 0 0 0 5px #e2b552, 0 0 10px rgba(255,200,90,.7); }
+.layout3d .card.episch .cost, .dcard2.episch .cost { box-shadow: 0 0 0 2px #07090a, 0 0 0 5px #a77ae6; }
+.layout3d .card.selten .cost, .dcard2.selten .cost { box-shadow: 0 0 0 2px #07090a, 0 0 0 5px #8fc0e0; }
+.layout3d .card.disabled { filter: grayscale(.55) brightness(.75); opacity: .85; }
+@media (prefers-reduced-motion: reduce) { .card::after, .card .art::after, .card.legendaer { animation: none !important; } }
+
+.layout3d .card .cost, .dcard2 .cost, .layout3d .card .atk, .layout3d .card .hpv, .dcard2 .atk, .dcard2 .hpv { z-index: 4; }
