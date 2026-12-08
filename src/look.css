@@ -1,26 +1,31 @@
-html, body { margin: 0; height: 100%; background: #1b232a; overflow: hidden; font-family: system-ui, sans-serif; color: #f2ecdc; }
+@import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@500;700&display=swap');
+html, body { margin: 0; height: 100%; background: #07090b; overflow: hidden; font-family: Inter, system-ui, sans-serif; color: #e8dfcc; }
 #look { position: relative; height: 100%; display: flex; flex-direction: column; }
-.bar { display: flex; justify-content: space-between; align-items: center; padding: 10px 12px; background: linear-gradient(#141b21, #1b232a); z-index: 2; }
-.hp { font-weight: 800; font-size: 16px; padding: 4px 12px; border-radius: 999px; border: 2px solid #1d1a17; }
-.hp.a { background: #2f7de1; } .hp.b { background: #d8433a; }
-.turn { font-weight: 700; letter-spacing: .5px; color: #e9dcc0; }
+#look::after { content: ''; position: absolute; inset: 0; pointer-events: none; z-index: 1;
+  background: radial-gradient(ellipse at 50% 45%, transparent 55%, rgba(0,0,0,.65) 100%); }
+.bar { display: flex; justify-content: space-between; align-items: center; padding: 10px 12px; background: linear-gradient(#07090b, rgba(7,9,11,.6)); z-index: 2; position: relative; }
+.hp { font-family: Cinzel, serif; font-weight: 700; font-size: 16px; padding: 3px 12px; border-radius: 4px; background: rgba(10,10,12,.8); }
+.hp.a { border: 1.5px solid #4aa8ff; color: #9fd0ff; } .hp.b { border: 1.5px solid #ff5a2e; color: #ffab8f; }
+.turn { font-family: Cinzel, serif; font-weight: 600; letter-spacing: 1px; color: #c9a85c; font-size: 14px; }
 .stage { flex: 1; min-height: 0; position: relative; margin-bottom: 80px; }
 .stage canvas { display: block; touch-action: none; }
 .hand { position: absolute; left: 0; right: 0; bottom: 84px; height: 120px; display: flex; justify-content: center; align-items: flex-end; z-index: 2; pointer-events: none; }
-.hcard { pointer-events: auto; position: relative; width: 76px; height: 110px; margin: 0 -6px; border-radius: 10px; border: 3px solid #2a2420;
-  background: linear-gradient(#e8dcc0, #c9b48c); color: #2a2420; transform: translateY(var(--y)) rotate(var(--r)); transform-origin: 50% 120%;
-  box-shadow: 0 6px 14px rgba(0,0,0,.45); padding: 0; display: flex; flex-direction: column; align-items: center; font: inherit; transition: transform .15s; }
+.hcard { pointer-events: auto; position: relative; width: 76px; height: 110px; margin: 0 -6px; border-radius: 8px; border: 2px solid #6b6f73;
+  background: linear-gradient(#22262a, #121416); color: #e8dfcc; transform: translateY(var(--y)) rotate(var(--r)); transform-origin: 50% 120%;
+  box-shadow: 0 8px 18px rgba(0,0,0,.7); padding: 0; display: flex; flex-direction: column; align-items: center; font: inherit; transition: transform .15s; }
 .hcard:active, .hcard:hover { transform: translateY(-34px) rotate(0) scale(1.15); z-index: 5; }
-.hcard .art { width: 54px; height: 34px; margin-top: 7px; border-radius: 50% / 45%; border: 2px solid #2a2420; background: linear-gradient(#5f9ae8, #1d3f73); display: grid; place-items: center; color: #fff; font-size: 20px; }
-.hcard.selten .art { background: linear-gradient(#7fc2df, #1f5d78); } .hcard.episch .art { background: linear-gradient(#b48ae6, #4b2a78); } .hcard.legendaer .art { background: linear-gradient(#ffd27a, #a0641b); }
-.hcard.legendaer { border-color: #a0641b; }
-.hcard strong { font-size: 10px; margin-top: 3px; background: #2a2420; color: #f2ecdc; width: 100%; padding: 2px 0; }
-.hcard em { font-size: 9px; font-style: normal; font-weight: 700; color: #6b4f2e; }
-.hcard small { font-size: 7.5px; line-height: 1.15; padding: 1px 6px; text-align: center; overflow: hidden; flex: 1; }
-.hcard .cost { position: absolute; top: -10px; left: -10px; width: 28px; height: 28px; border-radius: 50%; background: #2f7de1; border: 2px solid #1d1a17; color: #fff; font-weight: 800; display: grid; place-items: center; }
-.hcard .atk, .hcard .hpv { position: absolute; bottom: -9px; width: 26px; height: 26px; border: 2px solid #1d1a17; color: #fff; font-weight: 800; font-size: 13px; display: grid; place-items: center; }
-.hcard .atk { left: -8px; background: #f0b429; transform: rotate(45deg); border-radius: 4px; } .hcard .atk { line-height: 1; }
-.hcard .hpv { right: -8px; background: #c8372c; border-radius: 50%; }
-.btns { position: absolute; left: 0; right: 0; bottom: 0; display: flex; gap: 8px; padding: 6px 12px 12px; z-index: 3; background: #1b232a; }
-.btns button { flex: 1; min-height: 46px; border-radius: 12px; border: 2px solid #1d1a17; font: 800 16px system-ui, sans-serif; }
-.btns .end { background: #d8433a; color: #fff; } .btns .ghost { background: #3a4650; color: #f2ecdc; }
+.hcard .art { width: 56px; height: 36px; margin-top: 7px; border-radius: 50% / 45%; border: 2px solid #8d9399; background: radial-gradient(#3d6a99, #0c1a2b); display: grid; place-items: center; color: #e8dfcc; font-size: 18px; }
+.hcard.selten { border-color: #5c8fb0; } .hcard.episch { border-color: #8b6cc4; }
+.hcard.legendaer { border-color: #d9b45c; box-shadow: 0 0 12px rgba(217,180,92,.45), 0 8px 18px rgba(0,0,0,.7); }
+.hcard.legendaer .art { border-color: #d9b45c; background: radial-gradient(#a0641b, #2b1a06); }
+.hcard strong { font-family: Cinzel, serif; font-size: 9.5px; margin-top: 4px; background: #0b0c0d; color: #e8dfcc; width: 100%; padding: 2px 0; letter-spacing: .3px; }
+.hcard em { font-size: 8.5px; font-style: normal; font-weight: 700; color: #c9a85c; }
+.hcard small { font-size: 7.5px; line-height: 1.15; padding: 1px 6px; text-align: center; overflow: hidden; flex: 1; color: #b9b2a3; }
+.hcard .cost { position: absolute; top: -9px; left: -9px; width: 26px; height: 26px; border-radius: 50%; background: radial-gradient(#3f8fd6, #12345a); border: 2px solid #0b0c0d; color: #fff; font-weight: 800; display: grid; place-items: center; font-size: 13px; }
+.hcard .atk, .hcard .hpv { position: absolute; bottom: -9px; width: 24px; height: 24px; border: 2px solid #0b0c0d; color: #fff; font-weight: 800; font-size: 12px; display: grid; place-items: center; }
+.hcard .atk { left: -7px; background: #d99a1e; transform: rotate(45deg); border-radius: 3px; }
+.hcard .hpv { right: -7px; background: #a8261c; border-radius: 50%; }
+.btns { position: absolute; left: 0; right: 0; bottom: 0; display: flex; gap: 8px; padding: 6px 12px 12px; z-index: 3; background: #07090b; }
+.btns button { flex: 1; min-height: 46px; border-radius: 6px; font-family: Cinzel, serif; font-weight: 700; font-size: 15px; letter-spacing: .5px; }
+.btns .end { background: linear-gradient(#8a2b17, #4a130a); color: #ffe2c8; border: 1.5px solid #d9b45c; }
+.btns .ghost { background: linear-gradient(#2a2e32, #15181a); color: #e8dfcc; border: 1.5px solid #6b6f73; }
