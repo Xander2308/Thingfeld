@@ -1,5 +1,6 @@
 import { CARDS } from '../core/cards';
 import { runesHeld } from '../core/draft';
+import { HQ_HP } from '../core/match';
 import type { MatchState } from '../core/types';
 
 export interface HudHandlers {
@@ -59,29 +60,48 @@ export function renderHud(root: HTMLElement, state: MatchState, view: HudView, h
               ? state.rules.mode === 'ap' ? `Aktionen: ${state.ap}/${state.rules.ap}` : 'Freier Zug'
             : '';
 
+  const hpBox = (side: 'A' | 'B') => {
+    const hp = Math.max(0, state.players[side].hqHp);
+    const pct = Math.max(0, Math.min(100, (hp / HQ_HP) * 100));
+    return `<div class="hpbox ${side === 'A' ? 'a' : 'b'}${state.active === side && !state.winner ? ' active' : ''}">
+      <span class="lbl">${sideName(side)}</span><span class="hpbar"><i style="width:${pct}%"></i></span><b>${hp}</b></div>`;
+  };
+  const pips = state.rules.mode === 'ap' && state.phase === 'aktion' && !state.winner
+    ? `<span class="pips" aria-label="${state.ap} von ${state.rules.ap} Aktionen">${Array.from({ length: state.rules.ap }, (_, i) => `<i class="${i < state.ap ? 'on' : ''}"></i>`).join('')}</span>`
+    : '';
+  const crystals = Array.from({ length: Math.max(me.maxMana, 1) }, (_, i) => `<i class="${i < me.mana ? 'on' : ''}"></i>`).join('');
+  const events = (state.events ?? [])
+    .filter((e) => state.turn <= e.until)
+    .map((e) => `<span class="evchip">${e.id === 'fjordfrost' ? '❄ Fjordfrost' : '☁ Bergnebel'} · ${e.until - state.turn + 1}</span>`)
+    .join('');
+  const turnLabel = state.winner ? phaseText : view.aiThinking ? 'Gegner am Zug' : state.phase === 'aktion' ? 'Dein Zug' : phaseText;
+
   root.innerHTML = `
     <div class="status">
-      <span class="hq a">Blau ${Math.max(0, state.players.A.hqHp)}♥</span>
-      <span class="phase">${phaseText}</span>
-      <span class="hq b">Rot ${Math.max(0, state.players.B.hqHp)}♥</span>
-      <button class="help hist" aria-label="Verlauf">☰</button>
-      <button class="help" aria-label="Regeln">?</button>
+      ${hpBox('A')}
+      <span class="phase"><span class="turn">${turnLabel}</span>${pips}</span>
+      ${hpBox('B')}
+      <span class="tools"><button class="help hist" aria-label="Verlauf">☰</button><button class="help" aria-label="Regeln">?</button></span>
     </div>
     <div class="bar">
-      <span class="mana">Mana ${me.mana}/${me.maxMana} · Einheiten ${state.units.filter((u) => u.side === view.humanSide).length}/5</span>
-      ${(state.events ?? []).filter((e) => state.turn <= e.until).map((e) => `<span class="evchip">${e.id === 'fjordfrost' ? '❄ Fjordfrost' : '☁ Bergnebel'} · ${e.until - state.turn + 1} Züge</span>`).join('')}
-      <span class="who">ᚱ ${runesHeld(state, view.humanSide)} · Runde ${state.players[state.active].round}${state.players[state.active].round % 3 === 2 ? ' · Draft nächste Runde' : ''}</span>
+      <span class="mana" title="Mana ${me.mana}/${me.maxMana}"><span class="crystals">${crystals}</span><b>${me.mana}/${me.maxMana}</b></span>
+      <span class="stat" title="Einheiten auf dem Feld">⚔ ${state.units.filter((u) => u.side === view.humanSide).length}/5</span>
+      <span class="stat" title="Gehaltene Runen">ᚱ ${runesHeld(state, view.humanSide)}</span>
+      <span class="stat" title="Runde">Runde ${state.players[state.active].round}${state.players[state.active].round % 3 === 2 ? ' · Draft bald' : ''}</span>
+      ${events ? `<span class="events">${events}</span>` : ''}
     </div>
     <div class="info">${view.infoHtml}</div>
     <div class="buttons"></div>
+    <div class="handhead"><span>Hand</span><span>${me.hand.length}/7 · Deck ${me.deck.length}</span></div>
     <div class="hand"></div>
-    <div class="log">${lastTurn(state.log)}</div>
+    <details class="log" open><summary>Letzter Zug</summary>${lastTurn(state.log)}</details>
   `;
   const buttons = root.querySelector<HTMLDivElement>('.buttons')!;
   const add = (label: string, fn: () => void, primary = false) => {
     const b = document.createElement('button');
     b.textContent = label;
     if (primary) b.classList.add('primary');
+    else b.classList.add('secondary');
     b.onclick = fn;
     buttons.append(b);
   };
