@@ -1583,3 +1583,26 @@ html, body { height: 100%; overflow: hidden; }
 .side header.plate .onturn { flex-shrink: 0; white-space: nowrap; }
 @media (min-width: 900px) and (orientation: landscape) { .buffbanner { top: 128px; } }
 .tfcard strong.long > span { font-size: .84em; letter-spacing: -.01em; }
+
+/* ===== Hand-Maske v11: eine gerade Kante an der Goldlinie für alle Karten =====
+   Statt jede Karte einzeln zu beschneiden, schneidet die Hand als Ganzes exakt
+   an ihrer Unterkante (= Goldlinie) ab. Oben/seitlich bleibt alles frei. */
+.layout3d .hand { clip-path: inset(-200vh -100vw 0 -100vw) !important; }
+.layout3d .hand .tfcard,
+.layout3d .hand .tfcard.hov,
+.layout3d .hand .tfcard.selected,
+.layout3d .hand .tfcard.dragging { clip-path: none !important; }
+/* Tiefe: leichter Schatten, wo die Karten hinter der Linie verschwinden */
+.layout3d .hand::after { content: ''; position: absolute; left: -40px; right: -40px; bottom: 0; height: 22px; z-index: 200;
+  pointer-events: none; background: linear-gradient(to bottom, rgba(5,8,9,0), rgba(5,8,9,.55)); }
+/* Ziehen: neue Karte fliegt komplett sichtbar ein, zeigt sich kurz und legt sich dann hinter die Linie */
+.layout3d .hand .tfcard.drawn { animation: drawIn3 1.35s both !important; }
+.layout3d .hand .tfcard.legendaer.drawn { animation: drawIn3 1.35s both, legGlow 2.8s ease-in-out 1.35s infinite !important; }
+@keyframes drawIn3 {
+  0%   { translate: 36vw -38vh; rotate: 26deg; scale: .5; opacity: 0; animation-timing-function: cubic-bezier(.22,.9,.3,1); }
+  10%  { opacity: 1; }
+  42%  { translate: 0 calc(var(--vis) - var(--ch) - 26px); rotate: -2deg; scale: 1.08; animation-timing-function: ease-in-out; }
+  68%  { translate: 0 calc(var(--vis) - var(--ch) - 22px); rotate: 0deg; scale: 1.04; animation-timing-function: cubic-bezier(.5,0,.2,1); }
+  100% { translate: 0 0; rotate: 0deg; scale: 1; }
+}
+@media (prefers-reduced-motion: reduce) { .layout3d .hand .tfcard.drawn { animation: none !important; } }

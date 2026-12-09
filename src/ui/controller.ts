@@ -731,7 +731,7 @@ export function startMatch(root: HTMLElement, opts: MatchOptions): void {
   function trackDraws() {
     const hand = state.players[humanSide()].hand;
     const nowT = performance.now();
-    for (const [i, t] of drawn) if (nowT - t > 900 || i >= hand.length) drawn.delete(i);
+    for (const [i, t] of drawn) if (nowT - t > 1500 || i >= hand.length) drawn.delete(i);
     if (hand.length > lastHand.length && hand.slice(0, lastHand.length).every((c, i) => c === lastHand[i])) {
       for (let i = lastHand.length; i < hand.length; i++) drawn.set(i, nowT + (i - lastHand.length) * 140);
     }
