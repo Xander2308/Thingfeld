@@ -1,6 +1,5 @@
 import type { Faction, Rules } from '../core/types';
 import { HERO_POWERS } from '../core/heroes';
-import { STARTDECK } from '../core/cards';
 import { startMatch } from './controller';
 import { artUrl } from './render-hud';
 import { MAPS } from '../core/maps';
@@ -28,22 +27,23 @@ try {
   if (saved?.fa && saved?.fb && saved?.mode) last = saved;
 } catch { /* Speicher nicht verfügbar */ }
 
+const FRAME: Record<Faction, string> = { asen: 'legendaer', joetunn: 'selten', vanen: 'legendaer vanen', zwerge: 'gewoehnlich' };
+
 export function showMenu(root: HTMLElement): void {
   let { fa, fb, mode } = last;
   let map = last.map && MAPS[last.map] ? last.map : 'referenz-v2';
-  const card = (f: FactionInfo, side: 'a' | 'b') => {
+  // Große Volk-Karte im Stil der Spielkarten (Rahmen, Schriftrolle, Pergament)
+  const big = (f: FactionInfo) => {
     const hp = HERO_POWERS[f.id];
-    const sel = (side === 'a' ? fa : fb) === f.id;
-    return `<button class="fcard f-${f.id}${sel ? ' sel' : ''}" data-side="${side}" data-f="${f.id}" aria-pressed="${sel}">
-      <span class="fart" style="background-image:url('${artUrl(f.art)}')"></span>
-      <span class="fname">${f.name}</span>
-      <span class="ftag">${f.tag}</span>
-      <span class="fhero"><i>${hp.icon}</i><b>${hp.name}</b><small>${hp.cost} Mana · ${hp.text}</small></span>
-      <span class="fstyle">${f.style} · ${STARTDECK[f.id].length} Karten</span>
+    return `<button class="fcard tfcard ${FRAME[f.id]}" data-side="a" data-f="${f.id}">
+      <span class="cost"><b>${hp.cost}</b></span>
+      <span class="art" style="background-image:url('${artUrl(f.art)}')"></span>
+      <strong><span>${f.name}</span></strong><em class="ctype">${hp.icon} ${hp.name}</em>
+      <small><span><b>${hp.text}</b><br><i>${f.style}</i></span></small>
     </button>`;
   };
-  const render = () => {
-    root.innerHTML = `
+  const small = (f: FactionInfo) => `<button class="fchip f-${f.id}" data-side="b" data-f="${f.id}"><span class="fart" style="background-image:url('${artUrl(f.art)}')"></span><span class="fname">${f.name}</span></button>`;
+  root.innerHTML = `
     <div class="menu2">
       <div class="mbg">${['thor', 'reifriese', 'freyja', 'durin', 'fenrir', 'walkuere'].map((id, i) => `<span style="--i:${i};background-image:url('${artUrl(id)}')"></span>`).join('')}</div>
       <header class="mhead">
@@ -52,54 +52,76 @@ export function showMenu(root: HTMLElement): void {
       </header>
       <section class="mrow">
         <h2>Gegner</h2>
-        <div class="seg">${MODES.map((m) => `<button data-mode="${m.id}" class="${m.id === mode ? 'on' : ''}"><b>${m.label}</b><small>${m.sub}</small></button>`).join('')}</div>
+        <div class="seg">${MODES.map((m) => `<button data-mode="${m.id}"><b>${m.label}</b><small>${m.sub}</small></button>`).join('')}</div>
       </section>
       <section class="mrow">
         <h2>Dein Volk <small>(Blau, unten)</small></h2>
-        <div class="fgrid">${FACTIONS.map((f) => card(f, 'a')).join('')}</div>
+        <div class="fgrid">${FACTIONS.map(big).join('')}</div>
       </section>
       <section class="mrow">
-        <h2>${mode === 'hot' ? 'Volk von Spieler 2' : 'Volk des Gegners'} <small>(Rot, oben)</small></h2>
-        <div class="fgrid small">${FACTIONS.map((f) => card(f, 'b')).join('')}</div>
+        <h2 class="opph"></h2>
+        <div class="fgrid small">${FACTIONS.map(small).join('')}</div>
       </section>
       <section class="mrow">
         <h2>Schlachtfeld</h2>
-        <div class="seg maps">${Object.entries(MAPS).map(([id, m]) => `<button data-map="${id}" class="${id === map ? 'on' : ''}"><b>${m.name}</b><small>${m.text}</small></button>`).join('')}</div>
+        <div class="seg maps">${Object.entries(MAPS).map(([id, m]) => `<button data-map="${id}"><b>${m.name}</b><small>${m.text}</small></button>`).join('')}</div>
       </section>
       <div class="mgo">
         <button class="primary go" id="go"><span>⚔</span> In die Schlacht</button>
         <button class="tut" id="tut">Tutorial spielen</button>
       </div>
-      <select id="mode" hidden>${MODES.map((m) => `<option value="${m.id}" ${m.id === mode ? 'selected' : ''}>${m.label}</option>`).join('')}</select>
-      <select id="fa" hidden>${FACTIONS.map((f) => `<option value="${f.id}" ${f.id === fa ? 'selected' : ''}>${f.name}</option>`).join('')}</select>
-      <select id="fb" hidden>${FACTIONS.map((f) => `<option value="${f.id}" ${f.id === fb ? 'selected' : ''}>${f.name}</option>`).join('')}</select>
+      <select id="mode" hidden>${MODES.map((m) => `<option value="${m.id}">${m.label}</option>`).join('')}</select>
+      <select id="fa" hidden>${FACTIONS.map((f) => `<option value="${f.id}">${f.name}</option>`).join('')}</select>
+      <select id="fb" hidden>${FACTIONS.map((f) => `<option value="${f.id}">${f.name}</option>`).join('')}</select>
     </div>`;
-    root.querySelectorAll<HTMLButtonElement>('[data-mode]').forEach((b) => (b.onclick = () => { mode = b.dataset.mode as Mode; render(); }));
-    root.querySelectorAll<HTMLButtonElement>('[data-map]').forEach((b) => (b.onclick = () => { map = b.dataset.map!; render(); }));
-    root.querySelectorAll<HTMLButtonElement>('.fcard').forEach((b) => (b.onclick = () => {
-      if (b.dataset.side === 'a') fa = b.dataset.f as Faction; else fb = b.dataset.f as Faction;
-      render();
-    }));
-    const start = (tutorial: boolean) => {
-      // Werte aus den (versteckten) Feldern lesen – so funktionieren auch Tests, die sie direkt setzen
-      const m = root.querySelector<HTMLSelectElement>('#mode')!.value as Mode;
-      const a = root.querySelector<HTMLSelectElement>('#fa')!.value as Faction;
-      const b = root.querySelector<HTMLSelectElement>('#fb')!.value as Faction;
-      last = { fa: a, fb: b, mode: m, map };
-      try { localStorage.setItem('tf.menu', JSON.stringify(last)); } catch { /* egal */ }
-      startMatch(root, {
-        seed: Number(new URLSearchParams(location.search).get('seed')) || Date.now() % 1_000_000,
-        factions: tutorial ? { A: 'asen', B: 'joetunn' } : { A: a, B: b },
-        ai: tutorial || m !== 'hot' ? 'B' : null,
-        aiDepth: tutorial || m === 'ai1' ? 1 : 2,
-        rules: RULES_3AP,
-        tutorial,
-        mapId: map,
-        onExit: () => showMenu(root),
-      });
-    };
-    root.querySelector<HTMLButtonElement>('#go')!.onclick = () => start(false);
-    root.querySelector<HTMLButtonElement>('#tut')!.onclick = () => start(true);
+  const $ = <T extends Element>(q: string) => root.querySelector<T>(q)!;
+  // Nur Zustände umschalten – kein Neuaufbau, damit nichts flackert
+  const sync = () => {
+    root.querySelectorAll<HTMLButtonElement>('[data-mode]').forEach((b) => b.classList.toggle('on', b.dataset.mode === mode));
+    root.querySelectorAll<HTMLButtonElement>('[data-map]').forEach((b) => b.classList.toggle('on', b.dataset.map === map));
+    root.querySelectorAll<HTMLButtonElement>('[data-f]').forEach((b) => {
+      const sel = (b.dataset.side === 'a' ? fa : fb) === b.dataset.f;
+      b.classList.toggle('sel', sel);
+      b.setAttribute('aria-pressed', String(sel));
+    });
+    $<HTMLElement>('.opph').innerHTML = `${mode === 'hot' ? 'Volk von Spieler 2' : 'Volk des Gegners'} <small>(Rot, oben)</small>`;
+    $<HTMLSelectElement>('#mode').value = mode;
+    $<HTMLSelectElement>('#fa').value = fa;
+    $<HTMLSelectElement>('#fb').value = fb;
   };
-  render();
+  root.querySelectorAll<HTMLButtonElement>('[data-mode]').forEach((b) => (b.onclick = () => { mode = b.dataset.mode as Mode; sync(); }));
+  root.querySelectorAll<HTMLButtonElement>('[data-map]').forEach((b) => (b.onclick = () => { map = b.dataset.map!; sync(); }));
+  root.querySelectorAll<HTMLButtonElement>('[data-f]').forEach((b) => (b.onclick = () => {
+    if (b.dataset.side === 'a') fa = b.dataset.f as Faction; else fb = b.dataset.f as Faction;
+    sync();
+  }));
+  // Neigung (Parallaxe) wie bei den Spielkarten
+  root.querySelectorAll<HTMLElement>('.fcard').forEach((el) => {
+    el.addEventListener('pointermove', (e) => {
+      const r = el.getBoundingClientRect();
+      el.style.setProperty('--px', String(((e.clientX - r.left) / r.width) * 2 - 1));
+      el.style.setProperty('--py', String(((e.clientY - r.top) / r.height) * 2 - 1));
+    });
+    el.addEventListener('pointerleave', () => { el.style.removeProperty('--px'); el.style.removeProperty('--py'); });
+  });
+  const start = (tutorial: boolean) => {
+    const m = $<HTMLSelectElement>('#mode').value as Mode;
+    const a = $<HTMLSelectElement>('#fa').value as Faction;
+    const b = $<HTMLSelectElement>('#fb').value as Faction;
+    last = { fa: a, fb: b, mode: m, map };
+    try { localStorage.setItem('tf.menu', JSON.stringify(last)); } catch { /* egal */ }
+    startMatch(root, {
+      seed: Number(new URLSearchParams(location.search).get('seed')) || Date.now() % 1_000_000,
+      factions: tutorial ? { A: 'asen', B: 'joetunn' } : { A: a, B: b },
+      ai: tutorial || m !== 'hot' ? 'B' : null,
+      aiDepth: tutorial || m === 'ai1' ? 1 : 2,
+      rules: RULES_3AP,
+      tutorial,
+      mapId: map,
+      onExit: () => showMenu(root),
+    });
+  };
+  $<HTMLButtonElement>('#go').onclick = () => start(false);
+  $<HTMLButtonElement>('#tut').onclick = () => start(true);
+  sync();
 }
