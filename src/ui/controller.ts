@@ -172,7 +172,7 @@ export function startMatch(root: HTMLElement, opts: MatchOptions): void {
     setTimeout(() => ld?.remove(), 900);
     root.querySelector('.game')!.classList.add('intro');
     board.intro(() => coinFlip());
-    if (location.search.includes('debug')) (window as unknown as Record<string, unknown>).__tf = { screenOf: (id: string, h?: number) => board!.screenOf(id, h), state: () => state, zoomed: () => board!.isZoomed(), mutate: (f: (s: MatchState) => MatchState) => { state = f(state); render(); } };
+    if (location.search.includes('debug')) (window as unknown as Record<string, unknown>).__tf = { screenOf: (id: string, h?: number) => board!.screenOf(id, h), state: () => state, zoomed: () => board!.isZoomed(), coin: (blue: boolean) => board!.coinToss(blue, () => {}), mutate: (f: (s: MatchState) => MatchState) => { state = f(state); render(); } };
     render();
   }, 30));
   const ro = new ResizeObserver(() => board?.resize());
@@ -744,21 +744,24 @@ export function startMatch(root: HTMLElement, opts: MatchOptions): void {
     if (disposed) return;
     const youStart = !opts.ai || firstSide === humanSide();
     const el = document.createElement('div');
-    el.className = 'coinflip';
-    el.innerHTML = `<div class="coinstage"><div class="coin ${youStart ? 'you' : 'foe'}"><div class="face front"><span>ᚱ</span><em>Du</em></div><div class="face back"><span>ᚹ</span><em>Gegner</em></div></div><div class="cshadow"></div></div>
-      <div class="cres"><b>${!opts.ai ? `${sideName(firstSide)} beginnt` : youStart ? 'Du beginnst' : 'Der Gegner beginnt'}</b><span>${youStart && opts.ai ? 'Der Gegner erhält im ersten Zug +1 Mana' : 'Du erhältst im ersten Zug +1 Mana'}</span></div>`;
+    el.className = 'coinflip coin3d';
+    el.innerHTML = `<div class="cres"><b>${!opts.ai ? `${sideName(firstSide)} beginnt` : youStart ? 'Du beginnst' : 'Der Gegner beginnt'}</b><span>${youStart && opts.ai ? 'Der Gegner erhält im ersten Zug +1 Mana' : 'Du erhältst im ersten Zug +1 Mana'}</span></div>`;
     root.querySelector('.game')!.append(el);
-    setTimeout(() => el.classList.add('done'), 2200);
-    setTimeout(() => {
+    const finish = () => {
       el.classList.add('out');
-      setTimeout(() => el.remove(), 500);
+      setTimeout(() => el.remove(), 600);
       introDone = true;
       lastHand = [];
       root.querySelector('.game')!.classList.remove('intro');
       announce(youStart ? 'Du bist am Zug' : 'Gegner ist am Zug', '', firstSide);
       render();
       scheduleAi();
-    }, 3900);
+    };
+    let finished = false;
+    const once = () => { if (!finished) { finished = true; finish(); } };
+    // Münze landet in der Mitte, dann erscheint der Schriftzug darüber
+    board!.coinToss(firstSide === 'A', () => el.classList.add('done'), once);
+    setTimeout(once, 6000); // Sicherheitsnetz
   }
 
   /** Ende: Sieg oder Niederlage als großer Abschluss. */

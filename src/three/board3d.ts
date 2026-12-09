@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { clamp01, inBack, inCubic, inQuad, outBack, outCubic, outElastic, outExpo, outQuad, seg, wobble } from './ease';
+import { clamp01, inBack, inCubic, inOutCubic, inOutSine, inQuad, outBack, outCubic, outElastic, outExpo, outQuad, seg, wobble } from './ease';
 import { effectiveAtk } from '../core/abilities';
 import { CARDS } from '../core/cards';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
@@ -9,7 +9,8 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import type { MatchState, Side, Unit } from '../core/types';
 import { rng } from './noise';
 import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
-import { buildProps, FIRE } from './props';
+import { buildProps, INTRO, FIRE } from './props';
+import { tossCoin } from './coin';
 import { buildVegetation } from './veg';
 import { type Anim, buildSky, buildTerrain, buildWater, canvasTex, type Layout, makeLayout, placeY, toWorld } from './world';
 
@@ -30,7 +31,7 @@ export interface BoardFx {
 }
 
 const MOVE_DUR = 0.62;
-const INTRO_DUR = 3.2;
+const INTRO_DUR = 5.2;
 const MELEE_DUR = 0.82;
 const RANGED_DUR = 0.6;
 const HIT_DUR = 0.55;
@@ -66,6 +67,8 @@ export interface Board3D {
   setInsets(i: { top: number; right: number; bottom: number; left: number }): void;
   /** Auftakt: Kamera fährt aus dem Nebel heran, danach leuchten die Wege auf. */
   intro(onDone?: () => void): void;
+  /** Münzwurf: echte 3D-Münze landet in der Mitte (blau oben = Blau beginnt). */
+  coinToss(blueUp: boolean, onLanded: () => void, onGone?: () => void): void;
   isZoomed(): boolean;
   resize(): void;
   dispose(): void;
@@ -90,7 +93,8 @@ export function createBoard3D(container: HTMLElement, state: MatchState, opts: {
   scene.fog = new THREE.FogExp2(0x1d2b36, 0.012);
 
   const camera = new THREE.PerspectiveCamera(38, 1, 0.1, 220);
-  scene.add(new THREE.HemisphereLight(0x7f97b8, 0x2a2018, 1.15));
+  const hemi = new THREE.HemisphereLight(0x7f97b8, 0x2a2018, 1.15);
+  scene.add(hemi);
   const moon = new THREE.DirectionalLight(0xb4c8ff, 2.6);
   moon.position.set(-7, 13, 7);
   moon.castShadow = true;
@@ -903,29 +907,45 @@ export function createBoard3D(container: HTMLElement, state: MatchState, opts: {
     const pitch = THREE.MathUtils.degToRad(basePitch + (zoom - 1) * 4);
     const dist = camDist / zoom;
     camera.position.set(pan.x + tilt.x * 0.8, Math.sin(pitch) * dist, pan.y + Math.cos(pitch) * dist + 0.9 / zoom + tilt.y * 0.4);
-    const ik = (t - introT0) / INTRO_DUR;
-    if (ik >= 0 && ik < 1.4) {
-      // Kamerafahrt: von hoch oben und weit weg heran, leicht schwenkend
-      const cam = clamp01(ik / 0.62);
-      const e = 1 - Math.pow(1 - cam, 4);
-      const far = 1 - e;
+    const dbgT = (window as unknown as { __tfIntroT?: number }).__tfIntroT; // nur für Tests
+    const ts = dbgT ?? t - introT0; // Sekunden seit Intro-Beginn
+    if (ts >= 0 && ts < INTRO_DUR + 0.4) {
+      // 1) Kamerafahrt: von hoch oben heran, leicht schwenkend – die Welt ist noch dunkel
+      const cam = clamp01(ts / 2.1);
+      const far = Math.pow(1 - cam, 4);
       camera.position.multiplyScalar(1 + far * 1.4);
       camera.position.y += far * 9;
       camera.position.x += Math.sin(far * 1.6) * 6 * far;
       camera.lookAt(pan.x, -0.3 / zoom, pan.y + 0.9 / zoom);
-      if (scene.fog instanceof THREE.FogExp2) scene.fog.density = 0.012 + far * 0.05;
-      // Wege leuchten nacheinander auf (von der Mitte nach außen), mit kurzem Überstrahlen
+      // 2) Schreine erwachen
+      INTRO.shrine = outBack(clamp01((ts - 0.7) / 0.8), 2.2);
+      // 3) Wege laufen von den Schreinen zu den Langhäusern
       for (const l of pathLines) {
-        const lk = clamp01((ik - 0.55 - l.d * 0.025) / 0.18);
-        const glow = lk < 1 ? outBack(lk, 3) : 1;
-        (l.m.material as THREE.MeshBasicMaterial).opacity = l.base * (lk <= 0 ? 0 : glow * (1 + 1.2 * Math.sin(lk * Math.PI)));
+        const lk = clamp01((ts - 1.4 - l.d * 0.34) / 0.42);
+        const mat = l.m.material as THREE.MeshBasicMaterial;
+        l.m.geometry.setDrawRange(0, Math.max(0, Math.floor((inOutCubic(lk) * l.n) / 6) * 6));
+        mat.opacity = l.base * (lk <= 0 ? 0 : 1 + 1.6 * Math.sin(lk * Math.PI));
       }
-      if (ik > 0.62) for (const [, m] of markers) m.visible = true;
-    } else if (ik >= 1.4 && !introSettled && introT0 > -50) {
-      // Langsame Geräte: letzten Intro-Zustand sicher herstellen (Nebel weg, Wege und Ringe sichtbar)
+      // 4) Fackeln entzünden sich
+      INTRO.torch = clamp01((ts - 2.8) / 0.9);
+      // 5) Die Welt wird langsam hell
+      const br = inOutSine(clamp01((ts - 3.0) / 1.7));
+      hemi.intensity = 1.15 * (0.22 + 0.78 * br);
+      moon.intensity = 2.6 * (0.12 + 0.88 * br);
+      rim.intensity = 0.9 * (0.3 + 0.7 * br);
+      renderer.toneMappingExposure = 1.6 * (0.55 + 0.45 * br);
+      if (scene.fog instanceof THREE.FogExp2) scene.fog.density = 0.012 + far * 0.05 + (1 - br) * 0.02;
+      if (ts > 3.2) for (const [, m] of markers) m.visible = true;
+      // 6) Zum Schluss erstrahlen die Runensteine (mit Überstrahlen)
+      const sk = clamp01((ts - 4.4) / 0.8);
+      INTRO.stones = sk <= 0 ? 0.15 : 0.15 + 0.85 * sk + Math.sin(sk * Math.PI) * 1.6;
+    } else if (ts >= INTRO_DUR + 0.4 && !introSettled && introT0 > -50) {
+      // Endzustand sicher herstellen (auch auf langsamen Geräten)
       introSettled = true;
+      INTRO.shrine = INTRO.torch = INTRO.stones = 1;
+      hemi.intensity = 1.15; moon.intensity = 2.6; rim.intensity = 0.9; renderer.toneMappingExposure = 1.6;
       if (scene.fog instanceof THREE.FogExp2) scene.fog.density = 0.012;
-      for (const l of pathLines) (l.m.material as THREE.MeshBasicMaterial).opacity = l.base;
+      for (const l of pathLines) { (l.m.material as THREE.MeshBasicMaterial).opacity = l.base; l.m.geometry.setDrawRange(0, Infinity); }
       for (const [, m] of markers) m.visible = true;
     }
     const sk = t - shakeT0;
@@ -977,9 +997,15 @@ export function createBoard3D(container: HTMLElement, state: MatchState, opts: {
     intro(onDone) {
       introT0 = clock.getElapsedTime();
       introSettled = false;
-      for (const l of pathLines) (l.m.material as THREE.MeshBasicMaterial).opacity = 0;
+      for (const l of pathLines) { (l.m.material as THREE.MeshBasicMaterial).opacity = 0; l.m.geometry.setDrawRange(0, 0); }
       for (const [, m] of markers) m.visible = false;
+      INTRO.shrine = 0; INTRO.torch = 0; INTRO.stones = 0;
+      hemi.intensity = 1.15 * 0.22; moon.intensity = 2.6 * 0.12;
       if (onDone) setTimeout(onDone, INTRO_DUR * 1000 + 300);
+    },
+    coinToss(blueUp, onLanded, onGone) {
+      const mid = places.has('furt') ? P('furt') : new THREE.Vector3(0, 0, 0);
+      tossCoin(scene, anim, clock, camera, mid, blueUp, onLanded, onGone);
     },
     resetView() {
       zoomTarget = 1;
@@ -1016,10 +1042,22 @@ function buildPathLines(scene: THREE.Scene, state: MatchState, L: Layout) {
     c.fill();
   });
   dashed.wrapT = THREE.RepeatWrapping;
-  const lines: { m: THREE.Mesh; base: number; d: number }[] = [];
+  const lines: { m: THREE.Mesh; base: number; d: number; n: number }[] = [];
   const bridges = L.places.filter((q) => q.p.terrain === 'bruecke');
   const pos = new Map(L.places.map((q) => [q.p.id, q]));
-  for (const e of state.map.edges) {
+  // Schritte von den Runen-Schreinen aus (Intro: Wege laufen von dort zu den Langhäusern)
+  const hop = new Map<string, number>();
+  const queue = state.map.places.filter((p) => p.rune).map((p) => p.id);
+  for (const id of queue) hop.set(id, 0);
+  for (let qi = 0; qi < queue.length; qi++) {
+    const cur = queue[qi];
+    for (const e of state.map.edges) {
+      const nb = e.a === cur ? e.b : e.b === cur ? e.a : null;
+      if (nb && !hop.has(nb)) { hop.set(nb, hop.get(cur)! + 1); queue.push(nb); }
+    }
+  }
+  for (const e0 of state.map.edges) {
+    const e = (hop.get(e0.b) ?? 9) < (hop.get(e0.a) ?? 9) ? { ...e0, a: e0.b, b: e0.a } : e0;
     const a = pos.get(e.a)!;
     const b = pos.get(e.b)!;
     const len = a.w.distanceTo(b.w);
@@ -1064,7 +1102,7 @@ function buildPathLines(scene: THREE.Scene, state: MatchState, L: Layout) {
     );
     m.renderOrder = 5;
     scene.add(m);
-    lines.push({ m, base: (m.material as THREE.MeshBasicMaterial).opacity, d: Math.min(a.w.length(), b.w.length()) });
+    lines.push({ m, base: (m.material as THREE.MeshBasicMaterial).opacity, d: hop.get(e.a) ?? 0, n: idx.length });
   }
   return lines;
 }

@@ -141,6 +141,9 @@ const DARK_WOOD = 0x3a2a1c;
 const STONE = 0x60666a;
 const GOLD = 0xb98a3a;
 
+/** Intro-Pegel (0 = aus, 1 = normal): Schreine, Fackeln, Runensteine. */
+export const INTRO = { shrine: 1, torch: 1, stones: 1 };
+
 /* ---------- Feuer ---------- */
 
 let fireTex: THREE.Texture | null = null;
@@ -172,10 +175,16 @@ export function addFire(parent: THREE.Object3D, at: THREE.Vector3, color: number
     parent.add(pl);
   }
   const seed = at.x * 3.1 + at.z;
+  const delay = (Math.sin(seed * 12.9898) * 43758.5453) % 1; // je Feuer leicht versetzt entzünden
   anim.push((t) => {
     const f = Math.sin(t * 9 + seed) * 0.5 + Math.sin(t * 13.7 + seed * 2) * 0.5;
-    flame.scale.set(size * (0.58 + f * 0.04), size * (1 + f * 0.12), 1);
-    if (pl) pl.intensity = 4.6 + f * 1.1;
+    const raw = Math.min(1, Math.max(0, INTRO.torch * 1.6 - Math.abs(delay) * 0.6));
+    // Entzünden mit kurzem Aufflackern
+    const lv = raw >= 1 ? 1 : raw <= 0 ? 0 : raw + Math.sin(raw * Math.PI) * 0.45;
+    flame.visible = core.visible = lv > 0.01;
+    flame.scale.set(size * (0.58 + f * 0.04) * lv, size * (1 + f * 0.12) * lv, 1);
+    core.scale.set(size * 0.3 * lv, size * 0.5 * lv, 1);
+    if (pl) pl.intensity = (4.6 + f * 1.1) * lv;
   });
 }
 
@@ -440,10 +449,11 @@ function runestone(kit: Kit, scene: THREE.Scene, anim: Anim, L: Layout, x: numbe
   scene.add(light);
   anim.push((t) => {
     const pulse = Math.sin(t * 1.3 + x) * 0.5 + 0.5;
-    light.intensity = 1.4 + pulse * 0.7;
-    (slab.material as THREE.MeshStandardMaterial).emissiveIntensity = 1.1 + pulse * 0.9;
+    light.intensity = (1.4 + pulse * 0.7) * INTRO.shrine + INTRO.stones * 0 + Math.max(0, INTRO.stones - 1) * 6;
+    (slab.material as THREE.MeshStandardMaterial).emissiveIntensity = (1.1 + pulse * 0.9) * INTRO.stones;
     ring.rotation.z = t * 0.05;
-    (ring.material as THREE.MeshBasicMaterial).opacity = 0.35 + pulse * 0.25;
+    (ring.material as THREE.MeshBasicMaterial).opacity = (0.35 + pulse * 0.25) * INTRO.shrine;
+    ring.scale.setScalar(0.6 + 0.4 * Math.min(1, INTRO.shrine));
   });
 }
 

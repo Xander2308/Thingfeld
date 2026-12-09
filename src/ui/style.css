@@ -1484,3 +1484,8 @@ html, body { height: 100%; overflow: hidden; }
 .fcard.tfcard small i { font-style: italic; opacity: .85; }
 .menu2 { overflow: clip !important; }
 .menu2 > .mgo { position: sticky !important; bottom: 0; z-index: 5; }
+/* 3D-Münze: kein Vorhang, nur der Schriftzug erscheint über der gelandeten Münze */
+.coinflip.coin3d { background: none !important; backdrop-filter: none !important; pointer-events: none; transition: opacity .6s ease; }
+.coinflip.coin3d .cres { transform: translateY(10px) scale(.4); transition: opacity .35s ease, transform .6s cubic-bezier(.34,1.56,.64,1); }
+.coinflip.coin3d.done .cres { transform: none; }
+.coinflip.coin3d .cres b { font-size: clamp(40px, 7vw, 70px); }
