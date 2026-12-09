@@ -80,6 +80,7 @@ export function startMatch(root: HTMLElement, opts: MatchOptions): void {
   let draftUpgrade = false;
   let aiTimer = 0;
   let disposed = false;
+  const life = new AbortController();
   /** Kampfschrei mit Ziel: Feld gewählt, Ziel steht noch aus. */
   let cryPlace: string | null = null;
 
@@ -294,6 +295,7 @@ export function startMatch(root: HTMLElement, opts: MatchOptions): void {
   }
 
   function act(a: Action) {
+    if (disposed) return;
     const before = state.active;
     if (a.type === 'play') {
       const cardEl = hud.querySelector<HTMLElement>(`.card[data-idx="${selection?.kind === 'card' ? selection.handIndex : a.handIndex}"]`);
@@ -316,6 +318,7 @@ export function startMatch(root: HTMLElement, opts: MatchOptions): void {
   let aiIntent: Highlight | null = null;
   let aiTurnSeen = -1;
   function scheduleAi() {
+    if (disposed) return;
     if (!opts.ai || state.winner || state.active !== opts.ai || aiThinking || !introDone) return;
     aiThinking = true;
     render();
@@ -384,7 +387,7 @@ export function startMatch(root: HTMLElement, opts: MatchOptions): void {
     stage.style.setProperty('--inset-bottom', `${bottom}px`);
     board.setInsets({ top, bottom, left: 0, right: 0 });
   }
-  window.addEventListener('resize', () => requestAnimationFrame(updateInsets));
+  window.addEventListener('resize', () => requestAnimationFrame(updateInsets), { signal: life.signal });
 
   let toastTimer = 0;
   function toast(text: string) {
@@ -458,6 +461,7 @@ export function startMatch(root: HTMLElement, opts: MatchOptions): void {
     dragStart = { x: ev.clientX, y: ev.clientY, idx, id: state.players[humanSide()].hand[idx] };
   });
   window.addEventListener('pointermove', (ev) => {
+    if (disposed) return;
     if (!dragStart) return;
     if (dragIdx === null) {
       if (Math.hypot(ev.clientX - dragStart.x, ev.clientY - dragStart.y) < 10) return;
@@ -483,6 +487,7 @@ export function startMatch(root: HTMLElement, opts: MatchOptions): void {
     board?.update(state, { ...boardView(), pending: t ?? undefined });
   });
   window.addEventListener('pointerup', (ev) => {
+    if (disposed) return;
     if (!dragStart) return;
     const wasDrag = dragIdx !== null;
     dragStart = null;
@@ -755,6 +760,17 @@ export function startMatch(root: HTMLElement, opts: MatchOptions): void {
   }
 
   /** Ende: Sieg oder Niederlage als großer Abschluss. */
+  /** Partie verlassen: alle Timer, Listener und die 3D-Szene sauber beenden (nur einmal). */
+  function teardown() {
+    if (disposed) return;
+    disposed = true;
+    clearTimeout(aiTimer);
+    clearTimeout(fxTimer);
+    life.abort();
+    ro.disconnect();
+    board?.dispose();
+    opts.onExit();
+  }
   let endShown = false;
   function showEnd() {
     if (endShown || !state.winner) return;
@@ -767,11 +783,12 @@ export function startMatch(root: HTMLElement, opts: MatchOptions): void {
       el.className = `endscreen ${win ? 'win' : 'lose'}`;
       el.innerHTML = `<div class="rays"></div><div class="endbox"><span class="crest">${win ? 'ᛏ' : 'ᚺ'}</span><h1>${title}</h1><p>${sub}</p><button class="again">Neue Partie</button></div>`;
       root.querySelector('.game')!.append(el);
-      el.querySelector<HTMLButtonElement>('.again')!.onclick = () => { disposed = true; clearTimeout(aiTimer); clearTimeout(fxTimer); ro.disconnect(); board?.dispose(); opts.onExit(); };
+      el.querySelector<HTMLButtonElement>('.again')!.onclick = () => teardown();
     }, 1600);
   }
 
   function render() {
+    if (disposed) return;
     autoSkipFeld();
     tut?.update(state, aiThinking || !introDone || help || history || draftOpen());
     if (state.winner) showEnd();
@@ -853,7 +870,7 @@ export function startMatch(root: HTMLElement, opts: MatchOptions): void {
           render();
         },
         onPlayUntargeted: () => untargeted && act(untargeted),
-        onNewGame: () => { disposed = true; clearTimeout(aiTimer); clearTimeout(fxTimer); ro.disconnect(); board?.dispose(); opts.onExit(); },
+        onNewGame: () => teardown(),
         onConfirmAttack: () => pending && act(pending),
         onHelp: () => { help = true; render(); },
         onHistory: () => { history = true; render(); },

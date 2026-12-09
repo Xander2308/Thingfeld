@@ -223,8 +223,8 @@ export function renderHud(root: HTMLElement, state: MatchState, view: HudView, h
   };
   root.querySelectorAll<HTMLButtonElement>('.help:not(.hist)').forEach((b) => (b.onclick = h.onHelp));
   root.querySelectorAll<HTMLButtonElement>('.hist').forEach((b) => (b.onclick = h.onHistory));
-  if (state.winner) add('Neues Spiel', h.onNewGame, true);
-  else if (!view.aiThinking) {
+  // Am Ende bietet nur der Abschlussbildschirm „Neue Partie“ an
+  if (!state.winner && !view.aiThinking) {
     if (view.attackPending && !desktop) add('Angreifen!', h.onConfirmAttack, true);
     if (view.canSkipFeld) add('Bewegung überspringen', h.onSkipFeld);
     if (view.untargetedReady) add('Ausspielen', h.onPlayUntargeted, true);
