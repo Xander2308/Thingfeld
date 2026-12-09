@@ -8,14 +8,14 @@ import { HERO_POWERS } from '../core/heroes';
 /** Pfad zum Kartenbild (public/cards/<id>.webp). */
 export const artUrl = (id: string) => `${import.meta.env.BASE_URL}cards/${id}.webp`;
 // Kartenrahmen und Wert-Edelsteine (gemalte Assets) als CSS-Variablen bereitstellen
-{
+if (typeof document !== 'undefined') {
   const root = document.documentElement.style;
   const ui = (f: string) => `url('${new URL(`${import.meta.env.BASE_URL}ui/${f}.webp`, location.href).href}')`;
   for (const r of ['gewoehnlich', 'selten', 'episch', 'legendaer']) root.setProperty(`--frame-${r}`, ui(`frame-${r}`));
   for (const g of ['cost', 'atk', 'hp']) root.setProperty(`--gem-${g}`, ui(`gem-${g}`));
 }
 // Draft-Karten neigen sich ebenfalls zur Maus
-document.addEventListener('pointermove', (e) => {
+if (typeof document !== 'undefined') document.addEventListener('pointermove', (e) => {
   const el = (e.target as Element | null)?.closest?.<HTMLElement>('.dcard2.tfcard');
   if (!el) return;
   const r = el.getBoundingClientRect();
