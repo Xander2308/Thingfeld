@@ -85,10 +85,12 @@ export function startMatch(root: HTMLElement, opts: MatchOptions): void {
 
   root.innerHTML = `
     <div class="game layout3d intro">
-      <div class="board3d"><div class="banners top"></div><div class="banners bottom"></div><div class="loading"><div class="ldr"><span class="ring"></span><span class="rune">ᚦ</span></div><div class="ltxt">Die Welt entsteht …</div></div><button class="zoomreset" aria-label="Gesamtansicht" title="Gesamtansicht">⤢</button><div class="toast" role="status"></div><div class="hqhud" data-side="A"></div><div class="hqhud" data-side="B"></div><div class="announce" aria-live="polite"></div><div class="buffbanner" hidden></div></div>
+      <div class="board3d"><div class="banners top"></div><div class="banners bottom"></div><button class="zoomreset" aria-label="Gesamtansicht" title="Gesamtansicht">⤢</button><div class="toast" role="status"></div><div class="hqhud" data-side="A"></div><div class="hqhud" data-side="B"></div><div class="announce" aria-live="polite"></div><div class="buffbanner" hidden></div></div>
       <div class="hud"></div>
       <div class="overlay" hidden></div>
       <div class="seed">Seed ${opts.seed}</div>
+      <div class="loading2"><div class="lmed"><span class="lring"></span><span class="lbone"><i>ᚦ</i><i>ᚠ</i><i>ᛏ</i><i>ᚱ</i></span></div>
+        <div class="ltitle">Thingfeld</div><div class="lsub">Die Welt entsteht …</div><div class="lbar"><span></span></div></div>
     </div>`;
   const stage = root.querySelector<HTMLDivElement>('.board3d')!;
   const bannersTop = stage.querySelector<HTMLDivElement>('.banners.top')!;
@@ -166,12 +168,15 @@ export function startMatch(root: HTMLElement, opts: MatchOptions): void {
   requestAnimationFrame(() => setTimeout(() => {
     if (disposed) return;
     const q = new URLSearchParams(location.search).get('q');
-    board = createBoard3D(stage, state, { quality: q === 'low' || q === 'mid' || q === 'high' ? q : undefined });
-    const ld = stage.querySelector<HTMLElement>('.loading');
-    ld?.classList.add('out');
-    setTimeout(() => ld?.remove(), 900);
+    board = createBoard3D(stage, state, { quality: q === 'low' || q === 'mid' || q === 'high' ? q : undefined, introPending: true });
+    const ld = root.querySelector<HTMLElement>('.loading2');
     root.querySelector('.game')!.classList.add('intro');
     board.intro(() => coinFlip());
+    // Ladeanzeige erst ausblenden, wenn die dunkle Intro-Szene schon gezeichnet ist
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      ld?.classList.add('out');
+      setTimeout(() => ld?.remove(), 900);
+    }));
     if (location.search.includes('debug')) (window as unknown as Record<string, unknown>).__tf = { screenOf: (id: string, h?: number) => board!.screenOf(id, h), state: () => state, zoomed: () => board!.isZoomed(), coin: (blue: boolean) => board!.coinToss(blue, () => {}), mutate: (f: (s: MatchState) => MatchState) => { state = f(state); render(); } };
     render();
   }, 30));

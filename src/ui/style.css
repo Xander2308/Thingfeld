@@ -1489,3 +1489,33 @@ html, body { height: 100%; overflow: hidden; }
 .coinflip.coin3d .cres { transform: translateY(10px) scale(.4); transition: opacity .35s ease, transform .6s cubic-bezier(.34,1.56,.64,1); }
 .coinflip.coin3d.done .cres { transform: none; }
 .coinflip.coin3d .cres b { font-size: clamp(40px, 7vw, 70px); }
+
+/* ===== Ladeanzeige im Spieldesign, mittig ===== */
+.loading2 { position: fixed; inset: 0; z-index: 100; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
+  background: radial-gradient(ellipse at 50% 42%, #173f46 0%, #0b2226 50%, #040809 100%); transition: opacity .8s ease, transform .8s ease; }
+.loading2.out { opacity: 0; transform: scale(1.06); pointer-events: none; }
+.loading2 .lmed { position: relative; width: 132px; height: 132px; filter: drop-shadow(0 10px 22px rgba(0,0,0,.6)); animation: lmedIn .9s cubic-bezier(.34,1.56,.64,1) both; }
+.loading2 .lring { position: absolute; inset: 0; border-radius: 50%;
+  background: repeating-conic-gradient(from 0deg, rgba(60,35,5,.55) 0 1.5deg, transparent 1.5deg 7.5deg),
+    radial-gradient(circle at 35% 30%, #fff1b8, #e2b552 40%, #a06a18 75%, #5a3a0a);
+  box-shadow: inset 0 0 0 3px rgba(255,240,190,.35), inset 0 0 0 10px rgba(90,58,10,.55), 0 0 30px rgba(226,181,82,.35);
+  animation: lspin 6s linear infinite; }
+.loading2 .lbone { position: absolute; inset: 22px; border-radius: 50%; display: grid; place-items: center; overflow: hidden;
+  background: repeating-linear-gradient(8deg, rgba(120,95,60,.14) 0 2px, transparent 2px 9px), radial-gradient(circle at 38% 32%, #fbf3df, #e8dab8 60%, #bfa77c);
+  box-shadow: 0 0 0 5px #3a2408, inset 0 -6px 14px rgba(90,60,20,.35); }
+.loading2 .lbone i { grid-area: 1 / 1; font: 400 52px/1 var(--f-num, serif); font-style: normal; color: #3d8fe8; opacity: 0;
+  text-shadow: 0 0 14px rgba(127,196,255,.9), 0 2px 0 rgba(30,20,10,.5); animation: lrune 3.2s ease-in-out infinite; }
+.loading2 .lbone i:nth-child(2) { animation-delay: .8s; color: #d8341f; text-shadow: 0 0 14px rgba(255,138,106,.9), 0 2px 0 rgba(30,20,10,.5); }
+.loading2 .lbone i:nth-child(3) { animation-delay: 1.6s; }
+.loading2 .lbone i:nth-child(4) { animation-delay: 2.4s; color: #d8341f; text-shadow: 0 0 14px rgba(255,138,106,.9), 0 2px 0 rgba(30,20,10,.5); }
+.loading2 .ltitle { margin-top: 8px; font: 400 clamp(40px, 8vw, 64px)/1 var(--f-title); color: var(--gold2, #e2b552);
+  text-shadow: 3px 3px 0 #07090a, -1px -1px 0 #07090a, 0 0 30px rgba(226,181,82,.4); animation: lfade .8s .15s ease both; }
+.loading2 .lsub { font: 400 16px var(--f-body, sans-serif); color: #bfb39a; letter-spacing: .5px; animation: lfade .8s .3s ease both; }
+.loading2 .lbar { width: min(260px, 60vw); height: 6px; border-radius: 3px; overflow: hidden; background: rgba(0,0,0,.45); box-shadow: inset 0 0 0 1px rgba(226,181,82,.35); }
+.loading2 .lbar span { display: block; height: 100%; width: 40%; border-radius: 3px; background: linear-gradient(90deg, transparent, #e2b552, #fff1b8, #e2b552, transparent);
+  animation: lbar 1.4s ease-in-out infinite; }
+@keyframes lspin { to { transform: rotate(360deg); } }
+@keyframes lrune { 0%, 100% { opacity: 0; transform: scale(.7) rotate(-8deg); } 10%, 22% { opacity: 1; transform: scale(1) rotate(0); } 32% { opacity: 0; transform: scale(1.2); } }
+@keyframes lmedIn { from { opacity: 0; transform: scale(.5) rotate(-30deg); } }
+@keyframes lfade { from { opacity: 0; transform: translateY(8px); } }
+@keyframes lbar { from { transform: translateX(-110%); } to { transform: translateX(260%); } }

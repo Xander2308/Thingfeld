@@ -76,7 +76,7 @@ export interface Board3D {
 
 export type Quality = 'low' | 'mid' | 'high';
 
-export function createBoard3D(container: HTMLElement, state: MatchState, opts: { quality?: Quality; still?: boolean; ao?: boolean } = {}): Board3D {
+export function createBoard3D(container: HTMLElement, state: MatchState, opts: { quality?: Quality; still?: boolean; ao?: boolean; introPending?: boolean } = {}): Board3D {
   // Qualität: Desktop maximal, Handy etwas schlanker
   const mobile = window.matchMedia('(pointer: coarse)').matches;
   const quality: Quality = opts.quality ?? (mobile ? 'mid' : 'high');
@@ -961,6 +961,14 @@ export function createBoard3D(container: HTMLElement, state: MatchState, opts: {
     if (opts.still && frames > 2) return;
     raf = requestAnimationFrame(loop);
   };
+  if (opts.introPending) {
+    // Schon das erste Bild ist die dunkle Intro-Szene (kein Aufblitzen der fertigen Karte)
+    introT0 = clock.getElapsedTime();
+    for (const l of pathLines) { (l.m.material as THREE.MeshBasicMaterial).opacity = 0; l.m.geometry.setDrawRange(0, 0); }
+    for (const [, m] of markers) m.visible = false;
+    INTRO.shrine = 0; INTRO.torch = 0; INTRO.stones = 0;
+    hemi.intensity = 1.15 * 0.22; moon.intensity = 2.6 * 0.12; renderer.toneMappingExposure = 1.6 * 0.55;
+  }
   loop();
 
   function pick(cx: number, cy: number, prefer?: Set<string>): string | null {

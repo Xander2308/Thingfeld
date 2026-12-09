@@ -71,6 +71,8 @@ export function tossCoin(scene: THREE.Scene, anim: ((t: number) => void)[], cloc
   const edge = new THREE.MeshStandardMaterial({ map: edgeTexture(), metalness: 0.85, roughness: 0.32, emissive: 0x3a2404, emissiveIntensity: 0.6 });
   const top = new THREE.MeshStandardMaterial({ map: faceTexture('ᛏ', '#3d8fe8', '#7fc4ff'), metalness: 0.35, roughness: 0.45, emissive: 0xffffff, emissiveMap: null, emissiveIntensity: 0 });
   const bottom = new THREE.MeshStandardMaterial({ map: faceTexture('ᚦ', '#d8341f', '#ff8a6a'), metalness: 0.35, roughness: 0.45 });
+  // Rune aufrecht zur Kamera ausrichten (Deckel-UVs liegen quer)
+  for (const [m, rot] of [[top, Math.PI / 2], [bottom, -Math.PI / 2]] as const) { m.map!.center.set(0.5, 0.5); m.map!.rotation = rot; }
   const coin = new THREE.Mesh(geo, [edge, top, bottom]);
   coin.castShadow = true;
   const holder = new THREE.Group();
@@ -106,7 +108,7 @@ export function tossCoin(scene: THREE.Scene, anim: ((t: number) => void)[], cloc
       holder.position.y += 0.08 + Math.sin(Math.PI * Math.min(1, p * 1.15)) * 1.6 * (1 - p);
       coin.rotation.x = finalX + (1 - Math.pow(1 - p, 1.6)) * spins * Math.PI * 2 - spins * Math.PI * 2;
       coin.rotation.z = Math.sin(p * 9) * 0.25 * (1 - p);
-      holder.rotation.y = p * 1.2;
+      holder.rotation.y = (1 - p) * 1.4; // dreht sich ein und landet gerade
       (shadow.material as THREE.MeshBasicMaterial).opacity = 0.45 * p * p;
       shadow.scale.setScalar(0.6 + 0.4 * p);
     } else if (k < FLY + 0.9) {
