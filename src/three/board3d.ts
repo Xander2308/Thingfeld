@@ -1036,7 +1036,15 @@ export function createBoard3D(container: HTMLElement, state: MatchState, opts: {
     dispose() {
       cancelAnimationFrame(raf);
       window.removeEventListener('pointermove', onMove);
+      scene.traverse((o) => {
+        const m = o as THREE.Mesh;
+        m.geometry?.dispose?.();
+        const mats = Array.isArray(m.material) ? m.material : m.material ? [m.material] : [];
+        for (const mt of mats) { for (const v of Object.values(mt)) if (v instanceof THREE.Texture) v.dispose(); mt.dispose(); }
+      });
+      composer.dispose?.();
       renderer.dispose();
+      renderer.forceContextLoss();
       renderer.domElement.remove();
     },
   };

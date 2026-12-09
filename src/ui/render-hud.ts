@@ -63,6 +63,8 @@ export interface HudView {
 
 /** Einheiten, die schon einmal angezeigt wurden (Einblend-Animation nur beim ersten Mal). */
 const seenUnits = new Set<string>();
+/** Neue Partie: Einblend-Animationen wieder zulassen. */
+export function resetHudMemory(): void { seenUnits.clear(); }
 const sideName = (s: 'A' | 'B') => (s === 'A' ? 'Blau' : 'Rot');
 export const friendly = (line: string) => line.replace(/\bA\b/g, 'Blau').replace(/\bB\b/g, 'Rot');
 

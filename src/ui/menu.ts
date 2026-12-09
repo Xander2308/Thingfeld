@@ -24,7 +24,8 @@ const MODES: { id: Mode; label: string; sub: string }[] = [
 let last: { fa: Faction; fb: Faction; mode: Mode; map?: string } = { fa: 'asen', fb: 'joetunn', mode: 'ai1', map: 'referenz-v2' };
 try {
   const saved = JSON.parse(localStorage.getItem('tf.menu') ?? 'null');
-  if (saved?.fa && saved?.fb && saved?.mode) last = saved;
+  const okF = (f: unknown) => FACTIONS.some((x) => x.id === f);
+  if (okF(saved?.fa) && okF(saved?.fb) && MODES.some((m) => m.id === saved?.mode)) last = saved;
 } catch { /* Speicher nicht verfügbar */ }
 
 const FRAME: Record<Faction, string> = { asen: 'legendaer', joetunn: 'selten', vanen: 'legendaer vanen', zwerge: 'gewoehnlich' };

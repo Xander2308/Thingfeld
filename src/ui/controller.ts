@@ -8,7 +8,7 @@ import { previewAttack } from '../core/combat';
 import { createMatch } from '../core/match';
 import { runesHeld } from '../core/draft';
 import type { Faction, MatchState, Rules, Side, Unit } from '../core/types';
-import { artUrl, cardFaceHtml, friendly, handMetrics, renderHud } from './render-hud';
+import { artUrl, cardFaceHtml, friendly, handMetrics, renderHud, resetHudMemory } from './render-hud';
 import { HQ_HP } from '../core/match';
 import type { Fx, Highlight } from './render-map';
 import { createBoard3D } from '../three/board3d';
@@ -81,6 +81,7 @@ export function startMatch(root: HTMLElement, opts: MatchOptions): void {
   let aiTimer = 0;
   let disposed = false;
   const life = new AbortController();
+  resetHudMemory();
   /** Kampfschrei mit Ziel: Feld gewählt, Ziel steht noch aus. */
   let cryPlace: string | null = null;
 
@@ -307,6 +308,7 @@ export function startMatch(root: HTMLElement, opts: MatchOptions): void {
     const actor = state.active;
     apply(a);
     tut?.action(a, state);
+    if (a.type !== 'endTurn' && state.active !== actor) tut?.action({ type: 'endTurn' }, state); // automatisch beendeter Zug
     announceAction(a, actor, state.log.slice(logBefore));
     selection = state.bonus && isHumanTurn() ? { kind: 'unit', uid: state.bonus.uid } : null;
     pending = null;
@@ -472,6 +474,7 @@ export function startMatch(root: HTMLElement, opts: MatchOptions): void {
       selection = { kind: 'card', handIndex: idx };
       cryPlace = null;
       peek = null;
+      pending = null;
       dragIdx = idx;
       render();
     }
@@ -485,7 +488,13 @@ export function startMatch(root: HTMLElement, opts: MatchOptions): void {
       el.classList.toggle('over', !!t);
     }
     board?.update(state, { ...boardView(), pending: t ?? undefined });
-  });
+  }, { signal: life.signal });
+  window.addEventListener('pointercancel', () => {
+    // Geste vom Browser abgebrochen: Ziehen sauber beenden
+    if (disposed || !dragStart) return;
+    dragStart = null;
+    if (dragIdx !== null) { dragIdx = null; dragTarget = null; selection = null; render(); }
+  }, { signal: life.signal });
   window.addEventListener('pointerup', (ev) => {
     if (disposed) return;
     if (!dragStart) return;
@@ -506,7 +515,7 @@ export function startMatch(root: HTMLElement, opts: MatchOptions): void {
       selection = null;
       render();
     }
-  });
+  }, { signal: life.signal });
 
   /* ---------- Angriff: Vorschau beim Überfahren, Klick greift sofort an ---------- */
   const previewEl = document.createElement('div');
@@ -588,7 +597,7 @@ export function startMatch(root: HTMLElement, opts: MatchOptions): void {
       return act({ type: 'draftPick', choice });
     }
     if (draftOpen()) return;
-    if ((help || history) && !t.closest('.close')) return;
+    if ((help || history) && !t.closest('.close') && t.closest('.helpbox')) return;
     handover = false;
     help = false;
     history = false;
@@ -858,6 +867,7 @@ export function startMatch(root: HTMLElement, opts: MatchOptions): void {
           peek = null;
           selection = selection?.kind === 'card' && selection.handIndex === i ? null : { kind: 'card', handIndex: i };
           cryPlace = null;
+          pending = null;
           render();
         },
         onSkipFeld: () => act({ type: 'skipFeld' }),
@@ -885,14 +895,15 @@ export function startMatch(root: HTMLElement, opts: MatchOptions): void {
     buffBanner.hidden = !buffing;
     if (buffing && selection?.kind === 'hero') { const hp = HERO_POWERS[state.players[humanSide()].faction]; buffBanner.innerHTML = `<b>${hp.icon} ${hp.name}</b><span>${hp.text} Wähle das Ziel.</span>`; }
     else if (buffing) buffBanner.innerHTML = draftUpgrade ? '<b>✦ Verstärkung</b><span>Wähle eine deiner Einheiten: +10/+10 dauerhaft</span><button data-cancel-upgrade>Abbrechen</button>' : `<b>✦ Kampfschrei</b><span>${CARDS[state.players[state.active].hand[selection!.kind === 'card' ? selection!.handIndex : 0]]?.abilityText ?? 'Wähle das Ziel'}</span>`;
-    const setOverlay = (html: string) => { if (overlay.dataset.html !== html) { overlay.innerHTML = html; overlay.dataset.html = html; } };
+    const setOverlay = (html: string) => { if (overlay.dataset.html !== html) { overlay.innerHTML = html; overlay.dataset.html = html; return true; } return false; };
     if (draftOpen()) setOverlay(draftHtml());
     else if (history) {
       const rows = state.log.map((l) => (l.startsWith('— Zug') ? `<h3>${friendly(l).replace(/—/g, '').trim()}</h3>` : `<div>${friendly(l)}</div>`)).join('');
-      setOverlay(`<div class="helpbox history"><h2>Verlauf</h2>${rows || '<div>Noch nichts passiert.</div>'}<button class="primary close">Schließen</button></div>`);
-      const box = overlay.querySelector('.history');
-      if (box) box.scrollTop = box.scrollHeight;
-    } else if (help) setOverlay(`<div class="helpbox">${HELP}</div>`);
+      if (setOverlay(`<div class="helpbox history"><button class="xclose close" aria-label="Schließen">×</button><h2>Verlauf</h2>${rows || '<div>Noch nichts passiert.</div>'}<button class="primary close">Schließen</button></div>`)) {
+        const box = overlay.querySelector('.history');
+        if (box) box.scrollTop = box.scrollHeight;
+      }
+    } else if (help) setOverlay(`<div class="helpbox"><button class="xclose close" aria-label="Schließen">×</button>${HELP}</div>`);
     else if (handover) setOverlay(`<div class="handover"><strong>${sideName(state.active)} ist dran</strong><span>Gerät übergeben und tippen</span></div>`);
   }
 

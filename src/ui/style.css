@@ -1567,3 +1567,14 @@ html, body { height: 100%; overflow: hidden; }
 .layout3d .hand .tfcard.selected { transform: translate(var(--dx, 0px), calc(var(--vis) - var(--ch) - 10px)) scale(var(--grow)) perspective(900px) rotateX(calc(var(--py) * -7deg)) rotateY(calc(var(--px) * 9deg)) !important; }
 }
 @media (max-width: 760px) { .dcard2.tfcard { width: min(31vw, 150px) !important; } .dcards2 { gap: 6px !important; } }
+
+/* ===== Review-Fixes ===== */
+.layout3d .hand .tfcard { touch-action: none; }
+.layout3d .hand .tfcard.selected { transform-origin: var(--ox, 50%) 100% !important; }
+/* Mobil: große Karte lässt Taps aufs Feld durch (Ziel wählen statt abwählen) */
+@media (pointer: coarse) { .layout3d .hand .tfcard.selected:not(.peek) { pointer-events: none; } }
+.helpbox { position: relative; }
+.helpbox .xclose { position: absolute; top: 8px; right: 8px; width: 40px; height: 40px; border-radius: 50%;
+  background: rgba(0,0,0,.35); border: 1px solid rgba(232,200,120,.4); color: #f0dca8; font-size: 24px; line-height: 1; cursor: pointer; }
+.zoomreset { min-width: 44px; min-height: 44px; }
+@media (max-width: 400px) { .announce .big, .endscreen h1 { font-size: clamp(22px, 8vw, 40px); white-space: nowrap; } }
