@@ -89,16 +89,21 @@ export function tossCoin(scene: THREE.Scene, anim: ((t: number) => void)[], cloc
   shadow.position.copy(land).add(new THREE.Vector3(0, 0.02, 0));
   scene.add(shadow);
 
-  const t0 = clock.getElapsedTime();
+  // eigene Uhr mit begrenztem Schritt: auch bei Rucklern (Shader-Aufbau, langsames Handy) läuft jede Phase sichtbar ab
+  let k = 0;
+  let last = -1;
+  void clock;
   const FLY = 1.8;
-  const spins = 5;
+  const spins = 3;
   const finalX = blueUp ? 0 : Math.PI;
-  const start = land.clone().lerp(camera.position, 0.72).add(new THREE.Vector3(0.3, -1.6, 0));
+  const start = land.clone().lerp(camera.position, 0.45).add(new THREE.Vector3(0.6, 1.2, 0));
   let landed = false;
   let goneAt = -1;
   const step = (t: number) => {
     const dbg = (window as unknown as { __tfCoinT?: number }).__tfCoinT; // nur für Tests
-    const k = dbg ?? t - t0;
+    if (last >= 0) k += Math.min(/[?&]rt\b/.test(location.search) ? 10 : 1 / 30, Math.max(0, t - last));
+    last = t;
+    if (dbg !== undefined) k = dbg;
     if (k < FLY) {
       const p = k / FLY;
       // Wurfbahn: hoch, dann mit Schwerkraft herunter (y(p) Parabel bis Bodenhöhe)
@@ -108,7 +113,7 @@ export function tossCoin(scene: THREE.Scene, anim: ((t: number) => void)[], cloc
       holder.position.y += 0.08 + Math.sin(Math.PI * Math.min(1, p * 1.15)) * 1.6 * (1 - p);
       coin.rotation.x = finalX + (1 - Math.pow(1 - p, 1.6)) * spins * Math.PI * 2 - spins * Math.PI * 2;
       coin.rotation.z = Math.sin(p * 9) * 0.25 * (1 - p);
-      holder.rotation.y = (1 - p) * 1.4; // dreht sich ein und landet gerade
+      holder.rotation.y = Math.pow(1 - p, 2) * 1.4; // dreht sich ein und landet gerade
       (shadow.material as THREE.MeshBasicMaterial).opacity = 0.45 * p * p;
       shadow.scale.setScalar(0.6 + 0.4 * p);
     } else if (k < FLY + 0.9) {
@@ -116,15 +121,19 @@ export function tossCoin(scene: THREE.Scene, anim: ((t: number) => void)[], cloc
       const b = (k - FLY) / 0.9;
       const hop = Math.abs(Math.sin(b * Math.PI * 2.2)) * 0.22 * Math.pow(1 - b, 2);
       holder.position.set(land.x, land.y + 0.08 + hop, land.z);
+      holder.rotation.y = 0;
       coin.rotation.x = finalX;
       coin.rotation.z = Math.sin(b * 18) * 0.18 * Math.pow(1 - b, 2);
-      if (!landed) { landed = true; onLanded(); }
-    } else if (goneAt < 0 && k > FLY + 2.2) {
-      goneAt = t;
+    } else {
+      holder.position.set(land.x, land.y + 0.08, land.z);
+      coin.rotation.set(finalX, 0, 0);
+      holder.rotation.y = 0;
     }
+    if (k >= FLY && !landed) { landed = true; onLanded(); }
+    if (goneAt < 0 && k > FLY + 2.4) goneAt = k;
     if (goneAt > 0) {
       // Ausblenden: Münze sinkt ein und verblasst
-      const g = Math.min(1, (t - goneAt) / 0.8);
+      const g = Math.min(1, (k - goneAt) / 0.8);
       for (const m of [edge, top, bottom]) { m.transparent = true; m.opacity = 1 - g; }
       (shadow.material as THREE.MeshBasicMaterial).opacity = 0.45 * (1 - g);
       light.intensity = 6 * (1 - g);

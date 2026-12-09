@@ -32,6 +32,8 @@ export interface BoardFx {
 
 const MOVE_DUR = 0.62;
 const INTRO_DUR = 5.2;
+/** Nur für Tests (?rt): echte Zeit statt begrenzter Schritte. */
+const REALTIME = typeof location !== 'undefined' && /[?&]rt\b/.test(location.search);
 const MELEE_DUR = 0.82;
 const RANGED_DUR = 0.6;
 const HIT_DUR = 0.55;
@@ -897,6 +899,9 @@ export function createBoard3D(container: HTMLElement, state: MatchState, opts: {
   let raf = 0;
   let frames = 0;
   let introSettled = false;
+  let introClock = 0;
+  let introCb: (() => void) | null = null;
+  let lastT = 0;
   const clock = new THREE.Clock();
   const loop = () => {
     frames++;
@@ -908,7 +913,10 @@ export function createBoard3D(container: HTMLElement, state: MatchState, opts: {
     const dist = camDist / zoom;
     camera.position.set(pan.x + tilt.x * 0.8, Math.sin(pitch) * dist, pan.y + Math.cos(pitch) * dist + 0.9 / zoom + tilt.y * 0.4);
     const dbgT = (window as unknown as { __tfIntroT?: number }).__tfIntroT; // nur für Tests
-    const ts = dbgT ?? t - introT0; // Sekunden seit Intro-Beginn
+    // Intro-Uhr mit begrenztem Schritt, damit bei Rucklern keine Phase übersprungen wird
+    if (introT0 > -50) { introClock += Math.min(REALTIME ? 10 : 1 / 20, Math.max(0, t - lastT)); }
+    lastT = t;
+    const ts = dbgT ?? (introT0 > -50 ? introClock : -1); // Sekunden seit Intro-Beginn
     if (ts >= 0 && ts < INTRO_DUR + 0.4) {
       // 1) Kamerafahrt: von hoch oben heran, leicht schwenkend – die Welt ist noch dunkel
       const cam = clamp01(ts / 2.1);
@@ -939,7 +947,9 @@ export function createBoard3D(container: HTMLElement, state: MatchState, opts: {
       // 6) Zum Schluss erstrahlen die Runensteine (mit Überstrahlen)
       const sk = clamp01((ts - 4.4) / 0.8);
       INTRO.stones = sk <= 0 ? 0.15 : 0.15 + 0.85 * sk + Math.sin(sk * Math.PI) * 1.6;
-    } else if (ts >= INTRO_DUR + 0.4 && !introSettled && introT0 > -50) {
+    }
+    if (introCb && ts >= INTRO_DUR + 0.3) { const f = introCb; introCb = null; f(); }
+    if (ts >= INTRO_DUR + 0.4 && !introSettled && introT0 > -50) {
       // Endzustand sicher herstellen (auch auf langsamen Geräten)
       introSettled = true;
       INTRO.shrine = INTRO.torch = INTRO.stones = 1;
@@ -964,6 +974,7 @@ export function createBoard3D(container: HTMLElement, state: MatchState, opts: {
   if (opts.introPending) {
     // Schon das erste Bild ist die dunkle Intro-Szene (kein Aufblitzen der fertigen Karte)
     introT0 = clock.getElapsedTime();
+    introClock = 0;
     for (const l of pathLines) { (l.m.material as THREE.MeshBasicMaterial).opacity = 0; l.m.geometry.setDrawRange(0, 0); }
     for (const [, m] of markers) m.visible = false;
     INTRO.shrine = 0; INTRO.torch = 0; INTRO.stones = 0;
@@ -1004,12 +1015,13 @@ export function createBoard3D(container: HTMLElement, state: MatchState, opts: {
     },
     intro(onDone) {
       introT0 = clock.getElapsedTime();
+      introClock = 0;
       introSettled = false;
       for (const l of pathLines) { (l.m.material as THREE.MeshBasicMaterial).opacity = 0; l.m.geometry.setDrawRange(0, 0); }
       for (const [, m] of markers) m.visible = false;
       INTRO.shrine = 0; INTRO.torch = 0; INTRO.stones = 0;
       hemi.intensity = 1.15 * 0.22; moon.intensity = 2.6 * 0.12;
-      if (onDone) setTimeout(onDone, INTRO_DUR * 1000 + 300);
+      introCb = onDone ?? null;
     },
     coinToss(blueUp, onLanded, onGone) {
       const mid = places.has('furt') ? P('furt') : new THREE.Vector3(0, 0, 0);
@@ -1326,14 +1338,43 @@ function unitTexture(s: MatchState, u: Unit) {
       c.fill();
       c.fillStyle = fill;
       c.beginPath();
-      if (gem) c.arc(x, 236, 33, 0, Math.PI * 2);
-      else {
+      if (gem) {
+        // Lebenskugel: dunkles Glas, rote Füllung sinkt mit verlorenem Leben
+        c.fillStyle = '#2a0d0a';
+        c.arc(x, 236, 33, 0, Math.PI * 2);
+        c.fill();
+        const frac = Math.max(0, Math.min(1, u.hp / Math.max(1, u.maxHp)));
+        c.save();
+        c.beginPath();
+        c.arc(x, 236, 33, 0, Math.PI * 2);
+        c.clip();
+        const lvl = 236 + 33 - frac * 66;
+        const g = c.createLinearGradient(0, lvl, 0, 269);
+        g.addColorStop(0, '#ff6a4d');
+        g.addColorStop(1, '#a8160c');
+        c.fillStyle = g;
+        c.beginPath();
+        c.moveTo(x - 34, lvl + 2);
+        c.quadraticCurveTo(x - 17, lvl - 3, x, lvl + 1);
+        c.quadraticCurveTo(x + 17, lvl + 5, x + 34, lvl);
+        c.lineTo(x + 34, 270);
+        c.lineTo(x - 34, 270);
+        c.closePath();
+        c.fill();
+        // Glanzlicht
+        c.fillStyle = 'rgba(255,255,255,.28)';
+        c.beginPath();
+        c.ellipse(x - 11, 222, 12, 7, -0.5, 0, Math.PI * 2);
+        c.fill();
+        c.restore();
+        c.beginPath();
+      } else {
         c.moveTo(x, 203);
         c.lineTo(x + 32, 236);
         c.lineTo(x, 269);
         c.lineTo(x - 32, 236);
+        c.fill();
       }
-      c.fill();
       c.fillStyle = '#fff';
       c.strokeStyle = '#0d0c0b';
       c.lineWidth = 6;

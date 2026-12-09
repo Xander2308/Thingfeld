@@ -90,16 +90,17 @@ export function cardFaceHtml(id: string): string {
 }
 
 /** Maße der Hand (Breite, sichtbarer Teil) – auch für die Kamera-Abstände. */
-export function handMetrics(n: number): { cw: number; ch: number; vis: number; step: number; desktop: boolean } {
+export function handMetrics(n: number): { cw: number; ch: number; vis: number; step: number; desktop: boolean; rail: number } {
   const vw = window.innerWidth;
   const vh = window.innerHeight;
   const desktop = window.matchMedia('(min-width: 900px) and (orientation: landscape)').matches;
   const cw = desktop ? Math.max(124, Math.min(168, vh * 0.19)) : Math.max(80, Math.min(104, vw * 0.25));
   const ch = cw * (1011 / 671);
-  const vis = Math.round(desktop ? cw * 0.74 : cw * 1.05);
+  const vis = Math.round(desktop ? cw * 0.7 : cw * 0.82);
+  const rail = desktop ? 74 : 112;
   const avail = desktop ? Math.min(vw - 2 * 300, 1000) : vw - 12;
   const step = n > 1 ? Math.min(cw * (desktop ? 0.6 : 0.72), (avail - cw) / (n - 1)) : 0;
-  return { cw, ch, vis, step, desktop };
+  return { cw, ch, vis, step, desktop, rail };
 }
 
 export function renderHud(root: HTMLElement, state: MatchState, view: HudView, h: HudHandlers): void {
@@ -191,7 +192,7 @@ export function renderHud(root: HTMLElement, state: MatchState, view: HudView, h
     <button class="drawertab right" data-drawer="right" title="Deine Einheiten"><span>Du</span><b>⚔ ${state.units.filter((u) => u.side === view.humanSide).length}</b></button>
     <div class="drawerscrim" data-drawer="close"></div>
     <div class="dtools"><span class="mturn">${turnLabel}</span><span class="rnd">Runde ${state.players[state.active].round}${state.players[state.active].round % 3 === 2 ? ' · Draft bald' : ''}</span><button class="help hist" aria-label="Verlauf">☰</button><button class="help" aria-label="Regeln">?</button></div>
-    <div class="sidebtn left"></div><div class="sidebtn right">${apBar}</div>
+    <div class="rail"><i></i></div><div class="sidebtn left"></div><div class="sidebtn right">${apBar}</div>
     <div class="status">
       ${hpBox('A')}
       <span class="phase"><span class="turn">${turnLabel}</span>${pips}</span>
@@ -268,7 +269,7 @@ export function renderHud(root: HTMLElement, state: MatchState, view: HudView, h
     const d = document.createElement('button');
     d.className = `card tfcard ${c.rarity}`;
     if ((state.phase === 'karte' || state.phase === 'aktion') && !view.playable.has(i)) d.classList.add('disabled');
-    if (view.selectedCard === i) d.classList.add('selected');
+    if (view.selectedCard === i && view.dragIdx !== i) d.classList.add('selected');
     const peek = view.peekCard?.idx === i;
     if (peek) d.classList.add('selected', 'peek');
     if (view.dragIdx === i) d.classList.add('dragging');
@@ -297,6 +298,7 @@ export function renderHud(root: HTMLElement, state: MatchState, view: HudView, h
     hand.style.setProperty('--step', `${m.step}px`);
     hand.style.width = `${m.cw + Math.max(0, me.hand.length - 1) * m.step}px`;
     document.documentElement.style.setProperty('--hand-vis', `${m.vis}px`);
+    document.documentElement.style.setProperty('--rail', `${m.rail}px`);
   }
   // Parallaxe: Neigung zur Maus/zum Finger
   const tilt = (el: HTMLElement, x: number, y: number) => {

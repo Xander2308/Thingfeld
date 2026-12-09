@@ -369,7 +369,7 @@ export function startMatch(root: HTMLElement, opts: MatchOptions): void {
     const hm = handMetrics(state.players[humanSide()].hand.length);
     if (desktop) {
       // Topbar oben; unten sichtbarer Handteil + eigene Langhaus-Anzeige
-      const bot = hm.vis + 70;
+      const bot = hm.rail + hm.vis + 12;
       stage.style.setProperty('--inset-top', '96px');
       stage.style.setProperty('--inset-bottom', `${bot}px`);
       const pw = parseFloat(getComputedStyle(root.querySelector('.game')!).getPropertyValue('--pw')) || 300;
@@ -378,7 +378,7 @@ export function startMatch(root: HTMLElement, opts: MatchOptions): void {
     }
     // Handy: unten Hand, darüber Knopfreihe, darüber eigene Langhaus-Anzeige
     top = 92;
-    bottom = Math.round(hm.vis + 6 + 50 + 6 + 46 + 6);
+    bottom = Math.round(hm.rail + hm.vis + 10);
     void desktop;
     stage.style.setProperty('--inset-top', `${top}px`);
     stage.style.setProperty('--inset-bottom', `${bottom}px`);
@@ -435,7 +435,6 @@ export function startMatch(root: HTMLElement, opts: MatchOptions): void {
 
   /* ---------- Karten direkt aufs Feld ziehen ---------- */
   let dragIdx: number | null = null;
-  let dragGhost: HTMLDivElement | null = null;
   let dragStart: { x: number; y: number; idx: number; id: string } | null = null;
   let dragTarget: string | null = null;
   let suppressCardClick = false;
@@ -468,22 +467,20 @@ export function startMatch(root: HTMLElement, opts: MatchOptions): void {
       if (!playableNow) { dragStart = null; return; }
       selection = { kind: 'card', handIndex: idx };
       cryPlace = null;
+      peek = null;
       dragIdx = idx;
-      const c = CARDS[dragStart.id];
-      dragGhost = document.createElement('div');
-      dragGhost.className = `card flying dragghost ${c.rarity}`;
-      dragGhost.innerHTML = `<span class="gem"></span><span class="art" style="background-image:url('${artUrl(dragStart.id)}')"></span><strong>${c.name}</strong>`;
-      root.querySelector('.game')!.append(dragGhost);
       render();
     }
-    if (dragGhost) {
-      const t = nearestHighlighted(ev.clientX, ev.clientY, 80);
-      dragTarget = t;
-      dragGhost.style.left = `${ev.clientX - 70}px`;
-      dragGhost.style.top = `${ev.clientY - 98}px`;
-      dragGhost.classList.toggle('over', !!t);
-      board?.update(state, { ...boardView(), pending: t ?? undefined });
+    // Die echte Karte folgt dem Finger/der Maus (kein Geisterbild, keine Großansicht)
+    const t = nearestHighlighted(ev.clientX, ev.clientY, 80);
+    dragTarget = t;
+    const el = hud.querySelector<HTMLElement>(`.hand .card[data-idx="${dragIdx}"]`);
+    if (el) {
+      el.style.setProperty('--dragx', `${ev.clientX - dragStart.x}px`);
+      el.style.setProperty('--dragy', `${ev.clientY - dragStart.y}px`);
+      el.classList.toggle('over', !!t);
     }
+    board?.update(state, { ...boardView(), pending: t ?? undefined });
   });
   window.addEventListener('pointerup', (ev) => {
     if (!dragStart) return;
@@ -492,28 +489,16 @@ export function startMatch(root: HTMLElement, opts: MatchOptions): void {
     if (!wasDrag) return;
     suppressCardClick = true;
     setTimeout(() => (suppressCardClick = false), 0);
-    const ghost = dragGhost;
-    dragGhost = null;
-    const idx = dragIdx!;
     dragIdx = null;
     const target = dragTarget;
     dragTarget = null;
     const overBoard = ev.clientY < stage.getBoundingClientRect().bottom - 200;
     const untargeted = actionsForSelection().find((a) => a.type === 'play' && !a.place && !a.targetUid && a.slot === undefined);
-    if (target) {
-      ghost?.remove();
-      onPlace(target);
-    } else if (untargeted && overBoard) {
-      ghost?.remove();
-      act(untargeted);
-    } else {
-      // zurück in die Hand federn
-      if (ghost) {
-        const src = hud.querySelector<HTMLElement>(`.hand .card[data-idx="${idx}"]`)?.getBoundingClientRect();
-        const gr = ghost.getBoundingClientRect();
-        const an = ghost.animate([{ transform: 'none' }, { transform: `translate(${(src?.left ?? gr.left) - gr.left}px, ${(src?.top ?? gr.top + 200) - gr.top}px) scale(.9)`, opacity: 0.2 }], { duration: 320, easing: 'cubic-bezier(.5,-0.4,.3,1.4)' });
-        an.onfinish = () => ghost.remove();
-      }
+    if (target) onPlace(target);
+    else if (untargeted && overBoard) act(untargeted);
+    else {
+      // zurück in die Hand federn (Übergang per CSS)
+      selection = null;
       render();
     }
   });
@@ -718,9 +703,9 @@ export function startMatch(root: HTMLElement, opts: MatchOptions): void {
     const start = from ?? new DOMRect(sr.left + sr.width / 2 - 60, sr.top - 120, 120, 168);
     const c = CARDS[cardId];
     const g = document.createElement('div');
-    g.className = `card flying ${c.rarity}`;
-    g.innerHTML = `<span class="gem"></span><span class="art" style="background-image:url('${artUrl(cardId)}')"></span><strong>${c.name}</strong>`;
-    Object.assign(g.style, { left: `${start.left}px`, top: `${start.top}px`, width: `${start.width}px`, height: `${start.height}px` });
+    g.className = `card flying flycard tfcard ${c.rarity}`;
+    g.innerHTML = cardFaceHtml(cardId);
+    Object.assign(g.style, { left: `${start.left}px`, top: `${start.top}px`, width: `${start.width}px`, height: 'auto' });
     root.querySelector('.game')!.append(g);
     const dx = to.x - (start.left + start.width / 2);
     const dy = to.y - (start.top + start.height / 2);
@@ -766,7 +751,7 @@ export function startMatch(root: HTMLElement, opts: MatchOptions): void {
     const once = () => { if (!finished) { finished = true; finish(); } };
     // Münze landet in der Mitte, dann erscheint der Schriftzug darüber
     board!.coinToss(firstSide === 'A', () => el.classList.add('done'), once);
-    setTimeout(once, 6000); // Sicherheitsnetz
+    setTimeout(once, 14000); // Sicherheitsnetz
   }
 
   /** Ende: Sieg oder Niederlage als großer Abschluss. */
