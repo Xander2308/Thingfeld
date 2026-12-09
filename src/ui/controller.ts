@@ -8,7 +8,7 @@ import { previewAttack } from '../core/combat';
 import { createMatch } from '../core/match';
 import { runesHeld } from '../core/draft';
 import type { Faction, MatchState, Rules, Side, Unit } from '../core/types';
-import { artUrl, friendly, renderHud } from './render-hud';
+import { artUrl, cardFaceHtml, friendly, renderHud } from './render-hud';
 import { HQ_HP } from '../core/match';
 import type { Fx, Highlight } from './render-map';
 import { createBoard3D } from '../three/board3d';
@@ -67,6 +67,7 @@ export function startMatch(root: HTMLElement, opts: MatchOptions): void {
   // Tutorial: etwas mehr Mana im ersten Zug, damit Karte UND Heldenkraft ausprobiert werden können
   if (opts.tutorial) state = { ...state, players: { ...state.players, A: { ...state.players.A, mana: state.players.A.mana + 2 } } };
   let introDone = false;
+  let peek: { idx: number; why: string } | null = null;
   let selection: Selection = null;
   let inspect: Inspect = null;
   let pending: Action | null = null;
@@ -446,6 +447,7 @@ export function startMatch(root: HTMLElement, opts: MatchOptions): void {
   };
   hud.addEventListener('pointerdown', (ev) => {
     const el = (ev.target as Element).closest<HTMLElement>('.hand .card');
+    if (!el && peek) { peek = null; render(); }
     if (!el || ev.button !== 0 || !isHumanTurn()) return;
     const idx = Number(el.dataset.idx);
     dragStart = { x: ev.clientX, y: ev.clientY, idx, id: state.players[humanSide()].hand[idx] };
@@ -679,14 +681,8 @@ export function startMatch(root: HTMLElement, opts: MatchOptions): void {
     const cards = offer.cards.map((id, i) => {
       const c = CARDS[id];
       const kind = c.type === 'unit' ? '' : c.type === 'banner' ? 'Banner' : c.event ? 'Ereignis' : 'Zauber';
-      return `<button class="dcard2 ${c.rarity}" data-pick="${i}" style="--d:${i * 0.09}s">
-        <span class="gem"></span><span class="cost">${c.cost}</span>
-        <span class="art" style="background-image:url('${artUrl(id)}')"></span>
-        <strong>${c.name}</strong>
-        <em>${rarityName[c.rarity]}${kind ? ` · ${kind}` : ''}</em>
-        <small>${c.abilityText ?? c.text ?? ''}</small>
-        ${c.type === 'unit' ? `<span class="atk">${c.atk}</span><span class="hpv">${c.hp}</span>` : ''}
-      </button>`;
+      void kind; void rarityName;
+      return `<button class="dcard2 tfcard ${c.rarity}" data-pick="${i}" style="--d:${i * 0.09}s">${cardFaceHtml(id)}</button>`;
     }).join('');
     const runes = runesHeld(state, state.active);
     const up = offer.upgradeAvailable ? `<button class="dupgrade" data-pick="3"><span class="ic">✦</span><span><b>Stattdessen eine Einheit stärken</b><br>Eine deiner Einheiten auf dem Feld bekommt dauerhaft +10/+10</span></button>` : '';
@@ -817,6 +813,7 @@ export function startMatch(root: HTMLElement, opts: MatchOptions): void {
         humanSide: humanSide(),
         playable,
         selectedCard: selection?.kind === 'card' ? selection.handIndex : null,
+        peekCard: peek,
         untargetedReady: !!untargeted,
         aiThinking,
         canSkipFeld: acts.some((a) => a.type === 'skipFeld'),
@@ -835,12 +832,19 @@ export function startMatch(root: HTMLElement, opts: MatchOptions): void {
           if (suppressCardClick) return;
           inspect = { kind: 'card', id: state.players[humanSide()].hand[i] };
           if (!playable.has(i)) {
+            // Nicht spielbar: trotzdem groß ansehen, mit Grund
             const c = CARDS[state.players[humanSide()].hand[i]];
             const mine = state.units.filter((u) => u.side === humanSide()).length;
-            if (c.type === 'unit' && mine >= 5) hint('Schon 5 Einheiten auf dem Feld – mehr geht nicht.');
-            else if (isHumanTurn() && cardCost(state, humanSide(), c) > state.players[humanSide()].mana) hint('Nicht genug Mana.');
+            const why = !isHumanTurn() ? 'Nicht dein Zug'
+              : c.type === 'unit' && mine >= 5 ? '5 Einheiten auf dem Feld'
+              : cardCost(state, humanSide(), c) > state.players[humanSide()].mana ? `Zu wenig Mana (${cardCost(state, humanSide(), c)})`
+              : state.ap <= 0 ? 'Keine Aktion mehr' : 'Gerade kein Ziel';
+            if (c.type === 'unit' && mine >= 5 && isHumanTurn()) hint('Schon 5 Einheiten auf dem Feld – mehr geht nicht.');
+            peek = peek?.idx === i ? null : { idx: i, why };
+            if (peek) selection = null;
             return render();
           }
+          peek = null;
           selection = selection?.kind === 'card' && selection.handIndex === i ? null : { kind: 'card', handIndex: i };
           cryPlace = null;
           render();

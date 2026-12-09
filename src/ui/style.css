@@ -1180,3 +1180,109 @@ html, body { height: 100%; overflow: hidden; }
   .layout3d .card.selected .atk { transform: scale(.75) rotate(45deg); }
 }
 .layout3d .card.selected { transform-origin: var(--ox, 50%) 100% !important; }
+
+/* =====================================================================
+   Kartendesign v3 – feste Zonen (Bild · Namensband · Typ · Text · Werte),
+   alles in cqw relativ zur Kartenbreite, damit nichts mehr Text verdeckt.
+   ===================================================================== */
+.layout3d .hand .tfcard, .dcard2.tfcard {
+  container-type: inline-size; position: relative; display: block !important; height: auto !important; aspect-ratio: 5 / 7; padding: 0 !important;
+  border: 0 !important; border-radius: 7cqw !important; overflow: visible; color: #efe4cc; text-align: center;
+  /* Metallrahmen außen, feine Goldlinie innen, dunkles Feld mit Webmuster */
+  background:
+    radial-gradient(120% 70% at 50% 0%, rgba(255,255,255,.06), transparent 60%),
+    repeating-linear-gradient(45deg, rgba(255,255,255,.025) 0 2px, transparent 2px 6px),
+    linear-gradient(#123036, #0a1b1f) !important;
+  box-shadow: inset 0 0 0 3.4cqw transparent, 0 0 0 1.5px #07090a, 0 0 16px var(--glow), 0 10px 24px rgba(0,0,0,.6) !important;
+}
+.layout3d .hand .tfcard::before, .dcard2.tfcard::before {
+  /* Metallrahmen als Maske, damit das Innere frei bleibt */
+  content: '' !important; position: absolute; inset: 0 !important; z-index: 1; pointer-events: none; border-radius: inherit;
+  padding: 3.4cqw; background: var(--metal) !important;
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); mask-composite: exclude;
+  box-shadow: none; animation: none;
+}
+.layout3d .hand .tfcard > *, .dcard2.tfcard > * { position: absolute !important; margin: 0 !important; transform: none; }
+/* Bild: Bogen oben, innere Tuschelinie + Vignette */
+.layout3d .hand .tfcard .art, .dcard2.tfcard .art {
+  display: block; left: 5.5cqw; right: 5.5cqw; top: 5.5cqw; width: auto !important; height: 62cqw !important;
+  border: 0 !important; border-radius: 30cqw 30cqw 3cqw 3cqw !important; background-size: cover !important; background-position: center 22% !important;
+  box-shadow: 0 0 0 1.2cqw #07090a, 0 0 0 2cqw rgba(226,181,82,.55), inset 0 -10cqw 12cqw -6cqw rgba(0,0,0,.65) !important; z-index: 0; overflow: hidden;
+}
+/* Namensband: Banner mit eingekerbten Enden, überlappt die Bildkante */
+.layout3d .hand .tfcard strong, .dcard2.tfcard strong {
+  left: -1.5cqw; right: -1.5cqw; top: 60cqw; height: 13cqw; z-index: 3; display: grid !important; place-items: center; padding: 0 9cqw !important;
+  background: var(--plate) !important; color: var(--plate-ink) !important; border: 0 !important; box-shadow: none !important;
+  clip-path: polygon(0 0, 100% 0, 94% 50%, 100% 100%, 0 100%, 6% 50%);
+  filter: drop-shadow(0 .8cqw 0 #07090a);
+  font: 400 8.6cqw/1 var(--f-title) !important; letter-spacing: 0; text-transform: none !important;
+}
+.layout3d .hand .tfcard strong > span, .dcard2.tfcard strong > span { display: block; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.layout3d .hand .tfcard strong::before, .dcard2.tfcard strong::before { content: ''; position: absolute; inset: .9cqw 0; border-block: .5cqw solid rgba(7,9,10,.35); pointer-events: none; }
+/* Typzeile */
+.layout3d .hand .tfcard .ctype, .dcard2.tfcard .ctype {
+  left: 8cqw; right: 8cqw; top: 75.5cqw; display: block; font: 700 4.4cqw/1 var(--f-num, sans-serif); font-style: normal; letter-spacing: .5cqw; text-transform: uppercase;
+  color: #d9b45c; opacity: .9; z-index: 2;
+}
+.layout3d .hand .tfcard .ctype::before, .layout3d .hand .tfcard .ctype::after, .dcard2.tfcard .ctype::before, .dcard2.tfcard .ctype::after { content: ' ᛫ '; opacity: .6; }
+/* Textfeld: endet oberhalb der Werte-Leiste */
+.layout3d .hand .tfcard small, .dcard2.tfcard small {
+  left: 7cqw; right: 7cqw; top: 81cqw; bottom: 22cqw; z-index: 2; display: flex !important; align-items: center; justify-content: center; overflow: hidden;
+  font: 400 6.1cqw/1.22 var(--f-body, system-ui, sans-serif) !important; color: #efe4cc; padding: 0 !important; -webkit-line-clamp: unset !important;
+}
+.layout3d .hand .tfcard small > span, .dcard2.tfcard small > span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden; }
+/* Werte-Leiste: Mana-Kristall oben links, Axt (Angriff) und Schild (Leben) unten in den Ecken */
+.layout3d .hand .tfcard .cost, .dcard2.tfcard .cost {
+  left: -4cqw; top: -4cqw; width: 21cqw !important; height: 23cqw !important; z-index: 5; display: grid !important; place-items: center; border: 0 !important; border-radius: 0 !important;
+  background: linear-gradient(#07090a, #07090a) !important; clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%); box-shadow: none !important;
+}
+.layout3d .hand .tfcard .cost::before, .dcard2.tfcard .cost::before { content: ''; position: absolute; inset: 1.6cqw; clip-path: inherit;
+  background: radial-gradient(circle at 35% 28%, #c9ecff, #3c8fe0 45%, #123f78) ; }
+.layout3d .hand .tfcard .cost b, .dcard2.tfcard .cost b { position: relative; font: 800 11.5cqw/1 var(--f-num) !important; color: #fff; text-shadow: 0 .6cqw 0 #07090a, 0 0 2cqw rgba(0,0,0,.6); }
+.layout3d .hand .tfcard .atk, .layout3d .hand .tfcard .hpv, .dcard2.tfcard .atk, .dcard2.tfcard .hpv {
+  bottom: -3cqw; width: 20cqw !important; height: 20cqw !important; z-index: 5; display: grid !important; place-items: center; border: 0 !important; border-radius: 0 !important;
+  background: #07090a !important; box-shadow: none !important; transform: none !important; }
+.layout3d .hand .tfcard .atk, .dcard2.tfcard .atk { left: -3cqw; clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); }
+.layout3d .hand .tfcard .hpv, .dcard2.tfcard .hpv { right: -3cqw; clip-path: polygon(0 0, 100% 0, 100% 45%, 50% 100%, 0 45%); }
+.layout3d .hand .tfcard .atk::before, .layout3d .hand .tfcard .hpv::before, .dcard2.tfcard .atk::before, .dcard2.tfcard .hpv::before { content: ''; position: absolute; inset: 1.8cqw; clip-path: inherit; }
+.layout3d .hand .tfcard .atk::before, .dcard2.tfcard .atk::before { background: radial-gradient(circle at 40% 30%, #ffe08a, #e09a1f 50%, #8a5208); }
+.layout3d .hand .tfcard .hpv::before, .dcard2.tfcard .hpv::before { background: radial-gradient(circle at 40% 30%, #ff9a80, #d8341f 50%, #7a140a); }
+.layout3d .hand .tfcard .atk b, .layout3d .hand .tfcard .hpv b, .dcard2.tfcard .atk b, .dcard2.tfcard .hpv b {
+  position: relative; transform: none !important; font: 800 8.6cqw/1 var(--f-num) !important; color: #fff; text-shadow: 0 .6cqw 0 #07090a; }
+.layout3d .hand .tfcard .hpv b, .dcard2.tfcard .hpv b { margin-top: -2cqw; }
+/* Seltenheits-Stein mittig unten, in eigener Zone */
+.layout3d .hand .tfcard .gem, .dcard2.tfcard .gem { left: 50%; bottom: 7cqw; top: auto; width: 7cqw !important; height: 7cqw !important; transform: translateX(-50%) rotate(45deg) !important;
+  border: .8cqw solid #07090a !important; border-radius: 1cqw; z-index: 4; }
+.layout3d .hand .tfcard .gem::before, .dcard2.tfcard .gem::before { content: ''; position: absolute; top: 50%; left: -14cqw; right: -14cqw; height: .5cqw; transform: rotate(-45deg); }
+/* Seltenheits-Glanz bleibt oberhalb, aber unter Text */
+.layout3d .hand .tfcard::after, .dcard2.tfcard::after { z-index: 1 !important; border-radius: inherit !important; }
+/* Handy: kleine Karten nur Bild + Name + Werte; Text erst beim Vergrößern */
+@media (max-width: 899px), (orientation: portrait) {
+  .layout3d .hand .tfcard:not(.selected) small, .layout3d .hand .tfcard:not(.selected) .ctype { display: none !important; }
+  .layout3d .hand .tfcard:not(.selected) strong { top: 64cqw; height: 15cqw; font-size: 10cqw !important; padding: 0 7cqw !important; }
+  .layout3d .hand .tfcard:not(.selected) .art { height: 70cqw !important; }
+  .layout3d .hand .tfcard.selected .art, .layout3d .hand .tfcard.selected strong, .layout3d .hand .tfcard.selected small,
+  .layout3d .hand .tfcard.selected .cost, .layout3d .hand .tfcard.selected .atk, .layout3d .hand .tfcard.selected .hpv { transform: none !important; }
+  .layout3d .hand .tfcard.selected strong > span { white-space: nowrap !important; }
+  .layout3d .hand .tfcard.selected .atk { transform: none !important; }
+}
+/* Nur ansehen (nicht spielbar): voll farbig, mit Grund-Schild */
+.layout3d .hand .tfcard.peek { filter: none !important; opacity: 1 !important; box-shadow: 0 0 0 1.5px #07090a, 0 0 0 4px #9aa3a6, 0 12px 30px rgba(0,0,0,.7) !important; }
+.layout3d .hand .tfcard .why { left: 10cqw; right: 10cqw; top: 46cqw; z-index: 6; padding: 1.6cqw 2cqw; border-radius: 2cqw; background: rgba(7,9,10,.88); color: #ffcf9e;
+  font: 700 5.2cqw/1.1 var(--f-num, sans-serif); letter-spacing: .2cqw; border: .6cqw solid #ffcf9e55; }
+/* Desktop: leichtes Anheben beim Überfahren */
+@media (hover: hover) and (min-width: 900px) {
+  .layout3d .hand .tfcard:not(.selected):hover { transform: translateY(calc(var(--y, 0px) + 20px)) rotate(var(--r, 0deg)) scale(1.06); z-index: 6; }
+}
+/* Handy: Einheiten-Info kompakt oben, blockiert keine Tipps aufs Feld */
+@media (max-width: 899px), (orientation: portrait) {
+  .layout3d .hud > .info { position: absolute !important; left: 56px !important; right: 56px !important; top: calc(112px + env(safe-area-inset-top)) !important; bottom: auto !important;
+    margin: 0 !important; max-height: 104px !important; overflow: hidden !important; padding: 6px 10px 7px !important; z-index: 6; pointer-events: none !important;
+    font-size: 12px !important; line-height: 1.3 !important; background: rgba(11,34,38,.88) !important; border-radius: 10px !important; grid-area: auto !important; }
+  .layout3d .hud > .info .title { margin: -6px -10px 4px !important; padding: 3px 8px !important; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .layout3d .hud > .info .title b { font-size: 16px !important; }
+  .layout3d .hud > .info .mastery, .layout3d .hud > .info .hint { display: none; }
+}
+.layout3d .card.selected { transform: translate(var(--dx, 0px), -12px) rotate(0deg) scale(var(--grow)) !important; }
+@media (max-width: 899px), (orientation: portrait) { .layout3d .card.selected { transform: translate(var(--dx, 0px), -8px) rotate(0deg) scale(var(--grow)) !important; } }

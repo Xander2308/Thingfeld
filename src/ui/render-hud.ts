@@ -27,6 +27,8 @@ export interface HudView {
   humanSide: 'A' | 'B';
   playable: Set<number>;
   selectedCard: number | null;
+  /** Nur ansehen (nicht spielbare Karte) mit Grund. */
+  peekCard?: { idx: number; why: string } | null;
   untargetedReady: boolean;
   aiThinking: boolean;
   canSkipFeld: boolean;
@@ -56,6 +58,20 @@ function cardText(id: string): string {
   if (c.event) return c.text?.replace(/^Ereignis: /, '') ?? '';
   if (c.type === 'unit') return c.abilityText ?? kw;
   return c.text ?? '';
+}
+
+const TRIBE: Record<string, string> = { krieger: 'Krieger', bestie: 'Bestie', riese: 'Riese', gott: 'Gott', untoter: 'Untoter', zwerg: 'Zwerg' };
+
+/** Kartenvorderseite (Hand, Draft): feste Zonen, damit Werte nie Text verdecken. */
+export function cardFaceHtml(id: string): string {
+  const c = CARDS[id];
+  const kind = c.type === 'unit' ? `Einheit · ${TRIBE[c.tribe ?? ''] ?? 'Held'}` : c.type === 'banner' ? 'Banner' : c.event ? 'Ereignis' : 'Zauber';
+  return `<span class="cost"><b>${c.cost}</b></span>`
+    + `<span class="art ${c.event ? 'event' : c.type}" style="background-image:url('${artUrl(id)}')"></span>`
+    + `<strong><span>${c.name}</span></strong><em class="ctype">${kind}</em>`
+    + `<small><span>${cardText(id)}</span></small>`
+    + (c.type === 'unit' ? `<span class="atk"><b>${c.atk}</b></span><span class="hpv"><b>${c.hp}</b></span>` : '')
+    + `<span class="gem" title="${c.rarity}"></span>`;
 }
 
 export function renderHud(root: HTMLElement, state: MatchState, view: HudView, h: HudHandlers): void {
@@ -222,9 +238,11 @@ export function renderHud(root: HTMLElement, state: MatchState, view: HudView, h
   me.hand.forEach((id, i) => {
     const c = CARDS[id];
     const d = document.createElement('button');
-    d.className = `card ${c.rarity}`;
+    d.className = `card tfcard ${c.rarity}`;
     if ((state.phase === 'karte' || state.phase === 'aktion') && !view.playable.has(i)) d.classList.add('disabled');
     if (view.selectedCard === i) d.classList.add('selected');
+    const peek = view.peekCard?.idx === i;
+    if (peek) d.classList.add('selected', 'peek');
     if (view.dragIdx === i) d.classList.add('dragging');
     const mid = (me.hand.length - 1) / 2;
     d.style.setProperty('--r', `${(i - mid) * Math.min(7, 40 / Math.max(1, me.hand.length))}deg`);
@@ -232,7 +250,7 @@ export function renderHud(root: HTMLElement, state: MatchState, view: HudView, h
     d.style.setProperty('--ox', `${me.hand.length > 1 ? 8 + (i / (me.hand.length - 1)) * 84 : 50}%`);
     d.style.setProperty('--y', `${Math.abs(i - mid) ** 1.4 * 4}px`);
     d.style.setProperty('--i', String(i));
-    d.innerHTML = `<span class="gem" title="${c.rarity}"></span><span class="cost">${c.cost}</span><span class="art ${c.event ? 'event' : c.type}" style="background-image:url('${artUrl(id)}')"></span><strong>${c.name}</strong><small>${cardText(id)}</small>${c.type === 'unit' ? `<span class="atk">${c.atk}</span><span class="hpv">${c.hp}</span>` : ''}`;
+    d.innerHTML = cardFaceHtml(id) + (peek && view.peekCard!.why ? `<span class="why">${view.peekCard!.why}</span>` : '');
     const t0 = view.drawn?.get(i);
     if (t0 !== undefined) {
       d.classList.add('drawn');
@@ -242,6 +260,19 @@ export function renderHud(root: HTMLElement, state: MatchState, view: HudView, h
     d.onclick = () => h.onCard(i);
     hand.append(d);
   });
+  // Vergrößerte Karte im Bild halten (Layout-Box ist von Transforms unabhängig)
+  const sel = hand.querySelector<HTMLElement>('.card.selected');
+  if (sel) {
+    const grow = parseFloat(getComputedStyle(sel).getPropertyValue('--grow')) || 1.5;
+    const ox = parseFloat(sel.style.getPropertyValue('--ox')) / 100 || 0.5;
+    const base = hand.getBoundingClientRect().left + sel.offsetLeft;
+    const w = sel.offsetWidth;
+    const left = base + w * ox * (1 - grow);
+    const right = left + w * grow;
+    const vw = window.innerWidth;
+    const dx = left < 10 ? 10 - left : right > vw - 10 ? vw - 10 - right : 0;
+    sel.style.setProperty('--dx', `${Math.round(dx)}px`);
+  }
 }
 
 /** Die Einträge des zuletzt abgeschlossenen Zugs (zwischen den letzten beiden Trennzeilen) plus laufende Einträge. */
