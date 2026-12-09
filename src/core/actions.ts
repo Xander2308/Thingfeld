@@ -210,6 +210,7 @@ function cardPlays(state: MatchState): Action[] {
 }
 
 function checkWinner(state: MatchState): MatchState {
+  if (state.winner) return state;
   const a = state.players.A.hqHp;
   const b = state.players.B.hqHp;
   if (a > 0 && b > 0) return state;

@@ -51,7 +51,7 @@ const HELP = `
   <p>Nach 3 Aktionen endet der Zug automatisch, „Zug beenden“ geht jederzeit. Frisch eingesetzte Einheiten handeln erst im nächsten Zug.</p>
   <h2>Kampf</h2>
   <p>Nahkämpfer greifen benachbarte Feinde an, Fernkämpfer bis 2 Felder weit. Im Nahkampf schlägt der Verteidiger gleichzeitig zurück.
-  Auf der Karte <i>Thingtal</i> führt auf deinen <b>Ausguck</b> führt vom Hain ein normaler Weg, weiter zum Runenstein ebenfalls; alle anderen Aufstiege sind <b>Serpentinen</b> (gepunktet, kosten 2 Bewegung). Von der Höhe +15 % Schaden, von unten −15 %. Wer tötet, steigt eine Stufe auf (+10/+10); auf <b>Stufe 3</b> wird die Meisterschaft frei (goldener Rand).</p>
+  Auf der Karte <i>Thingtal</i> führt auf deinen <b>Ausguck</b> vom Hain ein normaler Weg, weiter zum Runenstein ebenfalls; alle anderen Aufstiege sind <b>Serpentinen</b> (gepunktet, kosten 2 Bewegung). Von der Höhe +15 % Schaden, von unten −15 %. Wer tötet, steigt eine Stufe auf (+10/+10); auf <b>Stufe 3</b> wird die Meisterschaft frei (goldener Rand).</p>
   <p>Ist deine Einheit höchstens <b>2 Felder</b> vom gegnerischen <b>Langhaus</b> entfernt, kann sie es angreifen – das Langhaus nimmt <b>doppelten Schaden</b> und schlägt nicht zurück. Fällt es auf 0, hast du gewonnen.</p>
   <h2>Heldenkraft</h2>
   <p>Jedes Volk hat eine <b>Heldenkraft</b> (goldene Münze links neben der Hand): einmal pro Zug für 2 Mana (Zwerge: 3), sie kostet <b>keine Aktion</b> – auch nach deiner letzten Aktion kannst du sie noch nutzen, dann „Zug beenden“. Asen: <b>Walkürenkuss</b> (+10/+10 dauerhaft). Jötunn: <b>Felswurf</b> (20 Schaden an einer feindlichen Einheit). Vanen: <b>Seiðr</b> (Einheit heilt 30 oder Langhaus 10). Zwerge: <b>Schmiedehammer</b> (3 Mana: Einheit erhält einen Schild).</p>
@@ -80,6 +80,7 @@ export function startMatch(root: HTMLElement, opts: MatchOptions): void {
   let draftUpgrade = false;
   let aiTimer = 0;
   let disposed = false;
+  let hovIdx: number | null = null;
   const life = new AbortController();
   resetHudMemory();
   /** Kampfschrei mit Ziel: Feld gewählt, Ziel steht noch aus. */
@@ -489,6 +490,27 @@ export function startMatch(root: HTMLElement, opts: MatchOptions): void {
     }
     board?.update(state, { ...boardView(), pending: t ?? undefined });
   }, { signal: life.signal });
+  // Hover der Hand per JS: nur im Ruhestreifen der Karten, damit eine hochgezogene Karte
+  // beim Weg aufs Brett nicht "klebt" und Klicks aufs Feld abfängt.
+  function applyHov() {
+    hud.querySelectorAll<HTMLElement>('.hand .tfcard').forEach((c) => c.classList.toggle('hov', hovIdx !== null && Number(c.dataset.idx) === hovIdx));
+  }
+  window.addEventListener('pointermove', (ev) => {
+    if (disposed || ev.pointerType !== 'mouse') return;
+    let next: number | null = null;
+    if (dragIdx === null) {
+      const cards = [...hud.querySelectorAll<HTMLElement>('.hand .tfcard')];
+      const rest = cards.find((c) => !c.classList.contains('hov') && !c.classList.contains('selected'));
+      const top = rest ? rest.getBoundingClientRect().top : Infinity;
+      if (ev.clientY >= top - 4) {
+        const hit = document.elementsFromPoint(ev.clientX, ev.clientY).find((e) => (e as HTMLElement).closest?.('.hand .tfcard'));
+        const card = (hit as HTMLElement | undefined)?.closest<HTMLElement>('.hand .tfcard');
+        if (card && !card.classList.contains('selected')) next = Number(card.dataset.idx);
+      }
+    }
+    if (next !== hovIdx) { hovIdx = next; applyHov(); }
+  }, { signal: life.signal });
+  document.addEventListener('pointerleave', () => { if (hovIdx !== null) { hovIdx = null; applyHov(); } }, { signal: life.signal });
   window.addEventListener('pointercancel', () => {
     // Geste vom Browser abgebrochen: Ziehen sauber beenden
     if (disposed || !dragStart) return;
@@ -576,7 +598,14 @@ export function startMatch(root: HTMLElement, opts: MatchOptions): void {
     }
     id = id ?? board?.pick(ev.clientX, ev.clientY, new Set(cands));
     if (id) onPlace(id);
+    else if (peek !== null || selection?.kind === 'card') { peek = null; if (selection?.kind === 'card') selection = null; pending = null; render(); }
   });
+  window.addEventListener('keydown', (ev) => {
+    if (disposed || ev.key !== 'Escape') return;
+    if (help || history) { help = false; history = false; }
+    else { peek = null; selection = null; pending = null; cryPlace = null; }
+    render();
+  }, { signal: life.signal });
   let hoverAt = 0;
   stage.addEventListener('pointermove', (ev) => {
     if (ev.pointerType !== 'mouse' || performance.now() - hoverAt < 120) return;
@@ -887,6 +916,7 @@ export function startMatch(root: HTMLElement, opts: MatchOptions): void {
         onSlot: (slot) => { const a = slotActs.find((x) => x.slot === slot); if (a) act(a); },
       },
     );
+    applyHov();
     overlay.hidden = !handover && !help && !history && !draftOpen();
     overlay.classList.toggle('draftmode', draftOpen());
     // Verstärkungs-Modus: goldener Mauszeiger und klare Ansage

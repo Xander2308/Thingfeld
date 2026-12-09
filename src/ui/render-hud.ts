@@ -85,7 +85,7 @@ export function cardFaceHtml(id: string): string {
   const kind = c.type === 'unit' ? `Einheit · ${TRIBE[c.tribe ?? ''] ?? 'Held'}` : c.type === 'banner' ? 'Banner' : c.event ? 'Ereignis' : 'Zauber';
   return `<span class="cost"><b>${c.cost}</b></span>`
     + `<span class="art ${c.event ? 'event' : c.type}" style="background-image:url('${artUrl(id)}')"></span>`
-    + `<strong><span>${c.name}</span></strong><em class="ctype">${kind}</em>`
+    + `<strong${c.name.length > 12 ? ' class="long"' : ''}><span>${c.name}</span></strong><em class="ctype">${kind}</em>`
     + `<small><span>${cardText(id)}</span></small>`
     + (c.type === 'unit' ? `<span class="atk"><b>${c.atk}</b></span><span class="hpv"><b>${c.hp}</b></span>` : '')
     + `<span class="gem" title="${c.rarity}"></span>`;
@@ -144,7 +144,7 @@ export function renderHud(root: HTMLElement, state: MatchState, view: HudView, h
     const active = state.active === side && !state.winner;
     const units = state.units.filter((u) => u.side === side).map((u) => {
       const c = CARDS[u.cardId];
-      const frozen = u.frozenUntilTurn >= state.turn;
+      const frozen = state.turn < u.frozenUntilTurn;
       const atk = effectiveAtk(state, u);
       const chips = [
         frozen ? '<span class="uchip ice">❄ eingefroren</span>' : '',
