@@ -8,7 +8,7 @@ import { previewAttack } from '../core/combat';
 import { createMatch } from '../core/match';
 import { runesHeld } from '../core/draft';
 import type { Faction, MatchState, Rules, Side, Unit } from '../core/types';
-import { artUrl, cardFaceHtml, friendly, renderHud } from './render-hud';
+import { artUrl, cardFaceHtml, friendly, handMetrics, renderHud } from './render-hud';
 import { HQ_HP } from '../core/match';
 import type { Fx, Highlight } from './render-map';
 import { createBoard3D } from '../three/board3d';
@@ -361,18 +361,19 @@ export function startMatch(root: HTMLElement, opts: MatchOptions): void {
     const desktop = window.matchMedia('(min-width: 900px) and (orientation: landscape)').matches;
     let top = 0;
     let bottom = 0;
+    const hm = handMetrics(state.players[humanSide()].hand.length);
     if (desktop) {
-      // Topbar oben, Handfächer ragt unten ins Brett
+      // Topbar oben; unten sichtbarer Handteil + eigene Langhaus-Anzeige
+      const bot = hm.vis + 70;
       stage.style.setProperty('--inset-top', '96px');
-      stage.style.setProperty('--inset-bottom', '190px');
+      stage.style.setProperty('--inset-bottom', `${bot}px`);
       const pw = parseFloat(getComputedStyle(root.querySelector('.game')!).getPropertyValue('--pw')) || 300;
-      board.setInsets({ top: 96, bottom: 190, left: pw * 0.4, right: pw * 0.4 });
+      board.setInsets({ top: 96, bottom: bot, left: pw * 0.4, right: pw * 0.4 });
       return;
     }
-    // Handy: oben Leiste + Langhaus-Anzeige des Gegners, unten Hand + Knöpfe + eigene Langhaus-Anzeige
-    const handH = parseFloat(getComputedStyle(root.querySelector('.game')!).getPropertyValue('--hand-h')) || 172;
+    // Handy: unten Hand, darüber Knopfreihe, darüber eigene Langhaus-Anzeige
     top = 92;
-    bottom = Math.round(handH + 96);
+    bottom = Math.round(hm.vis + 6 + 50 + 6 + 46 + 6);
     void desktop;
     stage.style.setProperty('--inset-top', `${top}px`);
     stage.style.setProperty('--inset-bottom', `${bottom}px`);

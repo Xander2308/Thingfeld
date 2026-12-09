@@ -1377,3 +1377,82 @@ html, body { height: 100%; overflow: hidden; }
 .layout3d .hand .tfcard::before, .dcard2.tfcard::before { display: block !important; }
 .dcards2 { gap: 30px !important; }
 @media (max-width: 760px) { .dcards2 { gap: 12px !important; } }
+
+/* =====================================================================
+   Untere Leiste v9: feste Zonen. Hand mittig, eng überlappend, nur der obere
+   Teil sichtbar; Hover fächert auf und hebt die Karte ganz heraus.
+   Links Heldenkraft + Zug beenden, rechts Aktionen + Karte ziehen,
+   eigene Langhaus-Anzeige direkt über der Hand.
+   ===================================================================== */
+.layout3d .hand {
+  position: absolute !important; left: 50% !important; right: auto !important; bottom: 0 !important; top: auto !important;
+  transform: translateX(-50%); height: var(--vis) !important; padding: 0 !important; margin: 0 !important;
+  display: block !important; background: none !important; grid-area: auto !important; z-index: 8; overflow: visible !important;
+  transition: width .45s cubic-bezier(.22,1,.36,1);
+}
+.layout3d .hand .tfcard {
+  position: absolute !important; left: calc(var(--i) * var(--step)); bottom: calc(var(--vis) - var(--ch)) !important; top: auto !important;
+  width: var(--cw) !important; height: auto !important; margin: 0 !important; flex: none !important;
+  transform: translateY(var(--y, 0px)) rotate(var(--r, 0deg)); transform-origin: 50% 100% !important; z-index: calc(10 + var(--i));
+  transition: transform .5s cubic-bezier(.22,1,.36,1), translate .5s cubic-bezier(.22,1,.36,1), left .5s cubic-bezier(.22,1,.36,1), box-shadow .3s, filter .3s !important;
+}
+/* Nachbarn weichen der gehoverten Karte aus */
+@media (hover: hover) {
+  .layout3d .hand:has(.tfcard:hover) .tfcard { translate: 0 0; }
+  .layout3d .hand .tfcard:has(+ .tfcard:hover) { translate: calc(var(--cw) * -.32) 0; }
+  .layout3d .hand .tfcard:has(+ .tfcard + .tfcard:hover) { translate: calc(var(--cw) * -.18) 0; }
+  .layout3d .hand .tfcard:has(+ .tfcard + .tfcard + .tfcard:hover) { translate: calc(var(--cw) * -.08) 0; }
+  .layout3d .hand .tfcard:hover + .tfcard { translate: calc(var(--cw) * .32) 0; }
+  .layout3d .hand .tfcard:hover + .tfcard + .tfcard { translate: calc(var(--cw) * .18) 0; }
+  .layout3d .hand .tfcard:hover + .tfcard + .tfcard + .tfcard { translate: calc(var(--cw) * .08) 0; }
+  .layout3d .hand .tfcard:not(.selected):hover {
+    transform: translateY(calc(var(--vis) - var(--ch) - 14px)) rotate(0deg) scale(1.14) !important; z-index: 60 !important;
+    filter: none !important; }
+  .layout3d .hand:has(.tfcard.selected) .tfcard { translate: 0 0; }
+}
+/* Gewählt / angesehen: ganz heraus und groß */
+.layout3d .hand .tfcard.selected {
+  z-index: 70 !important; translate: 0 0 !important;
+  transform: translate(var(--dx, 0px), calc(var(--vis) - var(--ch) - 14px)) scale(var(--grow)) perspective(900px) rotateX(calc(var(--py) * -7deg)) rotateY(calc(var(--px) * 9deg)) !important;
+}
+.layout3d .hand .tfcard.selected { --grow: 1.55; }
+@media (max-width: 899px), (orientation: portrait) {
+  .layout3d .hand .tfcard.selected { --grow: 2.05;
+    transform: translate(var(--dx, 0px), calc(var(--vis) - var(--ch) - 10px)) scale(var(--grow)) perspective(900px) rotateX(calc(var(--py) * -7deg)) rotateY(calc(var(--px) * 9deg)) !important; }
+}
+.layout3d .hand .tfcard.dragging { opacity: .35; }
+.layout3d .handhead { display: none !important; }
+
+/* Desktop-Zonen */
+@media (min-width: 900px) and (orientation: landscape) {
+  .layout3d .sidebtn { position: absolute !important; bottom: 18px !important; top: auto !important; z-index: 9; display: flex !important; flex-direction: row !important;
+    align-items: flex-end !important; gap: 14px !important; width: auto !important; transform: none !important; margin: 0 !important; grid-area: auto !important; }
+  .layout3d .sidebtn.left { left: 22px !important; right: auto !important; }
+  .layout3d .sidebtn.right { right: 22px !important; left: auto !important; flex-direction: row-reverse !important; }
+  .layout3d .sidebtn button:not(.heropower) { min-height: 50px; }
+  .layout3d .sidebtn.right .apbar { position: static !important; align-self: center; }
+  .hqhud.near { top: auto !important; bottom: calc(var(--hand-vis, 120px) + 10px) !important; left: 50% !important; }
+  .layout3d .log, .layout3d .lastmoves { bottom: 150px !important; }
+}
+/* Handy-Zonen: Hand unten, Knopfreihe darüber, eigene Langhaus-Anzeige darüber */
+@media (max-width: 899px), (orientation: portrait) {
+  .layout3d .sidebtn { position: absolute !important; top: auto !important; bottom: calc(var(--hand-vis, 92px) + 6px + env(safe-area-inset-bottom)) !important;
+    z-index: 9; display: flex !important; flex-direction: row !important; align-items: center !important; gap: 6px !important; margin: 0 !important; transform: none !important;
+    width: auto !important; grid-area: auto !important; height: 50px; }
+  .layout3d .sidebtn.left { left: 8px !important; right: auto !important; }
+  .layout3d .sidebtn.right { right: 8px !important; left: auto !important; }
+  .layout3d .sidebtn button:not(.heropower) { min-height: 44px; padding: 0 12px !important; font-size: 16px !important; }
+  .layout3d .sidebtn.right .apbar { position: absolute !important; right: 0; bottom: calc(100% + 8px); }
+  .hqhud.near { top: auto !important; bottom: calc(var(--hand-vis, 92px) + 6px + 50px + 8px + env(safe-area-inset-bottom)) !important; left: 50% !important; }
+  .layout3d .hand { bottom: env(safe-area-inset-bottom) !important; }
+}
+.l-short { display: none; }
+@media (max-width: 899px), (orientation: portrait) {
+  .l-long { display: none; } .l-short { display: inline; }
+  .layout3d .sidebtn.right .apbar { position: static !important; }
+  .layout3d .sidebtn.right { flex-direction: row-reverse !important; }
+  .layout3d .sidebtn button:not(.heropower) { padding: 0 10px !important; font-size: 15px !important; }
+  .layout3d .sidebtn button small { display: none !important; }
+}
+.layout3d .hand:has(.tfcard.selected) { z-index: 30 !important; }
+@media (min-width: 380px) and ((max-width: 899px) or (orientation: portrait)) { .layout3d .sidebtn.left .l-long { display: inline; } .layout3d .sidebtn.left .l-short { display: none; } }

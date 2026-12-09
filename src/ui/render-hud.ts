@@ -89,6 +89,19 @@ export function cardFaceHtml(id: string): string {
     + `<span class="gem" title="${c.rarity}"></span>`;
 }
 
+/** Maße der Hand (Breite, sichtbarer Teil) – auch für die Kamera-Abstände. */
+export function handMetrics(n: number): { cw: number; ch: number; vis: number; step: number; desktop: boolean } {
+  const vw = window.innerWidth;
+  const vh = window.innerHeight;
+  const desktop = window.matchMedia('(min-width: 900px) and (orientation: landscape)').matches;
+  const cw = desktop ? Math.max(124, Math.min(168, vh * 0.19)) : Math.max(80, Math.min(104, vw * 0.25));
+  const ch = cw * (1011 / 671);
+  const vis = Math.round(desktop ? cw * 0.74 : cw * 1.05);
+  const avail = desktop ? Math.min(vw - 2 * 300, 1000) : vw - 12;
+  const step = n > 1 ? Math.min(cw * (desktop ? 0.6 : 0.72), (avail - cw) / (n - 1)) : 0;
+  return { cw, ch, vis, step, desktop };
+}
+
 export function renderHud(root: HTMLElement, state: MatchState, view: HudView, h: HudHandlers): void {
   const me = state.players[view.humanSide];
   const phaseText = state.winner
@@ -234,10 +247,10 @@ export function renderHud(root: HTMLElement, state: MatchState, view: HudView, h
       root.querySelector('.sidebtn.left')!.append(b);
     }
     if (view.canEndTurn) {
-      side('left', '<span class="ic">⏎</span>Zug beenden', h.onEndTurn);
+      side('left', '<span class="ic">⏎</span><span class="l-long">Zug beenden</span><span class="l-short">Beenden</span>', h.onEndTurn);
       if (state.rules.mode === 'ap' && state.ap <= 0) root.querySelector('.sidebtn.left button:last-child')?.classList.add('nudge');
     }
-    if (view.canDraw) side('right', '<span class="deck"><i></i><i></i><i></i></span><span class="lbl">Karte ziehen</span><small>kostet 1 Aktion</small>', h.onDraw);
+    if (view.canDraw) side('right', '<span class="deck"><i></i><i></i><i></i></span><span class="lbl"><span class="l-long">Karte ziehen</span><span class="l-short">Ziehen</span></span><small>kostet 1 Aktion</small>', h.onDraw);
   }
 
   // Schubladen (Handy): Einheiten-Infos von links/rechts ausfahren
@@ -260,10 +273,10 @@ export function renderHud(root: HTMLElement, state: MatchState, view: HudView, h
     if (peek) d.classList.add('selected', 'peek');
     if (view.dragIdx === i) d.classList.add('dragging');
     const mid = (me.hand.length - 1) / 2;
-    d.style.setProperty('--r', `${(i - mid) * Math.min(7, 40 / Math.max(1, me.hand.length))}deg`);
+    d.style.setProperty('--r', `${(i - mid) * Math.min(3, 18 / Math.max(1, me.hand.length))}deg`);
     // Ursprung fürs Vergrößern: Randkarten wachsen nach innen, damit sie im Bild bleiben
     d.style.setProperty('--ox', `${me.hand.length > 1 ? 8 + (i / (me.hand.length - 1)) * 84 : 50}%`);
-    d.style.setProperty('--y', `${Math.abs(i - mid) ** 1.4 * 4}px`);
+    d.style.setProperty('--y', `${Math.abs(i - mid) ** 1.6 * 2}px`);
     d.style.setProperty('--i', String(i));
     d.innerHTML = cardFaceHtml(id) + (peek && view.peekCard!.why ? `<span class="why">${view.peekCard!.why}</span>` : '');
     const t0 = view.drawn?.get(i);
@@ -275,6 +288,16 @@ export function renderHud(root: HTMLElement, state: MatchState, view: HudView, h
     d.onclick = () => h.onCard(i);
     hand.append(d);
   });
+  // Hand-Layout: Karten absolut, eng überlappend; sichtbarer Teil fest
+  {
+    const m = handMetrics(me.hand.length);
+    hand.style.setProperty('--cw', `${m.cw}px`);
+    hand.style.setProperty('--ch', `${m.ch}px`);
+    hand.style.setProperty('--vis', `${m.vis}px`);
+    hand.style.setProperty('--step', `${m.step}px`);
+    hand.style.width = `${m.cw + Math.max(0, me.hand.length - 1) * m.step}px`;
+    document.documentElement.style.setProperty('--hand-vis', `${m.vis}px`);
+  }
   // Parallaxe: Neigung zur Maus/zum Finger
   const tilt = (el: HTMLElement, x: number, y: number) => {
     const r = el.getBoundingClientRect();
