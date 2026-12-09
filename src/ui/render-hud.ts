@@ -7,6 +7,21 @@ import { HERO_POWERS } from '../core/heroes';
 
 /** Pfad zum Kartenbild (public/cards/<id>.webp). */
 export const artUrl = (id: string) => `${import.meta.env.BASE_URL}cards/${id}.webp`;
+// Kartenrahmen und Wert-Edelsteine (gemalte Assets) als CSS-Variablen bereitstellen
+{
+  const root = document.documentElement.style;
+  const ui = (f: string) => `url('${new URL(`${import.meta.env.BASE_URL}ui/${f}.webp`, location.href).href}')`;
+  for (const r of ['gewoehnlich', 'selten', 'episch', 'legendaer']) root.setProperty(`--frame-${r}`, ui(`frame-${r}`));
+  for (const g of ['cost', 'atk', 'hp']) root.setProperty(`--gem-${g}`, ui(`gem-${g}`));
+}
+// Draft-Karten neigen sich ebenfalls zur Maus
+document.addEventListener('pointermove', (e) => {
+  const el = (e.target as Element | null)?.closest?.<HTMLElement>('.dcard2.tfcard');
+  if (!el) return;
+  const r = el.getBoundingClientRect();
+  el.style.setProperty('--px', String(((e.clientX - r.left) / r.width) * 2 - 1));
+  el.style.setProperty('--py', String(((e.clientY - r.top) / r.height) * 2 - 1));
+});
 
 export interface HudHandlers {
   onCard(handIndex: number): void;
@@ -259,6 +274,18 @@ export function renderHud(root: HTMLElement, state: MatchState, view: HudView, h
     d.dataset.idx = String(i);
     d.onclick = () => h.onCard(i);
     hand.append(d);
+  });
+  // Parallaxe: Neigung zur Maus/zum Finger
+  const tilt = (el: HTMLElement, x: number, y: number) => {
+    const r = el.getBoundingClientRect();
+    el.style.setProperty('--px', String(Math.max(-1, Math.min(1, ((x - r.left) / r.width) * 2 - 1))));
+    el.style.setProperty('--py', String(Math.max(-1, Math.min(1, ((y - r.top) / r.height) * 2 - 1))));
+    el.classList.add('tilting');
+  };
+  const untilt = (el: HTMLElement) => { el.style.removeProperty('--px'); el.style.removeProperty('--py'); el.classList.remove('tilting'); };
+  hand.querySelectorAll<HTMLElement>('.tfcard').forEach((el) => {
+    el.addEventListener('pointermove', (e) => { if (el.classList.contains('selected') || e.pointerType === 'mouse') tilt(el, e.clientX, e.clientY); });
+    el.addEventListener('pointerleave', () => untilt(el));
   });
   // Vergrößerte Karte im Bild halten (Layout-Box ist von Transforms unabhängig)
   const sel = hand.querySelector<HTMLElement>('.card.selected');
