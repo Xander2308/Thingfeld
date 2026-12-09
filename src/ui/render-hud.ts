@@ -218,16 +218,6 @@ export function renderHud(root: HTMLElement, state: MatchState, view: HudView, h
       if (open) root.classList.add(`open-${open}`);
     };
   });
-  // Großansicht der gewählten Karte (Handy)
-  if (!desktop && view.selectedCard !== null && me.hand[view.selectedCard] && view.dragIdx == null) {
-    const id = me.hand[view.selectedCard];
-    const c = CARDS[id];
-    const z = document.createElement('div');
-    z.className = `cardzoom ${c.rarity}`;
-    z.innerHTML = `<span class="gem"></span><span class="cost">${c.cost}</span><span class="art" style="background-image:url('${artUrl(id)}')"></span><strong>${c.name}</strong><small>${cardText(id)}</small>${c.type === 'unit' ? `<span class="atk">${c.atk}</span><span class="hpv">${c.hp}</span>` : ''}`;
-    root.append(z);
-  }
-
   const hand = root.querySelector<HTMLDivElement>('.hand')!;
   me.hand.forEach((id, i) => {
     const c = CARDS[id];
@@ -238,6 +228,8 @@ export function renderHud(root: HTMLElement, state: MatchState, view: HudView, h
     if (view.dragIdx === i) d.classList.add('dragging');
     const mid = (me.hand.length - 1) / 2;
     d.style.setProperty('--r', `${(i - mid) * Math.min(7, 40 / Math.max(1, me.hand.length))}deg`);
+    // Ursprung fürs Vergrößern: Randkarten wachsen nach innen, damit sie im Bild bleiben
+    d.style.setProperty('--ox', `${me.hand.length > 1 ? 8 + (i / (me.hand.length - 1)) * 84 : 50}%`);
     d.style.setProperty('--y', `${Math.abs(i - mid) ** 1.4 * 4}px`);
     d.style.setProperty('--i', String(i));
     d.innerHTML = `<span class="gem" title="${c.rarity}"></span><span class="cost">${c.cost}</span><span class="art ${c.event ? 'event' : c.type}" style="background-image:url('${artUrl(id)}')"></span><strong>${c.name}</strong><small>${cardText(id)}</small>${c.type === 'unit' ? `<span class="atk">${c.atk}</span><span class="hpv">${c.hp}</span>` : ''}`;

@@ -756,13 +756,30 @@ export function createBoard3D(container: HTMLElement, state: MatchState, opts: {
     if (zoomTarget <= 1.001) panTarget.set(0, 0);
     clampPan();
   };
+  // Gesten: eine Geste beginnt mit dem ersten Finger und endet, wenn alle Finger oben sind.
+  let multi = false; // in dieser Geste waren zwei Finger auf dem Display
+  let mid = { x: 0, y: 0 };
+  let downAt = 0;
+  let downPos = { x: 0, y: 0 };
+  let lastTap = { t: 0, x: 0, y: 0 };
+  const TAP_SLOP = mobile ? 14 : 8;
   canvas.addEventListener('pointerdown', (e) => {
+    if (pointers.size === 0 || e.isPrimary) {
+      pointers.clear();
+      multi = false;
+      dragDist = 0;
+      suppressClick = false;
+      downAt = performance.now();
+      downPos = { x: e.clientX, y: e.clientY };
+    }
     pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
-    canvas.setPointerCapture(e.pointerId);
-    dragDist = 0;
-    if (pointers.size === 2) {
-      const [a, b] = [...pointers.values()];
-      pinchDist = Math.hypot(a.x - b.x, a.y - b.y);
+    try { canvas.setPointerCapture(e.pointerId); } catch { /* egal */ }
+    if (pointers.size >= 2) {
+      multi = true;
+      suppressClick = true;
+      const [p1, p2] = [...pointers.values()];
+      pinchDist = Math.hypot(p1.x - p2.x, p1.y - p2.y);
+      mid = { x: (p1.x + p2.x) / 2, y: (p1.y + p2.y) / 2 };
     }
   });
   canvas.addEventListener('pointermove', (e) => {
@@ -770,18 +787,27 @@ export function createBoard3D(container: HTMLElement, state: MatchState, opts: {
     if (!prev) return;
     const cur = { x: e.clientX, y: e.clientY };
     pointers.set(e.pointerId, cur);
-    if (pointers.size === 2) {
-      const [a, b] = [...pointers.values()];
-      const d = Math.hypot(a.x - b.x, a.y - b.y);
-      if (pinchDist > 0) zoomBy(d / pinchDist, (a.x + b.x) / 2, (a.y + b.y) / 2);
+    if (pointers.size >= 2) {
+      const [p1, p2] = [...pointers.values()];
+      const d = Math.hypot(p1.x - p2.x, p1.y - p2.y);
+      const m = { x: (p1.x + p2.x) / 2, y: (p1.y + p2.y) / 2 };
+      if (pinchDist > 0 && d > 0) zoomBy(d / pinchDist, m.x, m.y);
+      // gleichzeitig mit zwei Fingern verschieben
+      if (zoomTarget > 1.01) {
+        const w = worldPerPx();
+        panTarget.x -= (m.x - mid.x) * w;
+        panTarget.y -= (m.y - mid.y) * w * 1.25;
+        clampPan();
+      }
       pinchDist = d;
-      suppressClick = true;
+      mid = m;
       return;
     }
+    if (multi) return; // nach einem Pinch erst wieder, wenn alle Finger oben waren
     const dx = cur.x - prev.x;
     const dy = cur.y - prev.y;
-    dragDist += Math.hypot(dx, dy);
-    if (dragDist > 8 && zoomTarget > 1.01) {
+    dragDist = Math.max(dragDist, Math.hypot(cur.x - downPos.x, cur.y - downPos.y));
+    if (dragDist > TAP_SLOP && zoomTarget > 1.01) {
       const w = worldPerPx();
       panTarget.x -= dx * w;
       panTarget.y -= dy * w * 1.25;
@@ -790,28 +816,28 @@ export function createBoard3D(container: HTMLElement, state: MatchState, opts: {
     }
   });
   const up = (e: PointerEvent) => {
+    if (!pointers.has(e.pointerId)) return;
     pointers.delete(e.pointerId);
     if (pointers.size < 2) pinchDist = 0;
+    if (pointers.size === 1) { const [p1] = [...pointers.values()]; mid = p1; }
+    if (pointers.size > 0 || multi || e.type !== 'pointerup') return;
+    // Doppeltipp (zwei kurze, ruhige Tipps an fast derselben Stelle): hineinzoomen bzw. zurück
+    const t = performance.now();
+    const isTap = dragDist <= TAP_SLOP && t - downAt < 300;
+    if (!isTap) { lastTap.t = 0; return; }
+    if (t - lastTap.t < 320 && Math.hypot(e.clientX - lastTap.x, e.clientY - lastTap.y) < 36) {
+      suppressClick = true;
+      if (zoomTarget > 1.3) { zoomTarget = 1; panTarget.set(0, 0); } else zoomBy(2.2 / zoomTarget, e.clientX, e.clientY);
+      lastTap.t = 0;
+    } else lastTap = { t, x: e.clientX, y: e.clientY };
   };
   canvas.addEventListener('pointerup', up);
   canvas.addEventListener('pointercancel', up);
+  canvas.addEventListener('lostpointercapture', up);
   canvas.addEventListener('wheel', (e) => {
     e.preventDefault();
     zoomBy(Math.exp(-e.deltaY * 0.0015), e.clientX, e.clientY);
   }, { passive: false });
-  let lastTap = 0;
-  canvas.addEventListener('pointerup', (e) => {
-    if (dragDist > 8) return;
-    const t = performance.now();
-    if (t - lastTap < 300) {
-      suppressClick = true;
-      if (zoomTarget > 1.3) {
-        zoomTarget = 1;
-        panTarget.set(0, 0);
-      } else zoomBy(2.2 / zoomTarget, e.clientX, e.clientY);
-      lastTap = 0;
-    } else lastTap = t;
-  });
   // Klick nach Verschieben/Pinch nicht als Antippen werten
   container.addEventListener('click', (e) => {
     if (suppressClick) {

@@ -171,7 +171,7 @@ export function startMatch(root: HTMLElement, opts: MatchOptions): void {
     setTimeout(() => ld?.remove(), 900);
     root.querySelector('.game')!.classList.add('intro');
     board.intro(() => coinFlip());
-    if (location.search.includes('debug')) (window as unknown as Record<string, unknown>).__tf = { screenOf: (id: string, h?: number) => board!.screenOf(id, h), state: () => state, mutate: (f: (s: MatchState) => MatchState) => { state = f(state); render(); } };
+    if (location.search.includes('debug')) (window as unknown as Record<string, unknown>).__tf = { screenOf: (id: string, h?: number) => board!.screenOf(id, h), state: () => state, zoomed: () => board!.isZoomed(), mutate: (f: (s: MatchState) => MatchState) => { state = f(state); render(); } };
     render();
   }, 30));
   const ro = new ResizeObserver(() => board?.resize());
