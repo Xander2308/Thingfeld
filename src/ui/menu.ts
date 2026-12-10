@@ -36,7 +36,7 @@ export function showMenu(root: HTMLElement): void {
   // Große Volk-Karte im Stil der Spielkarten (Rahmen, Schriftrolle, Pergament)
   const big = (f: FactionInfo) => {
     const hp = HERO_POWERS[f.id];
-    return `<button class="fcard tfcard ${FRAME[f.id]}" data-side="a" data-f="${f.id}">
+    return `<button class="fcard tfcard ${FRAME[f.id]}" data-side="a" data-f="${f.id}"><span class="hitpad" aria-hidden="true"></span>
       <span class="cost"><b>${hp.cost}</b></span>
       <span class="art" style="background-image:url('${artUrl(f.art)}')"></span>
       <strong><span>${f.name}</span></strong><em class="ctype">${hp.icon} ${hp.name}</em>

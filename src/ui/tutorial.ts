@@ -20,7 +20,7 @@ const STEPS: Step[] = [
   { title: 'Zug beenden', text: 'Frisch gerufene Einheiten handeln erst im nächsten Zug. Beende jetzt deinen Zug – oder nutze vorher noch Aktionen.', when: myTurn, done: (a) => a.type === 'endTurn' },
   { title: 'Vorrücken', text: 'Tippe eine deiner Einheiten an: <span class="y">gelbe Ringe</span> = ziehen, <span class="r">rote Ringe</span> = angreifen. Rücke in Richtung <b>Furt</b> (Mitte) vor.', when: (s, me) => myTurn(s, me) && s.units.some((u) => u.side === me && u.summonedOnTurn < s.turn), done: (a) => a.type === 'move' || a.type === 'attack' },
   { title: 'Runensteine', text: 'Die zwei <b>Runensteine</b> auf den Höhen: Steht dort deine Einheit, nimmt das feindliche Langhaus am Ende jedes deiner Züge <b>10 Schaden</b>.', when: myTurn },
-  { title: 'Angriff aufs Langhaus', text: 'Aus <b>bis zu 2 Feldern</b> Entfernung kannst du das Langhaus angreifen – es nimmt <b>doppelten Schaden</b>. Ab Runde 12 kommt <b>Ragnarök</b>: beide Langhäuser verlieren jede Runde mehr Leben.', when: myTurn },
+  { title: 'Angriff aufs Langhaus', text: 'Aus <b>bis zu 2 Feldern</b> Entfernung kannst du das Langhaus angreifen – es schlägt nicht zurück. Ab Runde 12 kommt <b>Ragnarök</b>: beide Langhäuser verlieren jede Runde mehr Leben.', when: myTurn },
   { title: 'Alle 3 Runden: Draft', text: 'Regelmäßig darfst du eine neue Karte wählen oder eine Einheit stärken. Mehr steht unter <b>?</b> oben. Viel Glück, Krieger!', when: myTurn },
 ];
 

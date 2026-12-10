@@ -167,7 +167,7 @@ describe('neue Zauber & Effekte', () => {
     const moved = { ...s, units: s.units.map((u) => (u.uid === su.uid ? { ...u, place: 'hain_B' } : u)) };
     const hp = moved.players.B.hqHp;
     const after = applyAction(moved, { type: 'attack', uid: su.uid, target: { kind: 'hq', side: 'B' } });
-    expect(hp - after.players.B.hqHp).toBe(120);
+    expect(hp - after.players.B.hqHp).toBe(60);
   });
   test('Nornen: die teuerste der obersten 3 Karten kommt auf die Hand', () => {
     let s = withHand(at([]), ['nornen']);

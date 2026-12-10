@@ -20,9 +20,9 @@ describe('Review-Fixes', () => {
     expect(s.active).toBe('A');
     expect(legalActions(s).map((a) => a.type).sort()).toEqual(['endTurn', 'hero']);
   });
-  test('Belagerungs-Meister: +20 gegen Langhäuser nach Verdopplung', () => {
+  test('Belagerungs-Meister: +20 gegen Langhäuser', () => {
     const st = unit('B', 'hain_A', { uid: 's', cardId: 'steinwerfer', atk: 20, range: 2, keywords: ['fernkampf'], level: 3 });
-    expect(resolveAttack(at([st]), 's', { kind: 'hq', side: 'A' }).hqDamage).toBe(60);
+    expect(resolveAttack(at([st]), 's', { kind: 'hq', side: 'A' }).hqDamage).toBe(40);
   });
   test('Schmiedehammer zielt nicht auf Einheiten mit intaktem Schild', () => {
     const s = at([unit('A', 'e1_A', { uid: 'a', keywords: ['schild'] }), unit('A', 'e2_A', { uid: 'c' })], { A: 'zwerge', B: 'asen' });

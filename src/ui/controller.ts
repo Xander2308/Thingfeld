@@ -51,8 +51,8 @@ const HELP = `
   <p>Nach 3 Aktionen endet der Zug automatisch, „Zug beenden“ geht jederzeit. Frisch eingesetzte Einheiten handeln erst im nächsten Zug.</p>
   <h2>Kampf</h2>
   <p>Nahkämpfer greifen benachbarte Feinde an, Fernkämpfer bis 2 Felder weit. Im Nahkampf schlägt der Verteidiger gleichzeitig zurück.
-  Auf der Karte <i>Thingtal</i> führt auf deinen <b>Ausguck</b> vom Hain ein normaler Weg, weiter zum Runenstein ebenfalls; alle anderen Aufstiege sind <b>Serpentinen</b> (gepunktet, kosten 2 Bewegung). Von der Höhe +15 % Schaden, von unten −15 %. Wer tötet, steigt eine Stufe auf (+10/+10); auf <b>Stufe 3</b> wird die Meisterschaft frei (goldener Rand).</p>
-  <p>Ist deine Einheit höchstens <b>2 Felder</b> vom gegnerischen <b>Langhaus</b> entfernt, kann sie es angreifen – das Langhaus nimmt <b>doppelten Schaden</b> und schlägt nicht zurück. Fällt es auf 0, hast du gewonnen.</p>
+  Auf die Höhen (Ausguck, Runenstein) führen nur <b>Serpentinen</b> (gestrichelte Wege, kosten 2 Bewegung); oben auf dem Plateau ist der Weg vom Ausguck zum Runenstein normal. Von der Höhe +15 % Schaden, von unten −15 %. Wer tötet, steigt eine Stufe auf (+10/+10); auf <b>Stufe 3</b> wird die Meisterschaft frei (goldener Rand).</p>
+  <p>Ist deine Einheit höchstens <b>2 Felder</b> vom gegnerischen <b>Langhaus</b> entfernt, kann sie es angreifen – das Langhaus schlägt nicht zurück. Fällt es auf 0, hast du gewonnen.</p>
   <h2>Heldenkraft</h2>
   <p>Jedes Volk hat eine <b>Heldenkraft</b> (goldene Münze links neben der Hand): einmal pro Zug für 2 Mana (Zwerge: 3), sie kostet <b>keine Aktion</b> – auch nach deiner letzten Aktion kannst du sie noch nutzen, dann „Zug beenden“. Asen: <b>Walkürenkuss</b> (+10/+10 dauerhaft). Jötunn: <b>Felswurf</b> (20 Schaden an einer feindlichen Einheit). Vanen: <b>Seiðr</b> (Einheit heilt 30 oder Langhaus 10). Zwerge: <b>Schmiedehammer</b> (3 Mana: Einheit erhält einen Schild).</p>
   <h2>Runen, Banner, Draft</h2>
@@ -79,6 +79,7 @@ export function startMatch(root: HTMLElement, opts: MatchOptions): void {
   let history = false;
   let draftUpgrade = false;
   let aiTimer = 0;
+  let autoEndTimer = 0;
   let disposed = false;
   let hovIdx: number | null = null;
   const life = new AbortController();
@@ -276,6 +277,7 @@ export function startMatch(root: HTMLElement, opts: MatchOptions): void {
     state = applyAction(state, a);
     fx = effectsOf(before, a, state);
     clearTimeout(fxTimer);
+    clearTimeout(autoEndTimer);
     if (fx.pops.length || fx.arrow || fx.summons?.length) fxTimer = window.setTimeout(() => { fx = { pops: [] }; render(); }, FX_TIME);
   }
 
@@ -705,6 +707,27 @@ export function startMatch(root: HTMLElement, opts: MatchOptions): void {
     return true;
   }
 
+  /** Nichts mehr möglich (kein Ziehen, Setzen, Bewegen, Angreifen, keine Heldenkraft): Zug endet von selbst. */
+  let autoEndKey = '';
+  function scheduleAutoEnd() {
+    const key = `${state.turn}:${state.active}:${state.log.length}`;
+    if (key === autoEndKey) return;
+    clearTimeout(autoEndTimer);
+    autoEndKey = '';
+    if (!isHumanTurn() || handover || state.winner || !introDone || draftOpen() || state.phase === 'draft') return;
+    const acts = legalActions(state);
+    if (!acts.length || !acts.every((a) => a.type === 'endTurn')) return;
+    const turnAt = state.turn, side = state.active;
+    autoEndKey = key;
+    autoEndTimer = window.setTimeout(() => {
+      if (disposed || state.turn !== turnAt || state.active !== side || help || history) return;
+      const now = legalActions(state);
+      if (!now.length || !now.every((a) => a.type === 'endTurn')) return;
+      announce('Keine Aktion mehr', 'Zug endet automatisch', side);
+      act(now[0]);
+    }, 1100);
+  }
+
   function draftOpen(): boolean {
     return state.phase === 'draft' && isHumanTurn() && !handover && !draftUpgrade && !help && !history;
   }
@@ -716,7 +739,7 @@ export function startMatch(root: HTMLElement, opts: MatchOptions): void {
       const c = CARDS[id];
       const kind = c.type === 'unit' ? '' : c.type === 'banner' ? 'Banner' : c.event ? 'Ereignis' : 'Zauber';
       void kind; void rarityName;
-      return `<button class="dcard2 tfcard ${c.rarity}" data-pick="${i}" style="--d:${i * 0.09}s">${cardFaceHtml(id)}</button>`;
+      return `<button class="dcard2 tfcard ${c.rarity}" data-pick="${i}" style="--d:${i * 0.09}s">${cardFaceHtml(id)}<span class="hitpad" aria-hidden="true"></span></button>`;
     }).join('');
     const runes = runesHeld(state, state.active);
     const up = offer.upgradeAvailable ? `<button class="dupgrade" data-pick="3"><span class="ic">✦</span><span><b>Stattdessen eine Einheit stärken</b><br>Eine deiner Einheiten auf dem Feld bekommt dauerhaft +10/+10</span></button>` : '';
@@ -831,6 +854,7 @@ export function startMatch(root: HTMLElement, opts: MatchOptions): void {
     tut?.update(state, aiThinking || !introDone || help || history || draftOpen());
     if (state.winner) showEnd();
     trackDraws();
+    scheduleAutoEnd();
     const acts = legal();
     const playable = new Set<number>();
     if (state.phase === 'karte' || state.phase === 'aktion') {

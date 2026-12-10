@@ -5,7 +5,7 @@ export const TUNE = {
   /** Langhaus angreifbar aus Entfernung ≤ hqReach (1 = nur von den Einstiegen). */
   hqReach: 2,
   /** Schadensfaktor bei Angriffen aufs Langhaus. */
-  hqMult: 2,
+  hqMult: 1,
   /** Heldenkräfte aktiv. */
   heroPowers: true,
   /** Wer beginnt, hat im ersten Zug eine Aktion weniger. */

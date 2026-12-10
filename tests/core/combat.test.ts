@@ -115,10 +115,10 @@ describe('Kampfauflösung', () => {
     expect(r.board.units).toHaveLength(0);
   });
 
-  test('HQ-Angriff: doppelter Angriff als Schaden, kein Rückschlag', () => {
+  test('HQ-Angriff: Angriff als Schaden, kein Rückschlag', () => {
     const a = unit('A', 'e2_B', { uid: 'a', atk: 30 });
     const r = resolveAttack(boardWith([a]), 'a', { kind: 'hq', side: 'B' });
-    expect(r.hqDamage).toBe(60);
+    expect(r.hqDamage).toBe(30);
     expect(r.board.units.find((u) => u.uid === 'a')!.hp).toBe(20);
   });
 });
@@ -144,7 +144,7 @@ describe('Angriffsvorschau', () => {
     const { previewAttack } = await import('../../src/core/combat');
     const a = unit('A', 'e2_B', { uid: 'a', atk: 40 });
     expect(previewAttack(boardWith([a]), 'a', { kind: 'hq', side: 'B' })).toEqual({
-      toDefender: 80, toAttacker: 0, defenderDies: false, attackerDies: false,
+      toDefender: 40, toAttacker: 0, defenderDies: false, attackerDies: false,
     });
   });
 });

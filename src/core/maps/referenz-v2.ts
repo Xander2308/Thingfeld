@@ -41,7 +41,7 @@ const halfEdges: Edge[] = [
   { a: 'hain_A', b: 'bach_A', serpentine: false },
   { a: 'ausguck_A', b: 'bruecke_A', serpentine: true },
   { a: 'rune_A', b: 'bach_A', serpentine: true },
-  { a: 'hain_A', b: 'ausguck_A', serpentine: false },
+  { a: 'hain_A', b: 'ausguck_A', serpentine: true },
 ];
 
 function mirrorPlace(p: Place): Place {

@@ -1596,8 +1596,8 @@ html, body { height: 100%; overflow: hidden; }
 .layout3d .hand::after { content: ''; position: absolute; left: -40px; right: -40px; bottom: 0; height: 22px; z-index: 200;
   pointer-events: none; background: linear-gradient(to bottom, rgba(5,8,9,0), rgba(5,8,9,.55)); }
 /* Ziehen: neue Karte fliegt komplett sichtbar ein, zeigt sich kurz und legt sich dann hinter die Linie */
-.layout3d .hand .tfcard.drawn { animation: drawIn3 1.35s both !important; }
-.layout3d .hand .tfcard.legendaer.drawn { animation: drawIn3 1.35s both, legGlow 2.8s ease-in-out 1.35s infinite !important; }
+.layout3d .hand .tfcard.drawn { animation-name: drawIn3 !important; animation-duration: 1.35s !important; animation-fill-mode: both !important; animation-iteration-count: 1 !important; animation-timing-function: ease !important; }
+.layout3d .hand .tfcard.legendaer.drawn { animation-name: drawIn3 !important; }
 @keyframes drawIn3 {
   0%   { translate: 36vw -38vh; rotate: 26deg; scale: .5; opacity: 0; animation-timing-function: cubic-bezier(.22,.9,.3,1); }
   10%  { opacity: 1; }
@@ -1606,3 +1606,7 @@ html, body { height: 100%; overflow: hidden; }
   100% { translate: 0 0; rotate: 0deg; scale: 1; }
 }
 @media (prefers-reduced-motion: reduce) { .layout3d .hand .tfcard.drawn { animation: none !important; } }
+/* Hover-Flackern am unteren Rand: unsichtbare Verlängerung nach unten hält den Hover,
+   auch wenn sich die Karte beim Anheben/Kippen vom Mauszeiger wegbewegt */
+.hitpad { position: absolute; left: -6px; right: -6px; top: 100%; height: 44px; background: transparent; pointer-events: none; }
+.dcard2.tfcard:hover .hitpad, .fcard.tfcard:hover .hitpad { pointer-events: auto; }
