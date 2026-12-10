@@ -25,6 +25,8 @@ export interface Edge {
 
 export interface MapDef {
   id: string;
+  /** Serpentinen sind reine Abstiege (nur von der Höhe hinunter). */
+  serpentineDownOnly?: boolean;
   places: Place[];
   edges: Edge[];
 }

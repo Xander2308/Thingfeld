@@ -285,6 +285,7 @@ export function renderHud(root: HTMLElement, state: MatchState, view: HudView, h
     const t0 = view.drawn?.get(i);
     if (t0 !== undefined) {
       d.classList.add('drawn');
+      d.insertAdjacentHTML('beforeend', '<span class="cback" aria-hidden="true"></span>');
       d.style.animationDelay = `${Math.round(t0 - performance.now())}ms`;
     }
     d.dataset.idx = String(i);

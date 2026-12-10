@@ -41,7 +41,7 @@ const halfEdges: Edge[] = [
   { a: 'hain_A', b: 'bach_A', serpentine: false },
   { a: 'ausguck_A', b: 'bruecke_A', serpentine: true },
   { a: 'rune_A', b: 'bach_A', serpentine: true },
-  { a: 'hain_A', b: 'ausguck_A', serpentine: true },
+  { a: 'hain_A', b: 'ausguck_A', serpentine: false },
 ];
 
 function mirrorPlace(p: Place): Place {
@@ -64,6 +64,7 @@ function mirrorEdges(edges: Edge[]): Edge[] {
 
 export const REFERENZ_V2: MapDef = {
   id: 'referenz-v2',
+  serpentineDownOnly: true,
   places: [...half, furt, ...half.map(mirrorPlace)],
   edges: mirrorEdges(halfEdges),
 };

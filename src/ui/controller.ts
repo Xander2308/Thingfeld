@@ -51,7 +51,7 @@ const HELP = `
   <p>Nach 3 Aktionen endet der Zug automatisch, „Zug beenden“ geht jederzeit. Frisch eingesetzte Einheiten handeln erst im nächsten Zug.</p>
   <h2>Kampf</h2>
   <p>Nahkämpfer greifen benachbarte Feinde an, Fernkämpfer bis 2 Felder weit. Im Nahkampf schlägt der Verteidiger gleichzeitig zurück.
-  Auf die Höhen (Ausguck, Runenstein) führen nur <b>Serpentinen</b> (gestrichelte Wege, kosten 2 Bewegung); oben auf dem Plateau ist der Weg vom Ausguck zum Runenstein normal. Von der Höhe +15 % Schaden, von unten −15 %. Wer tötet, steigt eine Stufe auf (+10/+10); auf <b>Stufe 3</b> wird die Meisterschaft frei (goldener Rand).</p>
+  Auf der Karte <i>Thingtal</i> gehört dir das Plateau auf deiner Seite: Vom Hain führt ein normaler Weg auf deinen <b>Ausguck</b> und weiter zum Runenstein. Die <b>Serpentinen</b> (gestrichelt, kosten 2 Bewegung) führen nur <b>hinunter</b> – hinaufklettern kann man dort nicht. Von der Höhe +15 % Schaden, von unten −15 %. Wer tötet, steigt eine Stufe auf (+10/+10); auf <b>Stufe 3</b> wird die Meisterschaft frei (goldener Rand).</p>
   <p>Ist deine Einheit höchstens <b>2 Felder</b> vom gegnerischen <b>Langhaus</b> entfernt, kann sie es angreifen – das Langhaus schlägt nicht zurück. Fällt es auf 0, hast du gewonnen.</p>
   <h2>Heldenkraft</h2>
   <p>Jedes Volk hat eine <b>Heldenkraft</b> (goldene Münze links neben der Hand): einmal pro Zug für 2 Mana (Zwerge: 3), sie kostet <b>keine Aktion</b> – auch nach deiner letzten Aktion kannst du sie noch nutzen, dann „Zug beenden“. Asen: <b>Walkürenkuss</b> (+10/+10 dauerhaft). Jötunn: <b>Felswurf</b> (20 Schaden an einer feindlichen Einheit). Vanen: <b>Seiðr</b> (Einheit heilt 30 oder Langhaus 10). Zwerge: <b>Schmiedehammer</b> (3 Mana: Einheit erhält einen Schild).</p>
@@ -175,12 +175,7 @@ export function startMatch(root: HTMLElement, opts: MatchOptions): void {
     board = createBoard3D(stage, state, { quality: q === 'low' || q === 'mid' || q === 'high' ? q : undefined, introPending: true });
     const ld = root.querySelector<HTMLElement>('.loading2');
     root.querySelector('.game')!.classList.add('intro');
-    board.intro(() => coinFlip());
-    // Ladeanzeige erst ausblenden, wenn die dunkle Intro-Szene schon gezeichnet ist
-    requestAnimationFrame(() => requestAnimationFrame(() => {
-      ld?.classList.add('out');
-      setTimeout(() => ld?.remove(), 900);
-    }));
+    startCinematic(ld);
     if (location.search.includes('debug')) (window as unknown as Record<string, unknown>).__tf = { screenOf: (id: string, h?: number) => board!.screenOf(id, h), state: () => state, zoomed: () => board!.isZoomed(), coin: (blue: boolean) => board!.coinToss(blue, () => {}), mutate: (f: (s: MatchState) => MatchState) => { state = f(state); render(); } };
     render();
   }, 30));
@@ -754,7 +749,7 @@ export function startMatch(root: HTMLElement, opts: MatchOptions): void {
   function trackDraws() {
     const hand = state.players[humanSide()].hand;
     const nowT = performance.now();
-    for (const [i, t] of drawn) if (nowT - t > 1500 || i >= hand.length) drawn.delete(i);
+    for (const [i, t] of drawn) if (nowT - t > 1700 || i >= hand.length) drawn.delete(i);
     if (hand.length > lastHand.length && hand.slice(0, lastHand.length).every((c, i) => c === lastHand[i])) {
       for (let i = lastHand.length; i < hand.length; i++) drawn.set(i, nowT + (i - lastHand.length) * 140);
     }
@@ -795,29 +790,86 @@ export function startMatch(root: HTMLElement, opts: MatchOptions): void {
     return { selected: hl.selected, highlight: hl.places, targets: hl.targets, pending: dragTarget ?? hl.pending, fx, hideHqHp: true };
   }
 
-  /** Münzwurf: goldene Wikingermünze entscheidet, wer beginnt. */
-  function coinFlip() {
-    if (disposed) return;
+  /**
+   * Cineastischer Auftakt: Die Ladeanzeige wird zur Münze, die Münze fliegt in die dunkle Welt und landet
+   * in der Mitte; vom Aufprall aus breitet sich das Licht aus. Danach gleitet die Oberfläche herein
+   * und die Karten werden ausgeteilt.
+   */
+  function startCinematic(ld: HTMLElement | null) {
     const youStart = !opts.ai || firstSide === humanSide();
     const el = document.createElement('div');
     el.className = 'coinflip coin3d';
     el.innerHTML = `<div class="cres"><b>${!opts.ai ? `${sideName(firstSide)} beginnt` : youStart ? 'Du beginnst' : 'Der Gegner beginnt'}</b><span>${youStart && opts.ai ? 'Der Gegner erhält im ersten Zug +1 Mana' : 'Du erhältst im ersten Zug +1 Mana'}</span></div>`;
     root.querySelector('.game')!.append(el);
-    const finish = () => {
+    let started = false;
+    const go = () => {
+      if (started || disposed || !board) return;
+      started = true;
+      const med = ld?.querySelector<HTMLElement>('.lmed');
+      const sr = stage.getBoundingClientRect();
+      const mr = med?.getBoundingClientRect();
+      const from = mr && mr.width > 0 ? { x: mr.left + mr.width / 2 - sr.left, y: mr.top + mr.height / 2 - sr.top, r: mr.width / 2, w: sr.width, h: sr.height } : undefined;
+      board.cinematic({
+        blueUp: firstSide === 'A',
+        from,
+        onLanded: () => el.classList.add('done'),
+        onCoinGone: () => { el.classList.add('out'); setTimeout(() => el.remove(), 700); },
+        onDone: finish,
+      });
+      // Ein Bild später: Medaillon weg (die 3D-Münze sitzt jetzt genau dort), Ladehintergrund blendet aus
+      requestAnimationFrame(() => requestAnimationFrame(() => {
+        ld?.classList.add('handoff');
+        setTimeout(() => ld?.remove(), 1200);
+      }));
+    };
+    // Erst ein paar Bilder der dunklen Szene zeichnen (Shader sind dann fertig), dann wird das Medaillon zur Münze
+    let n = 0;
+    const warm = () => {
+      if (disposed) return;
+      if (++n < 6) { requestAnimationFrame(warm); return; }
+      ld?.classList.add('ready');
+      setTimeout(go, 650);
+    };
+    requestAnimationFrame(warm);
+    setTimeout(() => { if (!started) { ld?.classList.add('ready'); go(); } }, 4000);
+    let finished = false;
+    function finish() {
+      if (finished || disposed) return;
+      finished = true;
       el.classList.add('out');
-      setTimeout(() => el.remove(), 600);
       introDone = true;
       lastHand = [];
       root.querySelector('.game')!.classList.remove('intro');
-      announce(youStart ? 'Du bist am Zug' : 'Gegner ist am Zug', '', firstSide);
+      dealOpponent();
       render();
-      scheduleAi();
-    };
-    let finished = false;
-    const once = () => { if (!finished) { finished = true; finish(); } };
-    // Münze landet in der Mitte, dann erscheint der Schriftzug darüber
-    board!.coinToss(firstSide === 'A', () => el.classList.add('done'), once);
-    setTimeout(once, 14000); // Sicherheitsnetz
+      setTimeout(() => {
+        if (disposed) return;
+        announce(youStart ? 'Du bist am Zug' : 'Gegner ist am Zug', '', firstSide);
+        scheduleAi();
+      }, 1500);
+    }
+    if ((window as unknown as { __tfIntroT?: number }).__tfIntroT === undefined) setTimeout(finish, 45000); // Sicherheitsnetz
+  }
+
+  /** Gegner bekommt seine Karten: kleine Rückseiten fliegen aus der Mitte zu seiner Leiste. */
+  function dealOpponent() {
+    const target = hud.querySelector<HTMLElement>('.side.opp header') ?? hud.querySelector<HTMLElement>('.side.opp');
+    const sr = stage.getBoundingClientRect();
+    const tr = target?.getBoundingClientRect();
+    const tx = tr ? tr.left + Math.min(tr.width, 200) / 2 : sr.left + 120;
+    const ty = tr ? tr.top + 20 : sr.top + 30;
+    const n = state.players[humanSide() === 'A' ? 'B' : 'A'].hand.length;
+    for (let i = 0; i < n; i++) {
+      const c = document.createElement('div');
+      c.className = 'oppdeal';
+      c.style.left = `${sr.left + sr.width / 2}px`;
+      c.style.top = `${sr.top + sr.height * 0.45}px`;
+      c.style.setProperty('--tx', `${tx - (sr.left + sr.width / 2)}px`);
+      c.style.setProperty('--ty', `${ty - (sr.top + sr.height * 0.45)}px`);
+      c.style.animationDelay = `${0.12 + i * 0.14}s`;
+      document.body.append(c);
+      setTimeout(() => c.remove(), 1600 + i * 140);
+    }
   }
 
   /** Ende: Sieg oder Niederlage als großer Abschluss. */

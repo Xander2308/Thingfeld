@@ -26,26 +26,22 @@ describe('Bewegung', () => {
     expect(r).not.toContain('hq_B');
   });
 
-  test('Serpentine kostet 2', () => {
-    const u = unit('A', 'bruecke_A', { uid: 'x', move: 2 });
-    const r = reachablePlaces(boardWith([u]), 'x');
-    expect(r).toContain('ausguck_A');
-    expect(r).not.toContain('rune_B');
+  test('Serpentine kostet 2 (bergab)', () => {
+    const u1 = unit('A', 'ausguck_A', { uid: 'x', move: 1 });
+    expect(reachablePlaces(boardWith([u1]), 'x')).not.toContain('bruecke_A');
+    const u2 = unit('A', 'ausguck_A', { uid: 'x', move: 2 });
+    expect(reachablePlaces(boardWith([u2]), 'x')).toContain('bruecke_A');
   });
 
-  test('auf den Ausguck führt nur die Serpentine (kostet 2)', () => {
-    const u1 = unit('A', 'hain_A', { uid: 'x', move: 1 });
-    expect(reachablePlaces(boardWith([u1]), 'x')).not.toContain('ausguck_A');
-    const u2 = unit('A', 'hain_A', { uid: 'x', move: 2 });
-    expect(reachablePlaces(boardWith([u2]), 'x')).toContain('ausguck_A');
+  test('vom Hain führt ein normaler Weg auf den eigenen Ausguck', () => {
+    const u = unit('A', 'hain_A', { uid: 'x', move: 1 });
+    expect(reachablePlaces(boardWith([u]), 'x')).toContain('ausguck_A');
   });
-  test('Runenstein (Höhe) nur über Serpentinen erreichbar', async () => {
-    const { REFERENZ_V2 } = await import('../../src/core/maps/referenz-v2');
-    const level = new Map(REFERENZ_V2.places.map((p) => [p.id, p.level]));
-    for (const e of REFERENZ_V2.edges) {
-      const up = (level.get(e.a) === 'hoehe') !== (level.get(e.b) === 'hoehe');
-      if (up) expect(e.serpentine, `${e.a}–${e.b}`).toBe(true);
-    }
+  test('Serpentinen nur bergab: vom Bach nicht auf den Runenstein, vom Runenstein hinunter schon', () => {
+    const up = unit('B', 'bach_B', { uid: 'x', move: 3 });
+    expect(reachablePlaces(boardWith([up]), 'x')).not.toContain('rune_B');
+    const down = unit('A', 'rune_B', { uid: 'y', move: 2 });
+    expect(reachablePlaces(boardWith([down]), 'y')).toContain('bach_B');
   });
 
   test('Moor beendet die Bewegung', () => {

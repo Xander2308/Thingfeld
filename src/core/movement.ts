@@ -41,6 +41,8 @@ export function reachablePlaces(board: BoardState, uid: string, maxMove?: number
     if (cost > (best.get(id) ?? Infinity)) continue;
     if (id !== u.place && placeOf(board, id).terrain === 'moor') continue;
     for (const n of neighbors(board.map, id)) {
+      // Serpentinen (gestrichelt) sind Abstiege: nur von der Höhe hinunter, nicht hinauf
+      if (n.serpentine && board.map.serpentineDownOnly && placeOf(board, n.id).level === 'hoehe' && placeOf(board, id).level !== 'hoehe') continue;
       const c = cost + (n.serpentine ? 2 : 1);
       if (c > budget || blocked(n.id)) continue;
       if (c < (best.get(n.id) ?? Infinity)) {
